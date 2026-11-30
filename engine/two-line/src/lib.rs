@@ -51,7 +51,7 @@ static HAN_REGEX: Lazy<Regex> = Lazy::new(|| Regex::new(r"\p{Script=Han}").unwra
 static LATIN_REGEX: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"[a-zA-Z\u{00C0}-\u{024F}\u{1E00}-\u{1EFF}]").unwrap());
 static BRACKET_REGEX: Lazy<Regex> = Lazy::new(|| {
-    Regex::new(r"[\(（\[［\{｛]([^\(\)（）\[\]［］\{\}｛\}\r\n]+?)[\)）\]］\}｝]").unwrap()
+    Regex::new(r"([\(（\[［\{｛])([^\(\)（）\[\]［］\{\}｛\}\r\n]+?)([\)）\]］\}｝])").unwrap()
 });
 static HAN_NEUTRAL_REGEX: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"^([\s\S]*?[^\p{Script=Han}\s])\s*([\p{Script=Han}]+)$").unwrap());
@@ -396,28 +396,95 @@ pub fn normalize_ruby(text: &str) -> String {
     step3.into_owned()
 }
 
+struct RawToken {
+    between: String,
+    open_bracket: String,
+    inside: String,
+    close_bracket: String,
+}
+
 struct TokenItem {
     between: String,
     inside: String,
 }
 
-fn tokenize_line(line: &str) -> (Vec<TokenItem>, String) {
+fn tokenize_line(line: &str) -> (Vec<RawToken>, String) {
     let mut tokens = Vec::new();
     let mut last_end = 0;
     for cap in BRACKET_REGEX.captures_iter(line) {
         let full = cap.get(0).unwrap();
-        let inside = cap.get(1).unwrap().as_str().to_string();
+        let open_bracket = cap.get(1).unwrap().as_str().to_string();
+        let inside = cap.get(2).unwrap().as_str().to_string();
+        let close_bracket = cap.get(3).unwrap().as_str().to_string();
         let between = line[last_end..full.start()].to_string();
-        tokens.push(TokenItem { between, inside });
+        tokens.push(RawToken {
+            between,
+            open_bracket,
+            inside,
+            close_bracket,
+        });
         last_end = full.end();
     }
     let trailing = line[last_end..].to_string();
     (tokens, trailing)
 }
 
+fn is_non_annotation_bracket(tok: &RawToken, is_han_outside: bool) -> bool {
+    if is_han_outside {
+        if has_han(&tok.inside) {
+            return true;
+        }
+        if !has_latin(&tok.inside) && split_between(&tok.between).core.is_empty() {
+            return true;
+        }
+        false
+    } else {
+        split_between(&tok.between).core.is_empty()
+    }
+}
+
+fn filter_annotation_tokens(
+    raw_tokens: Vec<RawToken>,
+    trailing: String,
+    is_han_outside: bool,
+) -> (Vec<TokenItem>, String) {
+    let mut tokens = Vec::with_capacity(raw_tokens.len());
+    let mut pending_prefix = String::new();
+
+    for tok in raw_tokens {
+        if is_non_annotation_bracket(&tok, is_han_outside) {
+            pending_prefix.push_str(&tok.between);
+            pending_prefix.push_str(&tok.open_bracket);
+            pending_prefix.push_str(&tok.inside);
+            pending_prefix.push_str(&tok.close_bracket);
+        } else {
+            let between = if pending_prefix.is_empty() {
+                tok.between
+            } else {
+                let mut combined = std::mem::take(&mut pending_prefix);
+                combined.push_str(&tok.between);
+                combined
+            };
+            tokens.push(TokenItem {
+                between,
+                inside: tok.inside,
+            });
+        }
+    }
+
+    let final_trailing = if pending_prefix.is_empty() {
+        trailing
+    } else {
+        pending_prefix.push_str(&trailing);
+        pending_prefix
+    };
+
+    (tokens, final_trailing)
+}
+
 /// Scores tokens to determine whether Hanji is outside brackets (`true`) or inside (`false`).
 /// Returns `Some(true/false)` when unambiguous, or `None` if all tokens are script-neutral.
-fn score_is_han_outside(tokens: &[TokenItem]) -> Option<bool> {
+fn score_is_han_outside(tokens: &[RawToken]) -> Option<bool> {
     let mut han_outside_votes: i32 = 0;
     let mut rom_outside_votes: i32 = 0;
 
@@ -691,8 +758,14 @@ fn emit_neutral_segment(seg: &str, han_line: &mut String, rom_line: &mut String)
 
         if is_punct_char(c) && !is_internal_token_punct(&chars, i) {
             let start = i;
+            let mut prev_was_close = is_close_punct_char(chars[i]);
+            i += 1;
             while i < chars.len() && is_punct_char(chars[i]) && !is_internal_token_punct(&chars, i)
             {
+                if prev_was_close && is_open_punct_char(chars[i]) {
+                    break;
+                }
+                prev_was_close = is_close_punct_char(chars[i]);
                 i += 1;
             }
             let p: String = chars[start..i].iter().collect();
@@ -704,7 +777,8 @@ fn emit_neutral_segment(seg: &str, han_line: &mut String, rom_line: &mut String)
                 .any(|&ch| !ch.is_whitespace() && !is_close_punct_char(ch));
             if has_more_non_close
                 && !rom_line.ends_with(' ')
-                && ROM_PUNCT_SPACE_REGEX.is_match(&rom_p)
+                && (ROM_PUNCT_SPACE_REGEX.is_match(&rom_p)
+                    || rom_p.ends_with(['"', '\'', ')', ']', '}']))
             {
                 rom_line.push(' ');
             }
@@ -746,7 +820,9 @@ fn parse_kipan_line_with_default(
     default_han_outside: bool,
 ) -> ParsedLine {
     let line = normalize_ruby(raw_line);
-    let (tokens, trailing) = tokenize_line(&line);
+    let (raw_tokens, raw_trailing) = tokenize_line(&line);
+    let is_han_outside = score_is_han_outside(&raw_tokens).unwrap_or(default_han_outside);
+    let (tokens, trailing) = filter_annotation_tokens(raw_tokens, raw_trailing, is_han_outside);
 
     if tokens.is_empty() {
         let final_order = if force_order == "auto" {
@@ -768,8 +844,6 @@ fn parse_kipan_line_with_default(
         };
     }
 
-    let is_han_outside = score_is_han_outside(&tokens).unwrap_or(default_han_outside);
-
     let mut han_line = String::new();
     let mut rom_line = String::new();
     let mut pairs = Vec::with_capacity(tokens.len());
@@ -789,7 +863,10 @@ fn parse_kipan_line_with_default(
                 han_line.push_str(&convert_punct_to_han(&p));
                 let rom_p = convert_punct_to_romance(&p);
                 rom_line.push_str(&rom_p);
-                if !rom_line.ends_with(' ') && ROM_PUNCT_SPACE_REGEX.is_match(&rom_p) {
+                if !rom_line.ends_with(' ')
+                    && (ROM_PUNCT_SPACE_REGEX.is_match(&rom_p)
+                        || rom_p.ends_with(['"', '\'', ')', ']', '}']))
+                {
                     rom_line.push(' ');
                 }
             } else if i > 0 && !rom_line.ends_with(' ') {
@@ -1011,6 +1088,34 @@ pub fn extract_convertible_target(text_before_cursor: &str) -> Option<TargetSlic
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn parenthetical_hanji_note_preserved_on_both_lines() {
+        let input = "哈哈 [Hàhà] ，你 [ngi] 敢有需要 [gám rhiù sìrhǎu] 客源翠 [Hagngiencǔi] 裡背 [dìbǒi] 乜 [mě] 來 [loi] 一 [rhid] 隻 [zhag] 「張人鳥 [diòngngindiàu] 」（情勒鳥）陪你 [poi ngi] 哪 [nà] 😆";
+        let res = convert_kipan_text(input, false, "auto");
+        assert_eq!(res.detected_order, "han-top");
+        assert_eq!(
+            res.top_text,
+            "哈哈，你敢有需要客源翠裡背乜來一隻「張人鳥」（情勒鳥）陪你哪 😆"
+        );
+        assert_eq!(
+            res.bottom_text,
+            "Hàhà, ngi gám rhiù sìrhǎu Hagngiencǔi dìbǒi mě loi rhid zhag \"diòngngindiàu\" (情勒鳥) poi ngi nà 😆"
+        );
+
+        // Sentence-final parenthetical note after closing quote
+        let trailing_note = "「張人鳥 [diòngngindiàu] 」（情勒鳥）。";
+        let res_trailing = convert_kipan_text(trailing_note, false, "auto");
+        assert_eq!(res_trailing.top_text, "「張人鳥」（情勒鳥）。");
+        assert_eq!(res_trailing.bottom_text, "\"diòngngindiàu\" (情勒鳥).");
+
+        // Parenthetical note in rom-top mode
+        let rom_top = "diòngngindiàu [張人鳥] (情勒鳥) poi ngi [陪你]";
+        let res_rom = convert_kipan_text(rom_top, false, "auto");
+        assert_eq!(res_rom.detected_order, "rom-top");
+        assert_eq!(res_rom.top_text, "diòngngindiàu (情勒鳥) poi ngi");
+        assert_eq!(res_rom.bottom_text, "張人鳥（情勒鳥）陪你");
+    }
 
     #[test]
     fn standard_example_han_top() {
