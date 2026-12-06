@@ -12,6 +12,7 @@ import SwiftUI
 struct AboutPage: View {
     @Environment(DisplayLanguageStore.self) private var language
     @State private var didCopyDiagnostic = false
+    @State private var showingReleaseNotes = false
 
     private var currentLectName: String {
         SettingsStore().effectiveLect.displayName
@@ -64,6 +65,12 @@ struct AboutPage: View {
 
                     Spacer()
 
+                    Button {
+                        showingReleaseNotes = true
+                    } label: {
+                        Label(language.string(.commonReleaseNotesAction), systemImage: "sparkles")
+                    }
+
                     if let url = URL(string: "https://hakspring.pages.dev/kipan/") {
                         Link(destination: url) {
                             Label(language.string(.commonCheckUpdateAction), systemImage: "arrow.triangle.2.circlepath")
@@ -71,6 +78,9 @@ struct AboutPage: View {
                     }
                 }
                 .padding(.top, 2)
+                .sheet(isPresented: $showingReleaseNotes) {
+                    ReleaseNotesView()
+                }
             }
 
             // No heading (USER 2026-09-20: "no 'TaigiKeyboard' heading needed"): the window

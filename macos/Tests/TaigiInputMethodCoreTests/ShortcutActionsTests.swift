@@ -248,14 +248,14 @@ final class ShortcutActionsTests: XCTestCase {
         XCTAssertEqual(
             ShortcutAction.allCases.map(\.defaultShortcut),
             [
-                KeyboardShortcuts.Shortcut(.l, modifiers: [.control, .command]),
+                KeyboardShortcuts.Shortcut(.k, modifiers: [.control, .command]),
                 KeyboardShortcuts.Shortcut(.c, modifiers: [.control, .command]),
                 KeyboardShortcuts.Shortcut(.p, modifiers: [.control, .command]),
                 KeyboardShortcuts.Shortcut(.backtick),
                 KeyboardShortcuts.Shortcut(.b, modifiers: [.control, .command]),
                 KeyboardShortcuts.Shortcut(.g, modifiers: [.control, .command]),
                 KeyboardShortcuts.Shortcut(.h, modifiers: [.control, .command]),
-                KeyboardShortcuts.Shortcut(.k, modifiers: [.control, .command]),
+                KeyboardShortcuts.Shortcut(.u, modifiers: [.control, .command]),
                 KeyboardShortcuts.Shortcut(.t, modifiers: [.control, .command]),
                 KeyboardShortcuts.Shortcut(.comma, modifiers: [.control, .command]),
                 KeyboardShortcuts.Shortcut(.slash, modifiers: [.control, .command]),

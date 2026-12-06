@@ -53,6 +53,20 @@ enum ShortcutDefaultMigration {
             supersededDefault: KeyboardShortcuts.Shortcut(.r, modifiers: [.control, .command]),
             flagKey: "didMoveRomanizationDefaultToControlCommandC",
         ),
+        // Quick lookup: ⌃⌘K → ⌃⌘U (2026-11-30). Runs BEFORE cycleLect's
+        // migration so an existing install on both old defaults frees ⌃⌘K
+        // before cycleLect moves onto it.
+        Migration(
+            action: .quickLookup,
+            supersededDefault: KeyboardShortcuts.Shortcut(.k, modifiers: [.control, .command]),
+            flagKey: "didMoveQuickLookupDefaultToControlCommandU",
+        ),
+        // Cycle lect: ⌃⌘L → ⌃⌘K ("Kiong" = 腔, 2026-11-30).
+        Migration(
+            action: .cycleLect,
+            supersededDefault: KeyboardShortcuts.Shortcut(.l, modifiers: [.control, .command]),
+            flagKey: "didMoveCycleLectDefaultToControlCommandK",
+        ),
     ]
 
     /// The shortcut store is injectable because the library reads and writes

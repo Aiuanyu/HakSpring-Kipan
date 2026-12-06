@@ -194,6 +194,12 @@ if [[ ! -s "$SYMBOL_TABLE_FILE" ]]; then
 fi
 cp "$SYMBOL_TABLE_FILE" "$CONTENTS_DIR/Resources/desktop-symbols.json"
 
+echo "==> Copying release notes"
+RELEASE_NOTES_FILE="$REPOSITORY_DIR/assets/changelog/kipan-releases.json"
+if [[ -s "$RELEASE_NOTES_FILE" ]]; then
+    cp "$RELEASE_NOTES_FILE" "$CONTENTS_DIR/Resources/kipan-releases.json"
+fi
+
 echo "==> Copying fonts"
 # The typefaces the candidate-window font picker offers, laid out under the
 # directory Info.plist's ATSApplicationFontsPath names, which is what AppKit

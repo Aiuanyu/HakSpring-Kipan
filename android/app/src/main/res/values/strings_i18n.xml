@@ -44,6 +44,16 @@
     <string name="i18n_common_diagnosticCopyNotice">複製診斷資訊</string>
     <string name="i18n_common_diagnosticCopiedNotice">既經複製</string>
     <string name="i18n_common_checkUpdateAction">檢查更新</string>
+    <string name="i18n_common_releaseNotesAction">更新內容</string>
+    <string name="i18n_common_releaseNotesTitle">更新內容</string>
+    <string name="i18n_common_releaseNotesCurrentBadge">目前版本</string>
+    <string name="i18n_common_releaseNotesSectionNew">新功能</string>
+    <string name="i18n_common_releaseNotesSectionLexicon">詞庫摎音韻</string>
+    <string name="i18n_common_releaseNotesSectionFixed">修正摎改善</string>
+    <string name="i18n_common_releaseNotesOpenWebsite">去官網看完整紀錄</string>
+    <string name="i18n_common_releaseNotesEmpty">無更新紀錄資料</string>
+    <string name="i18n_common_releaseNotesBannerTitle">既經更新到新版本</string>
+    <string name="i18n_common_releaseNotesDismissAction">知得</string>
     <string name="i18n_desktop_telexGuideHyphen">連字符</string>
     <string name="i18n_desktop_dictionarySourcesLink">辭典管理</string>
     <string name="i18n_dictionary_customDictionary">自訂詞庫</string>

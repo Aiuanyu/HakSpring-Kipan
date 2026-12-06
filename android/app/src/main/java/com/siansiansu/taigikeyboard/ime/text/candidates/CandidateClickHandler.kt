@@ -309,7 +309,7 @@ internal fun continuousPick(word: TaigiWord): RustEngineBridge.ContinuousPick? {
     val syllableCount = info[TaigiWord.MetadataKeys.SYLLABLE_COUNT]?.toIntOrNull() ?: return null
     return RustEngineBridge.ContinuousPick(
         script = commitScript(word),
-        roman = word.roman,
+        roman = word.roman.stripRegionalVariantMark(),
         canonicalText = canonicalText,
         // Absent only when the pick carries no reading (TPS-OOV) → "" → the
         // engine uses the raw committed slice for NextWord.

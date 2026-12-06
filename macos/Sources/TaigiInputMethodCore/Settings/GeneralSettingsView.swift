@@ -73,9 +73,14 @@ struct GeneralSettingsView: View {
     /// app comes back to the front rather than observed: nothing fires when the
     /// setting changes, and changing it means a trip to System Settings and back.
     @State private var areNoticesBlocked = false
+    @State private var showingReleaseNotes = false
+    @State private var showUpgradeBanner = ReleaseNotesBannerState.shouldShowBanner()
 
     var body: some View {
         settingsForm
+            .sheet(isPresented: $showingReleaseNotes) {
+                ReleaseNotesView()
+            }
             // `didBecomeActive` alone: showing this window activates the app,
             // so it fires as the pane appears and again after every trip out to
             // System Settings. A `.task` on top would only duplicate the first.
@@ -86,6 +91,29 @@ struct GeneralSettingsView: View {
 
     private var settingsForm: some View {
         Form {
+            if showUpgradeBanner {
+                Section {
+                    HStack(spacing: 10) {
+                        Image(systemName: "sparkles")
+                            .foregroundStyle(Color.accentColor)
+                        Text("\(language.string(.commonReleaseNotesBannerTitle))（v\(ReleaseNotesStore.baseVersion(of: AppVersion.installed))）")
+                            .font(.subheadline.weight(.medium))
+                        Spacer()
+                        Button(language.string(.commonReleaseNotesAction)) {
+                            showUpgradeBanner = false
+                            ReleaseNotesBannerState.markSeen()
+                            showingReleaseNotes = true
+                        }
+                        Button(language.string(.commonReleaseNotesDismissAction)) {
+                            showUpgradeBanner = false
+                            ReleaseNotesBannerState.markSeen()
+                        }
+                        .buttonStyle(.borderless)
+                        .foregroundStyle(.secondary)
+                    }
+                }
+            }
+
             // One group, no sub-groups (USER 2026-09-18: "no grouping"), in the
             // order the typing pipeline runs (USER 2026-09-21): what is typed
             // and how its tones are spelled, then the candidate window and
@@ -209,6 +237,11 @@ struct GeneralSettingsView: View {
                         HStack(spacing: 8) {
                             Button(language.string(.desktopUpdateCheckNow)) {
                                 UpdateChecker.shared.checkManually()
+                            }
+                            Button(language.string(.commonReleaseNotesAction)) {
+                                showUpgradeBanner = false
+                                ReleaseNotesBannerState.markSeen()
+                                showingReleaseNotes = true
                             }
                             if let url = URL(string: "https://hakspring.pages.dev/kipan/") {
                                 Button("封測網頁") {

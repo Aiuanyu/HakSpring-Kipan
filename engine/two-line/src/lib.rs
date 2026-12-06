@@ -739,6 +739,62 @@ fn is_internal_token_punct(chars: &[char], idx: usize) -> bool {
     prev_alnum && next_alnum
 }
 
+fn is_abbreviation_dot(chars: &[char], idx: usize) -> bool {
+    if chars[idx] != '.' {
+        return false;
+    }
+    if idx + 1 < chars.len() && (chars[idx + 1].is_ascii_alphanumeric() || chars[idx + 1] == '.') {
+        return false;
+    }
+    if idx == 0 || !chars[idx - 1].is_ascii_alphabetic() {
+        return false;
+    }
+
+    let mut word_start = idx;
+    while word_start > 0
+        && (chars[word_start - 1].is_ascii_alphabetic() || chars[word_start - 1] == '.')
+    {
+        word_start -= 1;
+    }
+    if word_start > 0 && chars[word_start - 1].is_ascii_digit() {
+        return false;
+    }
+
+    let stem: String = chars[word_start..idx].iter().collect();
+    if stem.contains('.')
+        && stem
+            .split('.')
+            .all(|seg| !seg.is_empty() && seg.chars().all(|c| c.is_ascii_alphabetic()))
+    {
+        return true;
+    }
+
+    matches!(
+        stem.to_ascii_lowercase().as_str(),
+        "vs" | "etc"
+            | "cf"
+            | "ca"
+            | "dr"
+            | "mr"
+            | "mrs"
+            | "ms"
+            | "prof"
+            | "fig"
+            | "vol"
+            | "no"
+            | "st"
+            | "jr"
+            | "sr"
+            | "inc"
+            | "ltd"
+            | "corp"
+    )
+}
+
+fn is_token_part_punct(chars: &[char], idx: usize) -> bool {
+    is_internal_token_punct(chars, idx) || is_abbreviation_dot(chars, idx)
+}
+
 /// Emits a neutral/unannotated segment (which may contain English words, numbers, spaces,
 /// and punctuation) into both `han_line` and `rom_line`.
 fn emit_neutral_segment(seg: &str, han_line: &mut String, rom_line: &mut String) {
@@ -756,11 +812,11 @@ fn emit_neutral_segment(seg: &str, han_line: &mut String, rom_line: &mut String)
             continue;
         }
 
-        if is_punct_char(c) && !is_internal_token_punct(&chars, i) {
+        if is_punct_char(c) && !is_token_part_punct(&chars, i) {
             let start = i;
             let mut prev_was_close = is_close_punct_char(chars[i]);
             i += 1;
-            while i < chars.len() && is_punct_char(chars[i]) && !is_internal_token_punct(&chars, i)
+            while i < chars.len() && is_punct_char(chars[i]) && !is_token_part_punct(&chars, i)
             {
                 if prev_was_close && is_open_punct_char(chars[i]) {
                     break;
@@ -786,7 +842,7 @@ fn emit_neutral_segment(seg: &str, han_line: &mut String, rom_line: &mut String)
             let start = i;
             while i < chars.len()
                 && !chars[i].is_whitespace()
-                && (!is_punct_char(chars[i]) || is_internal_token_punct(&chars, i))
+                && (!is_punct_char(chars[i]) || is_token_part_punct(&chars, i))
             {
                 i += 1;
             }
@@ -1247,6 +1303,25 @@ mod tests {
         let tail = convert_kipan_text("推到 (túi do) v0.0.5", false, "auto");
         assert_eq!(tail.top_text, "推到 v0.0.5");
         assert_eq!(tail.bottom_text, "túi do v0.0.5");
+    }
+
+    #[test]
+    fn english_abbreviations_preserve_period_on_both_lines() {
+        let input = "e.g. English 用 [iung] 个 [ge] ";
+        let res = convert_kipan_text(input, false, "auto");
+        assert_eq!(res.detected_order, "han-top");
+        assert_eq!(res.top_text, "e.g. English 用个");
+        assert_eq!(res.bottom_text, "e.g. English iung ge");
+
+        // Multi-dot and common single-dot abbreviations before Hanji, in rom-top, and with comma
+        let mixed = convert_kipan_text("i.e. 用 [iung] Dr. Lin 講 [gòng] etc.", false, "auto");
+        assert_eq!(mixed.top_text, "i.e. 用 Dr. Lin 講 etc.");
+        assert_eq!(mixed.bottom_text, "i.e. iung Dr. Lin gòng etc.");
+
+        let rom_top = convert_kipan_text("e.g. English iung [用] ge [个]", false, "auto");
+        assert_eq!(rom_top.detected_order, "rom-top");
+        assert_eq!(rom_top.top_text, "e.g. English iung ge");
+        assert_eq!(rom_top.bottom_text, "e.g. English 用个");
     }
 
     #[test]

@@ -115,7 +115,7 @@ final class TaigiInputControllerMenuTests: XCTestCase {
         let menu = try menu()
 
         for (action, key) in [
-            (Self.cycleLect, "l"), (Self.cycleCandidateDisplayMode, "h"),
+            (Self.cycleLect, "k"), (Self.cycleCandidateDisplayMode, "h"),
         ] {
             let row = try item(action: action, in: menu)
             XCTAssertEqual(row.keyEquivalent, key, "\(action)")

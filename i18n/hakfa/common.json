@@ -268,6 +268,146 @@
         "tailo": "Kiám-tsa kíng-sin",
         "poj": "Kiám-cha kèng-sin"
       }
+    },
+    "releaseNotesAction": {
+      "scope": {
+        "platforms": ["android", "ios", "macos", "windows", "linux"],
+        "surfaces": ["host"]
+      },
+      "values": {
+        "hakha": "更新內容",
+        "taiha": "更新內容",
+        "en": "What's New",
+        "ja": "新機能と更新内容",
+        "tailo": "Kíng-sin lāi-iông",
+        "poj": "Kèng-sin lāi-iông"
+      }
+    },
+    "releaseNotesTitle": {
+      "scope": {
+        "platforms": ["android", "ios", "macos", "windows", "linux"],
+        "surfaces": ["host"]
+      },
+      "values": {
+        "hakha": "更新內容",
+        "taiha": "更新內容",
+        "en": "What's New",
+        "ja": "更新履歴",
+        "tailo": "Kíng-sin lāi-iông",
+        "poj": "Kèng-sin lāi-iông"
+      }
+    },
+    "releaseNotesCurrentBadge": {
+      "scope": {
+        "platforms": ["android", "ios", "macos", "windows", "linux"],
+        "surfaces": ["host"]
+      },
+      "values": {
+        "hakha": "目前版本",
+        "taiha": "目前版本",
+        "en": "Current",
+        "ja": "現在のバージョン",
+        "tailo": "Bo̍k-tsiân pán-pún",
+        "poj": "Bo̍k-chiân pán-pún"
+      }
+    },
+    "releaseNotesSectionNew": {
+      "scope": {
+        "platforms": ["android", "ios", "macos", "windows", "linux"],
+        "surfaces": ["host"]
+      },
+      "values": {
+        "hakha": "新功能",
+        "taiha": "新功能",
+        "en": "New",
+        "ja": "新機能",
+        "tailo": "Sin kong-lîng",
+        "poj": "Sin kong-lêng"
+      }
+    },
+    "releaseNotesSectionLexicon": {
+      "scope": {
+        "platforms": ["android", "ios", "macos", "windows", "linux"],
+        "surfaces": ["host"]
+      },
+      "values": {
+        "hakha": "詞庫摎音韻",
+        "taiha": "詞庫佮音韻",
+        "en": "Lexicon & Phonetics",
+        "ja": "辞書と音韻",
+        "tailo": "Sû-khòo kah im-ūn",
+        "poj": "Sû-khò͘ kah im-ūn"
+      }
+    },
+    "releaseNotesSectionFixed": {
+      "scope": {
+        "platforms": ["android", "ios", "macos", "windows", "linux"],
+        "surfaces": ["host"]
+      },
+      "values": {
+        "hakha": "修正摎改善",
+        "taiha": "修正佮改善",
+        "en": "Fixed & Improved",
+        "ja": "修正と改善",
+        "tailo": "Siu-tsìng kah kái-siān",
+        "poj": "Siu-chèng kah kái-siān"
+      }
+    },
+    "releaseNotesOpenWebsite": {
+      "scope": {
+        "platforms": ["android", "ios", "macos", "windows", "linux"],
+        "surfaces": ["host"]
+      },
+      "values": {
+        "hakha": "去官網看完整紀錄",
+        "taiha": "去官網看完整紀錄",
+        "en": "View full changelog on website",
+        "ja": "ウェブサイトで詳細を見る",
+        "tailo": "Khì kuann-bāng khuànn uân-tsíng kì-lo̍k",
+        "poj": "Khì koaⁿ-bāng khòaⁿ oân-chéng kì-lo̍k"
+      }
+    },
+    "releaseNotesEmpty": {
+      "scope": {
+        "platforms": ["android", "ios", "macos", "windows", "linux"],
+        "surfaces": ["host"]
+      },
+      "values": {
+        "hakha": "無更新紀錄資料",
+        "taiha": "無更新紀錄資料",
+        "en": "No release notes available",
+        "ja": "更新履歴がありません",
+        "tailo": "Bô kíng-sin kì-lo̍k tsu-liāu",
+        "poj": "Bô kèng-sin kì-lo̍k chu-liāu"
+      }
+    },
+    "releaseNotesBannerTitle": {
+      "scope": {
+        "platforms": ["android", "ios", "macos", "windows", "linux"],
+        "surfaces": ["host"]
+      },
+      "values": {
+        "hakha": "既經更新到新版本",
+        "taiha": "已經更新到新版本",
+        "en": "Updated to a new version",
+        "ja": "新しいバージョンに更新されました",
+        "tailo": "Í-king kíng-sin kàu sin pán-pún",
+        "poj": "Í-keng kèng-sin kàu sin pán-pún"
+      }
+    },
+    "releaseNotesDismissAction": {
+      "scope": {
+        "platforms": ["android", "ios", "macos", "windows", "linux"],
+        "surfaces": ["host"]
+      },
+      "values": {
+        "hakha": "知得",
+        "taiha": "知影",
+        "en": "Got it",
+        "ja": "閉じる",
+        "tailo": "Tsai-iánn",
+        "poj": "Chai-iáⁿ"
+      }
     }
   }
 }

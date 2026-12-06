@@ -45,7 +45,7 @@ android {
         // Android at once by `make version-mobile x.y.z` (the mobile train;
         // macOS + Windows are the separately numbered desktop train).
         versionCode = (System.currentTimeMillis() / 60_000L).toInt()
-        versionName = "0.0.6"
+        versionName = "0.7.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -92,6 +92,7 @@ android {
     // and an asset key is relative to its source dir — `dictionary.fst` lands at
     // the assets root, exactly where TaigiKeyboardApplication opens it.
     sourceSets["main"].assets.srcDir(file("$rootDir/../assets/dictionaries"))
+    sourceSets["main"].assets.srcDir(file("$rootDir/../assets/changelog"))
 
     val signingConfigFile = file("${System.getProperty("user.home")}/.android/kipan-signing.properties")
     val hasSigningConfig = signingConfigFile.exists()

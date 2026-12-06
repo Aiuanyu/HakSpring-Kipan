@@ -44,6 +44,16 @@
     <string name="i18n_common_diagnosticCopyNotice">診断情報をコピー</string>
     <string name="i18n_common_diagnosticCopiedNotice">コピーしました</string>
     <string name="i18n_common_checkUpdateAction">アップデートを確認</string>
+    <string name="i18n_common_releaseNotesAction">新機能と更新内容</string>
+    <string name="i18n_common_releaseNotesTitle">更新履歴</string>
+    <string name="i18n_common_releaseNotesCurrentBadge">現在のバージョン</string>
+    <string name="i18n_common_releaseNotesSectionNew">新機能</string>
+    <string name="i18n_common_releaseNotesSectionLexicon">辞書と音韻</string>
+    <string name="i18n_common_releaseNotesSectionFixed">修正と改善</string>
+    <string name="i18n_common_releaseNotesOpenWebsite">ウェブサイトで詳細を見る</string>
+    <string name="i18n_common_releaseNotesEmpty">更新履歴がありません</string>
+    <string name="i18n_common_releaseNotesBannerTitle">新しいバージョンに更新されました</string>
+    <string name="i18n_common_releaseNotesDismissAction">閉じる</string>
     <string name="i18n_desktop_telexGuideHyphen">ハイフン</string>
     <string name="i18n_desktop_dictionarySourcesLink">辞書の管理</string>
     <string name="i18n_dictionary_customDictionary">カスタム辞書</string>

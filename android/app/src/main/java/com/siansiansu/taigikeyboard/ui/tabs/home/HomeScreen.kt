@@ -13,15 +13,20 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -33,6 +38,8 @@ import com.siansiansu.taigikeyboard.R
 import com.siansiansu.taigikeyboard.engine.ActiveLect
 import com.siansiansu.taigikeyboard.engine.HakfaLects
 import com.siansiansu.taigikeyboard.engine.LexiconVersion
+import com.siansiansu.taigikeyboard.engine.ReleaseNotesBannerState
+import com.siansiansu.taigikeyboard.engine.ReleaseNotesStore
 import com.siansiansu.taigikeyboard.ime.settings.PrefHelper
 import com.siansiansu.taigikeyboard.content.ContentType
 import com.siansiansu.taigikeyboard.content.FeatureContent
@@ -61,8 +68,26 @@ fun HomeScreen(
     onFaqClick: (titleKey: String, contentKeys: Array<String>) -> Unit,
 ) {
     val featureIconTint = AppStyle.warningOrange()
+    val context = LocalContext.current
+    var showReleaseNotes by remember { mutableStateOf(false) }
+    var showUpgradeBanner by remember(versionName) {
+        mutableStateOf(ReleaseNotesBannerState.shouldShowBanner(context, versionName))
+    }
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+
+    if (showReleaseNotes) {
+        val entries = remember { ReleaseNotesStore.load(context) }
+        ReleaseNotesSheet(
+            entries = entries,
+            installedVersion = versionName,
+            onOpenWebsite = { onUrlClick("https://hakspring.pages.dev/kipan/") },
+            onDismiss = {
+                showReleaseNotes = false
+                ReleaseNotesBannerState.markSeen(context, versionName)
+            },
+        )
+    }
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -94,6 +119,36 @@ fun HomeScreen(
                     .padding(horizontal = 20.dp)
                     .padding(bottom = AppStyle.scrollContentBottomPadding),
         ) {
+            if (showUpgradeBanner) {
+                SettingsCard {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            text = "${L10n.commonReleaseNotesBannerTitle}（v${ReleaseNotesStore.baseVersion(versionName)}）",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Button(onClick = {
+                                showUpgradeBanner = false
+                                ReleaseNotesBannerState.markSeen(context, versionName)
+                                showReleaseNotes = true
+                            }) {
+                                Text(L10n.commonReleaseNotesAction)
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            TextButton(onClick = {
+                                showUpgradeBanner = false
+                                ReleaseNotesBannerState.markSeen(context, versionName)
+                            }) {
+                                Text(L10n.commonReleaseNotesDismissAction)
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(AppStyle.sectionSpacing))
+            }
+
             SectionHeader(L10n.homeSetupKeyboard)
             Spacer(Modifier.height(8.dp))
 
@@ -108,7 +163,6 @@ fun HomeScreen(
 
             Spacer(Modifier.height(AppStyle.sectionSpacing))
 
-            val context = LocalContext.current
             val features = remember { FeatureContentLoader.loadFeatures(context) }
             val typingGuideFeatures = features.take(6)
             val settingsFeatures = features.drop(6)
@@ -271,6 +325,19 @@ fun HomeScreen(
                         style = MaterialTheme.typography.labelLarge,
                     )
                 }
+
+                SettingsDivider(Modifier.padding(horizontal = 16.dp))
+
+                NavigationRow(
+                    icon = painterResource(R.drawable.ic_info),
+                    label = L10n.commonReleaseNotesAction,
+                    trailingIcon = chevronRight,
+                    onClick = {
+                        showUpgradeBanner = false
+                        ReleaseNotesBannerState.markSeen(context, versionName)
+                        showReleaseNotes = true
+                    },
+                )
 
                 SettingsDivider(Modifier.padding(horizontal = 16.dp))
 

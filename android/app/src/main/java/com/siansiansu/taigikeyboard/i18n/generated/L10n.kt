@@ -92,6 +92,26 @@ object L10n {
         @Composable get() = stringRes(StringKey.COMMON_DIAGNOSTIC_COPIED_NOTICE)
     val commonCheckUpdateAction: String
         @Composable get() = stringRes(StringKey.COMMON_CHECK_UPDATE_ACTION)
+    val commonReleaseNotesAction: String
+        @Composable get() = stringRes(StringKey.COMMON_RELEASE_NOTES_ACTION)
+    val commonReleaseNotesTitle: String
+        @Composable get() = stringRes(StringKey.COMMON_RELEASE_NOTES_TITLE)
+    val commonReleaseNotesCurrentBadge: String
+        @Composable get() = stringRes(StringKey.COMMON_RELEASE_NOTES_CURRENT_BADGE)
+    val commonReleaseNotesSectionNew: String
+        @Composable get() = stringRes(StringKey.COMMON_RELEASE_NOTES_SECTION_NEW)
+    val commonReleaseNotesSectionLexicon: String
+        @Composable get() = stringRes(StringKey.COMMON_RELEASE_NOTES_SECTION_LEXICON)
+    val commonReleaseNotesSectionFixed: String
+        @Composable get() = stringRes(StringKey.COMMON_RELEASE_NOTES_SECTION_FIXED)
+    val commonReleaseNotesOpenWebsite: String
+        @Composable get() = stringRes(StringKey.COMMON_RELEASE_NOTES_OPEN_WEBSITE)
+    val commonReleaseNotesEmpty: String
+        @Composable get() = stringRes(StringKey.COMMON_RELEASE_NOTES_EMPTY)
+    val commonReleaseNotesBannerTitle: String
+        @Composable get() = stringRes(StringKey.COMMON_RELEASE_NOTES_BANNER_TITLE)
+    val commonReleaseNotesDismissAction: String
+        @Composable get() = stringRes(StringKey.COMMON_RELEASE_NOTES_DISMISS_ACTION)
     val desktopTelexGuideHyphen: String
         @Composable get() = stringRes(StringKey.DESKTOP_TELEX_GUIDE_HYPHEN)
     val desktopDictionarySourcesLink: String

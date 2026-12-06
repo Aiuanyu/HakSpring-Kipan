@@ -91,10 +91,16 @@ val CandidateCellText.showsSubtitle: Boolean
  */
 private val REGIONAL_VARIANT_SUFFIXES = listOf(" 卓桃", " 美", " 南", " 北", " 卓", " 桃")
 
+internal fun String.stripRegionalVariantMark(): String {
+    val suffix = REGIONAL_VARIANT_SUFFIXES.firstOrNull { endsWith(it) } ?: return this
+    return removeSuffix(suffix)
+}
+
 private fun String.annotated(template: BracketTemplate?): String {
     if (template == null || isEmpty()) return this
-    val suffix = REGIONAL_VARIANT_SUFFIXES.firstOrNull { endsWith(it) } ?: return template.preview(this)
-    val base = removeSuffix(suffix)
+    val base = stripRegionalVariantMark()
+    if (base == this) return template.preview(this)
+    val suffix = substring(base.length)
     return "${template.preview(base)}$suffix"
 }
 

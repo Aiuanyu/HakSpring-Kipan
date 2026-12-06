@@ -143,4 +143,24 @@ final class ShortcutDefaultMigrationTests: XCTestCase {
 
         XCTAssertEqual(stored[.toggleRomanization], Self.oldRomanizationDefault)
     }
+
+    // MARK: - Hakfa fork: quickLookup ⌃⌘K → ⌃⌘U & cycleLect ⌃⌘L → ⌃⌘K
+
+    func testQuickLookupAndCycleLectMigrations_freeControlCommandKBeforeReassigning() {
+        stored[.quickLookup] = KeyboardShortcuts.Shortcut(.k, modifiers: [.control, .command])
+        stored[.cycleLect] = KeyboardShortcuts.Shortcut(.l, modifiers: [.control, .command])
+
+        migrate()
+
+        XCTAssertEqual(
+            stored[.quickLookup],
+            KeyboardShortcuts.Shortcut(.u, modifiers: [.control, .command]),
+        )
+        XCTAssertEqual(
+            stored[.cycleLect],
+            KeyboardShortcuts.Shortcut(.k, modifiers: [.control, .command]),
+        )
+        XCTAssertTrue(userDefaults.bool(forKey: "didMoveQuickLookupDefaultToControlCommandU"))
+        XCTAssertTrue(userDefaults.bool(forKey: "didMoveCycleLectDefaultToControlCommandK"))
+    }
 }

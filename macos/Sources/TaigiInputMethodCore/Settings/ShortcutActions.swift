@@ -108,11 +108,11 @@ extension KeyboardShortcuts.Name {
         initial: .init(.h, modifiers: [.control, .command]),
     )
 
-    /// Hakfa fork: steps the lect (四縣 → 海陸 → 四縣). ⌃⌘L — L for lect, in the ⌃⌘ family of
-    /// the other switches; not ⌃⌘Q, which is the system's lock screen.
+    /// Hakfa fork: steps the lect (四縣 → 南四縣 → 海陸 → 大埔 → 饒平 → 詔安).
+    /// ⌃⌘K — K for "Kiong" (腔), in the ⌃⌘ family of the other switches.
     static let cycleLect = Self(
         "cycleLect",
-        initial: .init(.l, modifiers: [.control, .command]),
+        initial: .init(.k, modifiers: [.control, .command]),
     )
 
     /// The Telex key table, on demand (USER 2026-09-09): the legend under the
@@ -136,10 +136,10 @@ extension KeyboardShortcuts.Name {
         initial: .init(.j, modifiers: [.control, .command]),
     )
 
-    /// Hakfa fork: Quick lookup spotlight panel (⌃⌘K).
+    /// Hakfa fork: Quick lookup spotlight panel (⌃⌘U, U for lookUp).
     static let quickLookup = Self(
         "quickLookup",
-        initial: .init(.k, modifiers: [.control, .command]),
+        initial: .init(.u, modifiers: [.control, .command]),
     )
 
     /// Hakfa fork: converts kipan bracket-annotated text into clean two lines (⌃⌘T).

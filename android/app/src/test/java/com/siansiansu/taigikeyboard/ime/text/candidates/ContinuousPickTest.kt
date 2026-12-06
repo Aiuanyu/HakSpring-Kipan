@@ -76,6 +76,16 @@ class ContinuousPickTest {
     }
 
     @Test
+    fun continuousPick_stripsRegionalVariantMarkFromCommitRoman() {
+        for (mark in listOf("美", "南", "北", "卓", "桃", "卓桃")) {
+            val word = buildContinuousSuggestionsForCandidates(listOf(candidate("nòn $mark", "卵"))).single()
+            val pick = requireNotNull(continuousPick(word))
+            assertEquals("nòn", pick.roman)
+            assertEquals("卵", pick.hanji)
+        }
+    }
+
+    @Test
     fun unknownMarker_commitsTheLead() {
         val word = buildContinuousSuggestionsForCandidates(listOf(candidate("tâi-gí", "台語"))).single()
         val defective = word.copy(additionalInfo = word.additionalInfo + (TaigiWord.MetadataKeys.CELL_SCRIPT to "both"))
