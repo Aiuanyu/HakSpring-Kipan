@@ -1,5 +1,18 @@
 # Windows update manifest
 
+> **Hakfa fork (HakSpring Kipan).** Kipan does not read upstream's appcast.
+> `PUBLISHED_URL` is
+> `https://hakspring.pages.dev/api/kipan-manifest?platform=windows&v=<version>`,
+> served by `functions/api/kipan-manifest.js` (`MANIFESTS.windows`) in the
+> HakSpring website repository (`Aiuanyu/HakSpring`), the same endpoint macOS
+> reads with `?platform=macos`. The wire format below is unchanged. For an
+> in-app install, `packageURL` is the GitHub release asset
+> `https://github.com/Aiuanyu/HakSpring-Kipan/releases/download/Hak-<version>/HakSpring-Kipan-<version>.exe`
+> and `packageSHA256` its digest, read back from the published asset (the
+> Windows build workflow's `SHA256SUMS`). Update `MANIFESTS.windows` by hand,
+> only after the release is published and the asset downloads anonymously.
+> The rest of this file describes upstream's flow.
+
 The Windows input method checks for updates by fetching one static JSON file:
 
     https://taigikeyboard.tw/appcast/windows.json

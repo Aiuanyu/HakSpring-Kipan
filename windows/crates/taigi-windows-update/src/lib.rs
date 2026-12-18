@@ -21,4 +21,12 @@ pub use verify::{Admission, PackageIdentity, Rejection};
 /// Where the Windows manifest is published (`windows/updates/README.md`).
 /// Compiled into every shipped build; old installs request it forever, so
 /// it stays on a domain the project controls.
-pub const PUBLISHED_URL: &str = "https://taigikeyboard.tw/appcast/windows.json";
+///
+/// Hakfa fork: HakSpring's Cloudflare Pages endpoint, the macOS twin of
+/// `UpdateChecker.swift`'s `?platform=macos` — never upstream's appcast,
+/// whose `3.x` would always read as newer than Kipan's `0.x`. `v` is this
+/// build's version, for the endpoint's anonymous update-check count.
+pub const PUBLISHED_URL: &str = concat!(
+    "https://hakspring.pages.dev/api/kipan-manifest?platform=windows&v=",
+    env!("CARGO_PKG_VERSION")
+);
