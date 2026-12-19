@@ -56,8 +56,6 @@ static BRACKET_REGEX: Lazy<Regex> = Lazy::new(|| {
 static HAN_NEUTRAL_REGEX: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"^([\s\S]*?[^\p{Script=Han}\s])\s*([\p{Script=Han}]+)$").unwrap());
 static ROM_PUNCT_SPACE_REGEX: Lazy<Regex> = Lazy::new(|| Regex::new(r"[,.!?;:]").unwrap());
-static ROM_DOUBLE_HYPHEN_SPACE_REGEX: Lazy<Regex> =
-    Lazy::new(|| Regex::new(r"[ \t\u{00A0}\u{3000}]+--").unwrap());
 
 static FULL_RUBY_REGEX: Lazy<Regex> = Lazy::new(|| {
     Regex::new(
@@ -829,12 +827,16 @@ fn emit_neutral_segment(seg: &str, han_line: &mut String, rom_line: &mut String)
             let p: String = chars[start..i].iter().collect();
             han_line.push_str(&convert_punct_to_han(&p));
             let rom_p = convert_punct_to_romance(&p);
+            if starts_with_exact_double_hyphen(&rom_p) {
+                trim_trailing_horizontal_spaces(rom_line);
+            }
             rom_line.push_str(&rom_p);
             let has_more_non_close = chars[i..]
                 .iter()
                 .any(|&ch| !ch.is_whitespace() && !is_close_punct_char(ch));
             if has_more_non_close
                 && !rom_line.ends_with(' ')
+                && !ends_with_exact_double_hyphen(rom_line)
                 && (ROM_PUNCT_SPACE_REGEX.is_match(&rom_p)
                     || rom_p.ends_with(['"', '\'', ')', ']', '}']))
             {
@@ -849,28 +851,80 @@ fn emit_neutral_segment(seg: &str, han_line: &mut String, rom_line: &mut String)
                 i += 1;
             }
             let word: String = chars[start..i].iter().collect();
-            if !ends_with_space_or_open_punct(han_line) && !ends_with_cjk_punct(han_line) {
-                han_line.push(' ');
+            if starts_with_exact_double_hyphen(&word) {
+                trim_trailing_horizontal_spaces(han_line);
+                trim_trailing_horizontal_spaces(rom_line);
+            } else {
+                if !ends_with_space_or_open_punct(han_line)
+                    && !ends_with_cjk_punct(han_line)
+                    && !ends_with_exact_double_hyphen(han_line)
+                {
+                    han_line.push(' ');
+                }
+                if !ends_with_space_or_open_punct(rom_line)
+                    && !ends_with_exact_double_hyphen(rom_line)
+                {
+                    rom_line.push(' ');
+                }
             }
             han_line.push_str(&word);
-
-            if !ends_with_space_or_open_punct(rom_line) {
-                rom_line.push(' ');
-            }
             rom_line.push_str(&word);
         }
     }
 }
 
-/// Removes horizontal whitespace immediately before `--` (such as Tailo neutral-tone markers)
-/// on the romanization line so sequences like `tha̍k --kèr` become `tha̍k--kèr`.
-fn strip_spaces_before_double_hyphen(s: &str) -> String {
+fn is_horizontal_space(c: char) -> bool {
+    matches!(c, ' ' | '\t' | '\u{00A0}' | '\u{3000}')
+}
+
+fn trim_trailing_horizontal_spaces(s: &mut String) {
+    while s.ends_with(is_horizontal_space) {
+        s.pop();
+    }
+}
+
+fn starts_with_exact_double_hyphen(s: &str) -> bool {
+    s.starts_with("--") && !s.starts_with("---")
+}
+
+fn ends_with_exact_double_hyphen(s: &str) -> bool {
+    s.ends_with("--") && !s.ends_with("---")
+}
+
+/// Removes horizontal whitespace (space, tab, U+00A0, U+3000) immediately before and after
+/// exact `--` runs (two consecutive ASCII hyphens, neither preceded nor followed by `-`),
+/// so both lines have no surrounding spaces around `--` while preserving `-` and `---`.
+fn strip_spaces_around_double_hyphen(s: &str) -> String {
     if !s.contains("--") {
         return s.to_string();
     }
-    ROM_DOUBLE_HYPHEN_SPACE_REGEX
-        .replace_all(s, "--")
-        .into_owned()
+    let chars: Vec<char> = s.chars().collect();
+    let mut out = String::with_capacity(s.len());
+    let mut i = 0;
+    while i < chars.len() {
+        if chars[i] == '-' {
+            let start = i;
+            while i < chars.len() && chars[i] == '-' {
+                i += 1;
+            }
+            let run_len = i - start;
+            if run_len == 2 {
+                trim_trailing_horizontal_spaces(&mut out);
+                out.push_str("--");
+                while i < chars.len() && is_horizontal_space(chars[i]) {
+                    i += 1;
+                }
+            } else {
+                for _ in 0..run_len {
+                    out.push('-');
+                }
+            }
+        } else {
+            out.push(chars[i]);
+            i += 1;
+        }
+    }
+    out
 }
 
 /// Parses a single line of inline dual-script Kipan text.
@@ -894,6 +948,7 @@ fn parse_kipan_line_with_default(
     let (tokens, trailing) = filter_annotation_tokens(raw_tokens, raw_trailing, is_han_outside);
 
     if tokens.is_empty() {
+        let cleaned = strip_spaces_around_double_hyphen(&line);
         let final_order = if force_order == "auto" {
             if default_han_outside {
                 "han-top".to_string()
@@ -905,10 +960,10 @@ fn parse_kipan_line_with_default(
         };
         return ParsedLine {
             order: final_order,
-            han_line: line.clone(),
-            rom_line: line.clone(),
-            top: line.clone(),
-            bottom: line,
+            han_line: cleaned.clone(),
+            rom_line: cleaned.clone(),
+            top: cleaned.clone(),
+            bottom: cleaned,
             pairs: Vec::new(),
         };
     }
@@ -931,17 +986,27 @@ fn parse_kipan_line_with_default(
             if !p.is_empty() {
                 han_line.push_str(&convert_punct_to_han(&p));
                 let rom_p = convert_punct_to_romance(&p);
+                if starts_with_exact_double_hyphen(&rom_p) {
+                    trim_trailing_horizontal_spaces(&mut rom_line);
+                }
                 rom_line.push_str(&rom_p);
                 if !rom_line.ends_with(' ')
+                    && !ends_with_exact_double_hyphen(&rom_line)
                     && (ROM_PUNCT_SPACE_REGEX.is_match(&rom_p)
                         || rom_p.ends_with(['"', '\'', ')', ']', '}']))
                 {
                     rom_line.push(' ');
                 }
-            } else if i > 0 && !rom_line.ends_with(' ') {
+            } else if i > 0
+                && !rom_line.ends_with(' ')
+                && !ends_with_exact_double_hyphen(&rom_line)
+            {
                 rom_line.push(' ');
             }
-        } else if i > 0 && !rom_line.ends_with(' ') {
+        } else if i > 0
+            && !rom_line.ends_with(' ')
+            && !ends_with_exact_double_hyphen(&rom_line)
+        {
             rom_line.push(' ');
         }
 
@@ -952,7 +1017,7 @@ fn parse_kipan_line_with_default(
         }
 
         // 3. Separate unannotated neutral prefix (English/alphanumeric/version) from annotated core
-        let (neutral, effective_core) = if is_han_outside {
+        let (mut neutral, mut effective_core) = if is_han_outside {
             if let Some(caps) = HAN_NEUTRAL_REGEX.captures(&split.core) {
                 let neutral_part = caps.get(1).map(|m| m.as_str().trim()).unwrap_or("");
                 let core_part = caps.get(2).map(|m| m.as_str()).unwrap_or("");
@@ -968,6 +1033,17 @@ fn parse_kipan_line_with_default(
             split_rom_neutral_and_core(&split.core, inside)
         };
 
+        // Avoid duplicating `--` into `----` when both outside and inside carry a leading `--`
+        // (e.g. `了解 (liáu-kái) --矣 (--ah)` or `liáu-kái (了解) -- ah (--矣)`).
+        if ends_with_exact_double_hyphen(&neutral)
+            && starts_with_exact_double_hyphen(inside.trim_start())
+            && !starts_with_exact_double_hyphen(effective_core.trim_start())
+        {
+            let stripped = neutral[..neutral.len() - 2].trim_end();
+            neutral = stripped.to_string();
+            effective_core = format!("--{}", effective_core.trim_start());
+        }
+
         if !neutral.is_empty() {
             emit_neutral_segment(&neutral, &mut han_line, &mut rom_line);
         }
@@ -978,20 +1054,25 @@ fn parse_kipan_line_with_default(
             (inside.clone(), effective_core)
         };
 
-        // Ensure clean spacing before `han_word` when preceded by neutral ASCII text or ASCII `han_word`.
-        if !han_word.is_empty()
-            && !ends_with_space_or_open_punct(&han_line)
-            && !ends_with_cjk_punct(&han_line)
-            && (!neutral.is_empty() || (!has_han(&han_word) && has_latin(&han_word)))
-        {
-            han_line.push(' ');
+        // Ensure clean spacing before `han_word` and `rom_word`, without leaving spaces adjacent to `--`.
+        if !han_word.is_empty() {
+            if starts_with_exact_double_hyphen(han_word.trim_start()) {
+                trim_trailing_horizontal_spaces(&mut han_line);
+            } else if !ends_with_space_or_open_punct(&han_line)
+                && !ends_with_cjk_punct(&han_line)
+                && !ends_with_exact_double_hyphen(&han_line)
+                && (!neutral.is_empty() || (!has_han(&han_word) && has_latin(&han_word)))
+            {
+                han_line.push(' ');
+            }
         }
         if !rom_word.is_empty() {
-            if rom_word.trim_start().starts_with("--") {
-                while rom_line.ends_with([' ', '\t', '\u{00A0}', '\u{3000}']) {
-                    rom_line.pop();
-                }
-            } else if !ends_with_space_or_open_punct(&rom_line) && !neutral.is_empty() {
+            if starts_with_exact_double_hyphen(rom_word.trim_start()) {
+                trim_trailing_horizontal_spaces(&mut rom_line);
+            } else if !ends_with_space_or_open_punct(&rom_line)
+                && !ends_with_exact_double_hyphen(&rom_line)
+                && !neutral.is_empty()
+            {
                 rom_line.push(' ');
             }
         }
@@ -1026,8 +1107,8 @@ fn parse_kipan_line_with_default(
         force_order.to_string()
     };
 
-    let han_trimmed = han_line.trim().to_string();
-    let rom_trimmed = strip_spaces_before_double_hyphen(rom_line.trim());
+    let han_trimmed = strip_spaces_around_double_hyphen(han_line.trim());
+    let rom_trimmed = strip_spaces_around_double_hyphen(rom_line.trim());
     let (top, bottom) = if final_order == "han-top" {
         (han_trimmed.clone(), rom_trimmed.clone())
     } else {
@@ -1520,7 +1601,7 @@ ngai dǒ shi zǒded rhàuciáng ngi zedchǐ zhónvōn háugó~";
 
         let standalone = convert_kipan_text("讀 (tha̍k) -- (--) 過 (kèr)", true, "auto");
         assert_eq!(standalone.top_text, "讀--過");
-        assert_eq!(standalone.bottom_text, "tha̍k-- kèr");
+        assert_eq!(standalone.bottom_text, "tha̍k--kèr");
 
         let bare = convert_kipan_text("-- (--)", true, "auto");
         assert_eq!(bare.top_text, "--");
@@ -1531,18 +1612,101 @@ ngai dǒ shi zǒded rhàuciáng ngi zedchǐ zhónvōn háugó~";
         assert_eq!(quoted.top_text, "「讀」過");
         assert_eq!(quoted.bottom_text, "\"tha̍k\"--kèr");
 
-        // 7. Chinese em-dash `——` converted to `--` does not affect Hanji line
+        // 7. Chinese em-dash `——` converted to `--` has no surrounding spaces on either line
         let dash = convert_kipan_text("好 (hò) —— 壞 (fài)", true, "auto");
         assert_eq!(dash.top_text, "好——壞");
         assert_eq!(dash.bottom_text, "hò--fài");
 
         let dash_after_note = convert_kipan_text("好 (hò)（註） —— 壞 (fài)", true, "auto");
         assert_eq!(dash_after_note.top_text, "好（註）——壞");
-        assert_eq!(dash_after_note.bottom_text, "hò (註)-- fài");
+        assert_eq!(dash_after_note.bottom_text, "hò (註)--fài");
 
-        // 8. Hanji line with spaces around neutral ASCII text before `--` stays untouched
+        let dash_rom_top = convert_kipan_text("hò (好) —— fài (壞)", true, "auto");
+        assert_eq!(dash_rom_top.detected_order, "rom-top");
+        assert_eq!(dash_rom_top.top_text, "hò--fài");
+        assert_eq!(dash_rom_top.bottom_text, "好——壞");
+
+        // 8. Neutral ASCII text before `--` also removes spaces around `--` on both lines
         let neutral_han = convert_kipan_text("v0.0.5 --kèr (--過)", true, "auto");
         assert_eq!(neutral_han.top_text, "v0.0.5--kèr");
-        assert_eq!(neutral_han.bottom_text, "v0.0.5 --過");
+        assert_eq!(neutral_han.bottom_text, "v0.0.5--過");
+    }
+
+    #[test]
+    fn double_hyphen_strips_both_sides_on_both_lines_and_plain_text() {
+        // 1. Han-top neutral `--` with spaces around it or attached to Hanji
+        let spaced = convert_kipan_text("了解 (liáu-kái) -- 矣 (ah)", true, "auto");
+        assert_eq!(spaced.detected_order, "han-top");
+        assert_eq!(spaced.top_text, "了解--矣");
+        assert_eq!(spaced.bottom_text, "liáu-kái--ah");
+
+        let attached = convert_kipan_text("了解 (liáu-kái) --矣 (ah)", true, "auto");
+        assert_eq!(attached.detected_order, "han-top");
+        assert_eq!(attached.top_text, "了解--矣");
+        assert_eq!(attached.bottom_text, "liáu-kái--ah");
+
+        // 2. Avoid `----` when both outside Hanji and inside romanization start with `--`
+        let both_marked = convert_kipan_text("了解 (liáu-kái) --矣 (--ah)", true, "auto");
+        assert_eq!(both_marked.detected_order, "han-top");
+        assert_eq!(both_marked.top_text, "了解--矣");
+        assert_eq!(both_marked.bottom_text, "liáu-kái--ah");
+
+        let both_marked_spaced = convert_kipan_text("了解 (liáu-kái) -- 矣 (--ah)", true, "auto");
+        assert_eq!(both_marked_spaced.top_text, "了解--矣");
+        assert_eq!(both_marked_spaced.bottom_text, "liáu-kái--ah");
+
+        // 3. Rom-top standalone `-- (--)` and attached `--kèr (--過)` / `-- ah (--矣)`
+        let rom_standalone = convert_kipan_text("tha̍k (讀) -- (--) kèr (過)", true, "auto");
+        assert_eq!(rom_standalone.detected_order, "rom-top");
+        assert_eq!(rom_standalone.top_text, "tha̍k--kèr");
+        assert_eq!(rom_standalone.bottom_text, "讀--過");
+
+        let rom_attached = convert_kipan_text("tha̍k (讀) --kèr (--過)", true, "auto");
+        assert_eq!(rom_attached.detected_order, "rom-top");
+        assert_eq!(rom_attached.top_text, "tha̍k--kèr");
+        assert_eq!(rom_attached.bottom_text, "讀--過");
+
+        let rom_neutral = convert_kipan_text("liáu-kái (了解) -- ah (矣)", true, "auto");
+        assert_eq!(rom_neutral.detected_order, "rom-top");
+        assert_eq!(rom_neutral.top_text, "liáu-kái--ah");
+        assert_eq!(rom_neutral.bottom_text, "了解--矣");
+
+        let rom_both_marked = convert_kipan_text("liáu-kái (了解) -- ah (--矣)", true, "auto");
+        assert_eq!(rom_both_marked.detected_order, "rom-top");
+        assert_eq!(rom_both_marked.top_text, "liáu-kái--ah");
+        assert_eq!(rom_both_marked.bottom_text, "了解--矣");
+
+        // 4. Plain text lines without brackets also strip horizontal spaces around exact `--`
+        let plain_taigi = convert_kipan_text(
+            "Guá ū khuànn liáu, li̍k-sú kèr-tîng lóng bat tha̍k --kèr",
+            true,
+            "auto",
+        );
+        assert_eq!(
+            plain_taigi.top_text,
+            "Guá ū khuànn liáu, li̍k-sú kèr-tîng lóng bat tha̍k--kèr"
+        );
+        assert_eq!(
+            plain_taigi.bottom_text,
+            "Guá ū khuànn liáu, li̍k-sú kèr-tîng lóng bat tha̍k--kèr"
+        );
+
+        let plain_ws = convert_kipan_text("了解\u{3000}--\t矣\u{00A0}-- 過", true, "auto");
+        assert_eq!(plain_ws.top_text, "了解--矣--過");
+        assert_eq!(plain_ws.bottom_text, "了解--矣--過");
+
+        // 5. Triple hyphens `---` and single hyphens `-` keep surrounding spaces untouched
+        let plain_triple = convert_kipan_text("a --- b - c", true, "auto");
+        assert_eq!(plain_triple.top_text, "a --- b - c");
+        assert_eq!(plain_triple.bottom_text, "a --- b - c");
+
+        let han_triple = convert_kipan_text("讀 (tha̍k) --- 過 (kèr)", true, "auto");
+        assert_eq!(han_triple.top_text, "讀 --- 過");
+        assert_eq!(han_triple.bottom_text, "tha̍k --- kèr");
+
+        let rom_triple = convert_kipan_text("tha̍k (讀) --- kèr (過)", true, "auto");
+        assert_eq!(rom_triple.detected_order, "rom-top");
+        assert_eq!(rom_triple.top_text, "tha̍k --- kèr");
+        assert_eq!(rom_triple.bottom_text, "讀 --- 過");
     }
 }
