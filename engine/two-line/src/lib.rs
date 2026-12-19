@@ -56,6 +56,8 @@ static BRACKET_REGEX: Lazy<Regex> = Lazy::new(|| {
 static HAN_NEUTRAL_REGEX: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"^([\s\S]*?[^\p{Script=Han}\s])\s*([\p{Script=Han}]+)$").unwrap());
 static ROM_PUNCT_SPACE_REGEX: Lazy<Regex> = Lazy::new(|| Regex::new(r"[,.!?;:]").unwrap());
+static ROM_DOUBLE_HYPHEN_SPACE_REGEX: Lazy<Regex> =
+    Lazy::new(|| Regex::new(r"[ \t\u{00A0}\u{3000}]+--").unwrap());
 
 static FULL_RUBY_REGEX: Lazy<Regex> = Lazy::new(|| {
     Regex::new(
@@ -731,7 +733,7 @@ fn split_rom_neutral_and_core(core: &str, inside_han: &str) -> (String, String) 
 
 fn is_internal_token_punct(chars: &[char], idx: usize) -> bool {
     let c = chars[idx];
-    if !matches!(c, '.' | '-' | '_' | '/' | '+' | ':') {
+    if !matches!(c, '.' | '-' | '_' | '/' | '+' | ':' | '@') {
         return false;
     }
     let prev_alnum = idx > 0 && chars[idx - 1].is_ascii_alphanumeric();
@@ -860,6 +862,17 @@ fn emit_neutral_segment(seg: &str, han_line: &mut String, rom_line: &mut String)
     }
 }
 
+/// Removes horizontal whitespace immediately before `--` (such as Tailo neutral-tone markers)
+/// on the romanization line so sequences like `tha̍k --kèr` become `tha̍k--kèr`.
+fn strip_spaces_before_double_hyphen(s: &str) -> String {
+    if !s.contains("--") {
+        return s.to_string();
+    }
+    ROM_DOUBLE_HYPHEN_SPACE_REGEX
+        .replace_all(s, "--")
+        .into_owned()
+}
+
 /// Parses a single line of inline dual-script Kipan text.
 pub fn parse_kipan_line(
     raw_line: &str,
@@ -973,9 +986,14 @@ fn parse_kipan_line_with_default(
         {
             han_line.push(' ');
         }
-        if !rom_word.is_empty() && !ends_with_space_or_open_punct(&rom_line) && !neutral.is_empty()
-        {
-            rom_line.push(' ');
+        if !rom_word.is_empty() {
+            if rom_word.trim_start().starts_with("--") {
+                while rom_line.ends_with([' ', '\t', '\u{00A0}', '\u{3000}']) {
+                    rom_line.pop();
+                }
+            } else if !ends_with_space_or_open_punct(&rom_line) && !neutral.is_empty() {
+                rom_line.push(' ');
+            }
         }
 
         han_line.push_str(&han_word);
@@ -1009,7 +1027,7 @@ fn parse_kipan_line_with_default(
     };
 
     let han_trimmed = han_line.trim().to_string();
-    let rom_trimmed = rom_line.trim().to_string();
+    let rom_trimmed = strip_spaces_before_double_hyphen(rom_line.trim());
     let (top, bottom) = if final_order == "han-top" {
         (han_trimmed.clone(), rom_trimmed.clone())
     } else {
@@ -1024,6 +1042,32 @@ fn parse_kipan_line_with_default(
         bottom,
         pairs,
     }
+}
+
+fn split_text_lines(text: &str) -> Vec<&str> {
+    let mut lines = Vec::new();
+    let mut start = 0;
+    let mut chars = text.char_indices().peekable();
+    while let Some((idx, ch)) = chars.next() {
+        match ch {
+            '\r' => {
+                lines.push(&text[start..idx]);
+                if let Some(&(_, '\n')) = chars.peek() {
+                    chars.next();
+                    start = idx + 2;
+                } else {
+                    start = idx + 1;
+                }
+            }
+            '\n' | '\u{2028}' | '\u{2029}' => {
+                lines.push(&text[start..idx]);
+                start = idx + ch.len_utf8();
+            }
+            _ => {}
+        }
+    }
+    lines.push(&text[start..]);
+    lines
 }
 
 /// Converts multi-line Kipan inline-annotated text into parallel two-line output.
@@ -1044,7 +1088,7 @@ pub fn convert_kipan_text(
         };
     }
 
-    let lines: Vec<&str> = text.split('\n').map(|l| l.strip_suffix('\r').unwrap_or(l)).collect();
+    let lines = split_text_lines(text);
 
     // Determine document-level `default_han_outside` from the first line with an unambiguous script order.
     let mut doc_han_outside = true;
@@ -1093,7 +1137,11 @@ pub fn convert_kipan_text(
 
     let top_text = top_lines.join("\n");
     let bottom_text = bottom_lines.join("\n");
-    let combined_text = format!("{top_text}\n{bottom_text}");
+    let combined_text = if top_lines.len() > 1 {
+        format!("{top_text}\n\n{bottom_text}")
+    } else {
+        format!("{top_text}\n{bottom_text}")
+    };
 
     ConversionResult {
         top_text,
@@ -1113,7 +1161,7 @@ pub fn extract_convertible_target(text_before_cursor: &str) -> Option<TargetSlic
     if text_before_cursor.is_empty() {
         return None;
     }
-    let last_newline = text_before_cursor.rfind('\n');
+    let last_newline = text_before_cursor.rfind(['\n', '\r', '\u{2028}', '\u{2029}']);
     let current_paragraph = match last_newline {
         Some(idx) => &text_before_cursor[idx + 1..],
         None => text_before_cursor,
@@ -1396,5 +1444,105 @@ mod tests {
 
         assert!(extract_convertible_target("").is_none());
         assert!(extract_convertible_target("純粹漢字無標註").is_none());
+    }
+
+    #[test]
+    fn multiline_cr_and_email_at_preserved() {
+        let input_lf = "Ngaigǎi [𠊎个] sǐnsiòng [信箱] hě [係] aiuanyu777@gmail.com,\n\
+m [毋]dì [知] sìnsàng [先生] gám [敢] zǒded [做得] gǐ [寄] sǐn'er [信仔] ,\n\
+ngai [𠊎] dǒ shi [到時] zǒded [做得] rhàuciáng [邀請] ngi [你] zedchǐ [測試] zhónvōn [轉換] háugó [效果] ~";
+
+        let expected_top = "Ngaigǎi sǐnsiòng hě aiuanyu777@gmail.com,\n\
+m dì sìnsàng gám zǒded gǐ sǐn'er,\n\
+ngai dǒ shi zǒded rhàuciáng ngi zedchǐ zhónvōn háugó~";
+        let expected_bottom = "𠊎个信箱係 aiuanyu777@gmail.com，\n\
+毋知先生敢做得寄信仔，\n\
+𠊎到時做得邀請你測試轉換效果～";
+        let expected_combined = format!("{expected_top}\n\n{expected_bottom}");
+
+        for sep in ["\n", "\r\n", "\r", "\u{2028}", "\u{2029}"] {
+            let input = input_lf.replace('\n', sep);
+            let res = convert_kipan_text(&input, false, "auto");
+            assert_eq!(res.top_text, expected_top, "top_text failed for sep {:?}", sep);
+            assert_eq!(res.bottom_text, expected_bottom, "bottom_text failed for sep {:?}", sep);
+            assert_eq!(res.combined_text, expected_combined, "combined_text failed for sep {:?}", sep);
+        }
+    }
+
+    #[test]
+    fn neutral_tone_double_hyphen_has_no_leading_space_in_rom_line() {
+        // 1. Upstream Taigi rom-top sentence with neutral tone `--kèr`
+        let input = "Guá (我) ū (有) khuànn (看) liáu (了), li̍k-sú (歷史) kèr-tîng (過程) lóng (攏) bat (捌) tha̍k (讀) --kèr (--過)";
+        let res = convert_kipan_text(input, true, "auto");
+        assert_eq!(res.detected_order, "rom-top");
+        assert_eq!(
+            res.top_text,
+            "Guá ū khuànn liáu, li̍k-sú kèr-tîng lóng bat tha̍k--kèr"
+        );
+        assert_eq!(res.bottom_text, "我有看了，歷史過程攏捌讀--過");
+
+        // 2. han-top with neutral tone token
+        let han_top = convert_kipan_text("讀 (tha̍k) 過 (--kèr)", true, "auto");
+        assert_eq!(han_top.detected_order, "han-top");
+        assert_eq!(han_top.top_text, "讀過");
+        assert_eq!(han_top.bottom_text, "tha̍k--kèr");
+
+        // 3. Consecutive and multiple neutral tones across clauses
+        let multi = convert_kipan_text(
+            "Guá (我) tha̍k (讀) --kèr (--過) --ah (--矣), kóng (講) --tshut-lâi (--出來)",
+            true,
+            "auto",
+        );
+        assert_eq!(multi.top_text, "Guá tha̍k--kèr--ah, kóng--tshut-lâi");
+        assert_eq!(multi.bottom_text, "我讀--過--矣，講--出來");
+
+        // 4. Already no space & internal space inside a single token
+        let tight = convert_kipan_text("讀過 (tha̍k--kèr)", true, "auto");
+        assert_eq!(tight.top_text, "讀過");
+        assert_eq!(tight.bottom_text, "tha̍k--kèr");
+
+        let spaced_inside = convert_kipan_text("讀過 (tha̍k --kèr)", true, "auto");
+        assert_eq!(spaced_inside.top_text, "讀過");
+        assert_eq!(spaced_inside.bottom_text, "tha̍k--kèr");
+
+        let spaced_rom_top = convert_kipan_text("tha̍k --kèr (讀--過)", true, "auto");
+        assert_eq!(spaced_rom_top.top_text, "tha̍k--kèr");
+        assert_eq!(spaced_rom_top.bottom_text, "讀--過");
+
+        // 5. Sentence-initial and standalone `--`
+        let leading = convert_kipan_text("--kèr (--過) tha̍k (讀)", true, "auto");
+        assert_eq!(leading.top_text, "--kèr tha̍k");
+        assert_eq!(leading.bottom_text, "--過讀");
+
+        let solo_leading = convert_kipan_text("過 (--kèr)", true, "auto");
+        assert_eq!(solo_leading.top_text, "過");
+        assert_eq!(solo_leading.bottom_text, "--kèr");
+
+        let standalone = convert_kipan_text("讀 (tha̍k) -- (--) 過 (kèr)", true, "auto");
+        assert_eq!(standalone.top_text, "讀--過");
+        assert_eq!(standalone.bottom_text, "tha̍k-- kèr");
+
+        let bare = convert_kipan_text("-- (--)", true, "auto");
+        assert_eq!(bare.top_text, "--");
+        assert_eq!(bare.bottom_text, "--");
+
+        // 6. After closing quote
+        let quoted = convert_kipan_text("「讀 (tha̍k)」過 (--kèr)", true, "auto");
+        assert_eq!(quoted.top_text, "「讀」過");
+        assert_eq!(quoted.bottom_text, "\"tha̍k\"--kèr");
+
+        // 7. Chinese em-dash `——` converted to `--` does not affect Hanji line
+        let dash = convert_kipan_text("好 (hò) —— 壞 (fài)", true, "auto");
+        assert_eq!(dash.top_text, "好——壞");
+        assert_eq!(dash.bottom_text, "hò--fài");
+
+        let dash_after_note = convert_kipan_text("好 (hò)（註） —— 壞 (fài)", true, "auto");
+        assert_eq!(dash_after_note.top_text, "好（註）——壞");
+        assert_eq!(dash_after_note.bottom_text, "hò (註)-- fài");
+
+        // 8. Hanji line with spaces around neutral ASCII text before `--` stays untouched
+        let neutral_han = convert_kipan_text("v0.0.5 --kèr (--過)", true, "auto");
+        assert_eq!(neutral_han.top_text, "v0.0.5--kèr");
+        assert_eq!(neutral_han.bottom_text, "v0.0.5 --過");
     }
 }
