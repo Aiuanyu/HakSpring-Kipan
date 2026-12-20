@@ -55,6 +55,8 @@ static BRACKET_REGEX: Lazy<Regex> = Lazy::new(|| {
 });
 static HAN_NEUTRAL_REGEX: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"^([\s\S]*?[^\p{Script=Han}\s])\s*([\p{Script=Han}]+)$").unwrap());
+static HAN_DIGIT_NEUTRAL_REGEX: Lazy<Regex> =
+    Lazy::new(|| Regex::new(r"^([\s\S]*?(?:\S\s+|[^\x00-\x7F]|[)\]\}]))([0-9]+)$").unwrap());
 static ROM_PUNCT_SPACE_REGEX: Lazy<Regex> = Lazy::new(|| Regex::new(r"[,.!?;:]").unwrap());
 
 static FULL_RUBY_REGEX: Lazy<Regex> = Lazy::new(|| {
@@ -175,6 +177,28 @@ pub fn has_latin(s: &str) -> bool {
 
 fn count_han(s: &str) -> usize {
     HAN_REGEX.find_iter(s).count()
+}
+
+fn is_arabic_digits(s: &str) -> bool {
+    !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit())
+}
+
+fn ends_with_han(s: &str) -> bool {
+    s.chars().last().is_some_and(|c| {
+        let mut buf = [0u8; 4];
+        has_han(c.encode_utf8(&mut buf))
+    })
+}
+
+fn starts_with_han(s: &str) -> bool {
+    s.chars().next().is_some_and(|c| {
+        let mut buf = [0u8; 4];
+        has_han(c.encode_utf8(&mut buf))
+    })
+}
+
+fn ends_with_ascii_digit(s: &str) -> bool {
+    s.bytes().last().is_some_and(|b| b.is_ascii_digit())
 }
 
 /// Converts CJK full-width punctuation to half-width romance punctuation.
@@ -498,10 +522,18 @@ fn score_is_han_outside(tokens: &[RawToken]) -> Option<bool> {
             rom_outside_votes += 2;
         } else if between_han && !inside_han && inside_latin {
             han_outside_votes += 2;
+        } else if is_arabic_digits(tok.inside.trim()) && between_latin {
+            rom_outside_votes += 1;
         } else if between_han && !inside_han {
             han_outside_votes += 1;
         } else if between_latin && inside_han {
             rom_outside_votes += 1;
+        } else if !inside_han && inside_latin {
+            let core = split_between(&tok.between).core;
+            let last_tok = core.split_whitespace().last().unwrap_or("");
+            if is_arabic_digits(last_tok) {
+                han_outside_votes += 1;
+            }
         }
     }
 
@@ -971,10 +1003,12 @@ fn parse_kipan_line_with_default(
     let mut han_line = String::new();
     let mut rom_line = String::new();
     let mut pairs = Vec::with_capacity(tokens.len());
+    let mut prev_was_arabic_digit = false;
 
     for (i, tok) in tokens.iter().enumerate() {
         let split = split_between(&tok.between);
         let inside = &tok.inside;
+        let mut has_prev_punct = false;
 
         // 1. Previous punctuation (prev_punct) and inter-word spacing
         if !split.prev_punct.is_empty() {
@@ -984,6 +1018,7 @@ fn parse_kipan_line_with_default(
                 .filter(|c| !c.is_whitespace())
                 .collect();
             if !p.is_empty() {
+                has_prev_punct = true;
                 han_line.push_str(&convert_punct_to_han(&p));
                 let rom_p = convert_punct_to_romance(&p);
                 if starts_with_exact_double_hyphen(&rom_p) {
@@ -1026,6 +1061,14 @@ fn parse_kipan_line_with_default(
                 } else {
                     (String::new(), split.core.clone())
                 }
+            } else if let Some(caps) = HAN_DIGIT_NEUTRAL_REGEX.captures(&split.core) {
+                let neutral_part = caps.get(1).map(|m| m.as_str().trim()).unwrap_or("");
+                let core_part = caps.get(2).map(|m| m.as_str()).unwrap_or("");
+                if !neutral_part.is_empty() {
+                    (neutral_part.to_string(), core_part.to_string())
+                } else {
+                    (String::new(), split.core.clone())
+                }
             } else {
                 (String::new(), split.core.clone())
             }
@@ -1054,6 +1097,14 @@ fn parse_kipan_line_with_default(
             (inside.clone(), effective_core)
         };
 
+        let curr_is_arabic_digit = is_arabic_digits(&han_word);
+        let curr_is_arabic_digit_entry = curr_is_arabic_digit && has_latin(&rom_word);
+        let join_adjacent_arabic = prev_was_arabic_digit
+            && !has_prev_punct
+            && split.curr_open.is_empty()
+            && neutral.is_empty()
+            && curr_is_arabic_digit_entry;
+
         // Ensure clean spacing before `han_word` and `rom_word`, without leaving spaces adjacent to `--`.
         if !han_word.is_empty() {
             if starts_with_exact_double_hyphen(han_word.trim_start()) {
@@ -1061,7 +1112,15 @@ fn parse_kipan_line_with_default(
             } else if !ends_with_space_or_open_punct(&han_line)
                 && !ends_with_cjk_punct(&han_line)
                 && !ends_with_exact_double_hyphen(&han_line)
-                && (!neutral.is_empty() || (!has_han(&han_word) && has_latin(&han_word)))
+                && (!neutral.is_empty()
+                    || (!has_han(&han_word) && has_latin(&han_word))
+                    || (curr_is_arabic_digit
+                        && (ends_with_han(&han_line)
+                            || han_line
+                                .bytes()
+                                .last()
+                                .is_some_and(|b| b.is_ascii_alphabetic())))
+                    || (ends_with_ascii_digit(&han_line) && starts_with_han(&han_word)))
             {
                 han_line.push(' ');
             }
@@ -1069,6 +1128,11 @@ fn parse_kipan_line_with_default(
         if !rom_word.is_empty() {
             if starts_with_exact_double_hyphen(rom_word.trim_start()) {
                 trim_trailing_horizontal_spaces(&mut rom_line);
+            } else if join_adjacent_arabic {
+                trim_trailing_horizontal_spaces(&mut rom_line);
+                if !rom_line.is_empty() && !rom_line.ends_with('-') && !rom_word.starts_with('-') {
+                    rom_line.push('-');
+                }
             } else if !ends_with_space_or_open_punct(&rom_line)
                 && !ends_with_exact_double_hyphen(&rom_line)
                 && !neutral.is_empty()
@@ -1085,6 +1149,8 @@ fn parse_kipan_line_with_default(
             han_line.push_str(&convert_punct_to_han(&split.curr_close));
             rom_line.push_str(&convert_punct_to_romance(&split.curr_close));
         }
+
+        prev_was_arabic_digit = curr_is_arabic_digit_entry && split.curr_close.is_empty();
 
         pairs.push(Pair {
             han: han_word,
@@ -1708,5 +1774,153 @@ ngai dǒ shi zǒded rhàuciáng ngi zedchǐ zhónvōn háugó~";
         assert_eq!(rom_triple.detected_order, "rom-top");
         assert_eq!(rom_triple.top_text, "tha̍k --- kèr");
         assert_eq!(rom_triple.bottom_text, "讀 --- 過");
+    }
+
+    #[test]
+    fn arabic_digit_entries_spacing_and_adjacent_hyphenation() {
+        // 1. Single Arabic digit between Hanji (all bracket styles, ruby, and rom-top)
+        for input in [
+            "第 [tì] 1 [ìd] 個 [ge]",
+            "第 (tì) 1 (ìd) 個 (ge)",
+            "第 {tì} 1 {ìd} 個 {ge}",
+            "<ruby>第<rt>tì</rt></ruby><ruby>1<rt>ìd</rt></ruby><ruby>個<rt>ge</rt></ruby>",
+        ] {
+            let res = convert_kipan_text(input, false, "auto");
+            assert_eq!(res.detected_order, "han-top", "input: {input}");
+            assert_eq!(res.top_text, "第 1 個", "input: {input}");
+            assert_eq!(res.bottom_text, "tì ìd ge", "input: {input}");
+        }
+
+        let rom_single = convert_kipan_text("tì [第] ìd [1] ge [個]", false, "auto");
+        assert_eq!(rom_single.detected_order, "rom-top");
+        assert_eq!(rom_single.top_text, "tì ìd ge");
+        assert_eq!(rom_single.bottom_text, "第 1 個");
+
+        // 2. Adjacent Arabic-digit entries concatenate digits and hyphenate romanization
+        for input in [
+            "1 [ìd] 8 [bàd] 5 [ǹg] 9 [giù]",
+            "1 (ìd) 8 (bàd) 5 (ǹg) 9 (giù)",
+        ] {
+            let res = convert_kipan_text(input, false, "auto");
+            assert_eq!(res.detected_order, "han-top", "input: {input}");
+            assert_eq!(res.top_text, "1859", "input: {input}");
+            assert_eq!(res.bottom_text, "ìd-bàd-ǹg-giù", "input: {input}");
+        }
+
+        let rom_digits = convert_kipan_text("ìd [1] bàd [8] ǹg [5] giù [9]", false, "auto");
+        assert_eq!(rom_digits.detected_order, "rom-top");
+        assert_eq!(rom_digits.top_text, "ìd-bàd-ǹg-giù");
+        assert_eq!(rom_digits.bottom_text, "1859");
+
+        let three_digits = convert_kipan_text("1 [ìd] 2 [ngi] 3 [sám]", false, "auto");
+        assert_eq!(three_digits.detected_order, "han-top");
+        assert_eq!(three_digits.top_text, "123");
+        assert_eq!(three_digits.bottom_text, "ìd-ngi-sám");
+
+        // 3. Adjacent Arabic digits surrounded by Hanji (both directions)
+        let han_wrap = convert_kipan_text("第 [tì] 1 [ìd] 2 [ngi] 3 [sám] 個 [ge]", false, "auto");
+        assert_eq!(han_wrap.detected_order, "han-top");
+        assert_eq!(han_wrap.top_text, "第 123 個");
+        assert_eq!(han_wrap.bottom_text, "tì ìd-ngi-sám ge");
+
+        let rom_wrap = convert_kipan_text(
+            "tì [第] ìd [1] bàd [8] ǹg [5] giù [9] ge [個]",
+            false,
+            "auto",
+        );
+        assert_eq!(rom_wrap.detected_order, "rom-top");
+        assert_eq!(rom_wrap.top_text, "tì ìd-bàd-ǹg-giù ge");
+        assert_eq!(rom_wrap.bottom_text, "第 1859 個");
+
+        // 4. Punctuation and quotes adjacent to Arabic digits (no extra spaces, no hyphen)
+        let comma = convert_kipan_text("1 [ìd]，2 [ngi]，3 [sám]", false, "auto");
+        assert_eq!(comma.top_text, "1，2，3");
+        assert_eq!(comma.bottom_text, "ìd, ngi, sám");
+
+        let dunhao = convert_kipan_text("1 [ìd] 、 2 [ngi]", false, "auto");
+        assert_eq!(dunhao.top_text, "1、2");
+        assert_eq!(dunhao.bottom_text, "ìd, ngi");
+
+        let quoted_mid = convert_kipan_text("第 [tì]「1 [ìd]」個 [ge]", false, "auto");
+        assert_eq!(quoted_mid.top_text, "第「1」個");
+        assert_eq!(quoted_mid.bottom_text, "tì \"ìd\" ge");
+
+        let quoted_adj = convert_kipan_text("「1 [ìd]」2 [ngi]", false, "auto");
+        assert_eq!(quoted_adj.top_text, "「1」2");
+        assert_eq!(quoted_adj.bottom_text, "\"ìd\" ngi");
+
+        let open_quote_adj = convert_kipan_text("1 [ìd]「2 [ngi]」", false, "auto");
+        assert_eq!(open_quote_adj.top_text, "1「2」");
+        assert_eq!(open_quote_adj.bottom_text, "ìd \"ngi\"");
+
+        let tilde = convert_kipan_text("1 [ìd] ～ 2 [ngi]", false, "auto");
+        assert_eq!(tilde.top_text, "1～2");
+        assert_eq!(tilde.bottom_text, "ìd~ngi");
+
+        let slash = convert_kipan_text("1 [ìd] / 2 [ngi]", false, "auto");
+        assert_eq!(slash.top_text, "1／2");
+        assert_eq!(slash.bottom_text, "ìd/ngi");
+
+        // 5. Multi-digit Arabic entries
+        let multi_adj = convert_kipan_text("12 [siib-ngi] 3 [sám]", false, "auto");
+        assert_eq!(multi_adj.top_text, "123");
+        assert_eq!(multi_adj.bottom_text, "siib-ngi-sám");
+
+        let year_only = convert_kipan_text("2026 [ngi-lǎng-ngi-liùg]", false, "auto");
+        assert_eq!(year_only.top_text, "2026");
+        assert_eq!(year_only.bottom_text, "ngi-lǎng-ngi-liùg");
+
+        let year_month = convert_kipan_text(
+            "2026 [ngi-lǎng-ngi-liùg] 年 [ngiǎn] 12 [siib-ngi] 月 [ngièd]",
+            false,
+            "auto",
+        );
+        assert_eq!(year_month.top_text, "2026 年 12 月");
+        assert_eq!(year_month.bottom_text, "ngi-lǎng-ngi-liùg ngiǎn siib-ngi ngièd");
+
+        // 6. Neutral prefixes, parenthetical notes, and `--` before Arabic-digit entries
+        let py = convert_kipan_text("Python 1 [ìd] 個 [ge]", false, "auto");
+        assert_eq!(py.top_text, "Python 1 個");
+        assert_eq!(py.bottom_text, "Python ìd ge");
+
+        let iphone_ann = convert_kipan_text("iPhone 16 [siib-liùg] 好 [hò]", false, "auto");
+        assert_eq!(iphone_ann.top_text, "iPhone 16 好");
+        assert_eq!(iphone_ann.bottom_text, "iPhone siib-liùg hò");
+
+        let note_between = convert_kipan_text("1 [ìd] (註) 2 [ngi]", false, "auto");
+        assert_eq!(note_between.top_text, "1（註）2");
+        assert_eq!(note_between.bottom_text, "ìd (註) ngi");
+
+        let double_hyphen_between = convert_kipan_text("1 [ìd] -- 2 [ngi]", false, "auto");
+        assert_eq!(double_hyphen_between.top_text, "1--2");
+        assert_eq!(double_hyphen_between.bottom_text, "ìd--ngi");
+
+        // 7. Negative controls: Hanji numerals, unannotated neutral numbers, dates/times, toneless rom-top
+        let han_num = convert_kipan_text("一 [ìd] 八 [bàd]", false, "auto");
+        assert_eq!(han_num.top_text, "一八");
+        assert_eq!(han_num.bottom_text, "ìd bàd");
+
+        let neutral_nums = convert_kipan_text("第 [tì] 1 2 個 [ge]", false, "auto");
+        assert_eq!(neutral_nums.top_text, "第 1 2 個");
+        assert_eq!(neutral_nums.bottom_text, "tì 1 2 ge");
+
+        let date_time = convert_kipan_text("2026-12-20 好 [hò] 12:30 食 [siid]", false, "auto");
+        assert_eq!(date_time.top_text, "2026-12-20 好 12:30 食");
+        assert_eq!(date_time.bottom_text, "2026-12-20 hò 12:30 siid");
+
+        let toneless_rom_multi = convert_kipan_text("siib ngi [12]", false, "auto");
+        assert_eq!(toneless_rom_multi.detected_order, "rom-top");
+        assert_eq!(toneless_rom_multi.top_text, "siib ngi");
+        assert_eq!(toneless_rom_multi.bottom_text, "12");
+
+        // 8. Prefixed rom-top and multiline mixed-script order safety
+        let prefixed_rom = convert_kipan_text("試驗：ìd [1] bàd [8]", false, "auto");
+        assert_eq!(prefixed_rom.detected_order, "rom-top");
+        assert_eq!(prefixed_rom.top_text, "試驗: ìd-bàd");
+        assert_eq!(prefixed_rom.bottom_text, "試驗：18");
+
+        let multiline = convert_kipan_text("Ngǎi (𠊎)。\n1 [ìd] 8 [bàd] 5 [ǹg] 9 [giù]", false, "auto");
+        assert_eq!(multiline.top_lines, vec!["Ngǎi.", "1859"]);
+        assert_eq!(multiline.bottom_lines, vec!["𠊎。", "ìd-bàd-ǹg-giù"]);
     }
 }
