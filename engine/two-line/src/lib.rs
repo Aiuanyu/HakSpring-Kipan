@@ -686,13 +686,36 @@ fn is_definitely_neutral_rom_token(token: &str) -> bool {
 fn split_rom_neutral_and_core(core: &str, inside_han: &str) -> (String, String) {
     let han_count = count_han(inside_han);
 
-    // If `core` contains a leading Hanji/punctuation prefix without whitespace before Latin
-    // (e.g. `試驗：Ngǎi`), peel off everything up to the start of the Latin segment.
+    // Peel off a leading non-Latin neutral prefix before the first Latin character
+    // (e.g. `試驗：Ngǎi`, `😀hò`, `😀，hò`, `👍🏽hò`, `👨‍👩‍👧‍👦，hò`), while preserving
+    // attached romanization prefixes (`-`, `--`, `'`, `’`) and alphanumeric/symbol
+    // prefixes of a single ASCII token (e.g. `5G`, `@user`, `.env`).
     let mut prefix_offset = 0;
-    if has_han(core) {
-        if let Some(m) = LATIN_REGEX.find(core) {
-            if has_han(&core[..m.start()]) {
-                prefix_offset = m.start();
+    if let Some(m) = LATIN_REGEX.find(core) {
+        if m.start() > 0 {
+            let mut cut = m.start();
+            while cut > 0 {
+                let Some(prev) = core[..cut].chars().next_back() else {
+                    break;
+                };
+                if matches!(prev, '-' | '\'' | '’') {
+                    cut -= prev.len_utf8();
+                } else {
+                    break;
+                }
+            }
+            let leading = &core[..cut];
+            let has_substantive = leading
+                .chars()
+                .any(|c| !c.is_whitespace() && !matches!(c, '-' | '\'' | '’'));
+            let ends_at_boundary = leading.chars().next_back().is_some_and(|c| {
+                c.is_whitespace()
+                    || !c.is_ascii()
+                    || matches!(c, ',' | '!' | '?' | ';' | ':' | ')' | ']' | '}' | '"')
+                    || (c == '.' && leading.len() > 1)
+            });
+            if has_substantive && ends_at_boundary {
+                prefix_offset = cut;
             }
         }
     }
@@ -923,6 +946,26 @@ fn ends_with_exact_double_hyphen(s: &str) -> bool {
     s.ends_with("--") && !s.ends_with("---")
 }
 
+fn starts_with_attached_single_hyphen(s: &str) -> bool {
+    let trimmed = s.trim_start();
+    trimmed.starts_with('-')
+        && !trimmed.starts_with("--")
+        && trimmed.len() > 1
+        && !trimmed[1..].starts_with(char::is_whitespace)
+}
+
+fn ends_with_attached_single_hyphen(s: &str) -> bool {
+    let trimmed = s.trim_end();
+    if !trimmed.ends_with('-') || trimmed.ends_with("--") || trimmed.len() <= 1 {
+        return false;
+    }
+    let before = &trimmed[..trimmed.len() - 1];
+    before
+        .chars()
+        .last()
+        .is_some_and(|c| !c.is_whitespace() && !is_open_punct_char(c))
+}
+
 /// Removes horizontal whitespace (space, tab, U+00A0, U+3000) immediately before and after
 /// exact `--` runs (two consecutive ASCII hyphens, neither preceded nor followed by `-`),
 /// so both lines have no surrounding spaces around `--` while preserving `-` and `---`.
@@ -1035,12 +1078,14 @@ fn parse_kipan_line_with_default(
             } else if i > 0
                 && !rom_line.ends_with(' ')
                 && !ends_with_exact_double_hyphen(&rom_line)
+                && (!ends_with_attached_single_hyphen(&rom_line) || !split.curr_open.is_empty())
             {
                 rom_line.push(' ');
             }
         } else if i > 0
             && !rom_line.ends_with(' ')
             && !ends_with_exact_double_hyphen(&rom_line)
+            && (!ends_with_attached_single_hyphen(&rom_line) || !split.curr_open.is_empty())
         {
             rom_line.push(' ');
         }
@@ -1126,7 +1171,12 @@ fn parse_kipan_line_with_default(
             }
         }
         if !rom_word.is_empty() {
-            if starts_with_exact_double_hyphen(rom_word.trim_start()) {
+            if starts_with_exact_double_hyphen(rom_word.trim_start())
+                || (starts_with_attached_single_hyphen(&rom_word)
+                    && !has_prev_punct
+                    && split.curr_open.is_empty()
+                    && neutral.is_empty())
+            {
                 trim_trailing_horizontal_spaces(&mut rom_line);
             } else if join_adjacent_arabic {
                 trim_trailing_horizontal_spaces(&mut rom_line);
@@ -1922,5 +1972,88 @@ ngai dǒ shi zǒded rhàuciáng ngi zedchǐ zhónvōn háugó~";
         let multiline = convert_kipan_text("Ngǎi (𠊎)。\n1 [ìd] 8 [bàd] 5 [ǹg] 9 [giù]", false, "auto");
         assert_eq!(multiline.top_lines, vec!["Ngǎi.", "1859"]);
         assert_eq!(multiline.bottom_lines, vec!["𠊎。", "ìd-bàd-ǹg-giù"]);
+    }
+
+    #[test]
+    fn attached_single_hyphen_and_rom_top_emoji_prefix() {
+        // 1. Attached leading/trailing single hyphen on rom_line (rom-top & han-top, () and [])
+        for input in [
+            "Fàblí (法理) -Gian'guèd (建國) -Pai (派) me (乜) iú (有) Hàgngǐn (客人) 😀",
+            "Fàblí [法理] -Gian'guèd [建國] -Pai [派] me [乜] iú [有] Hàgngǐn [客人] 😀",
+            "Fàblí (法理)-Gian'guèd (建國)-Pai (派) me (乜) iú (有) Hàgngǐn (客人) 😀",
+            "Fàblí- (法理) Gian'guèd- (建國) Pai (派) me (乜) iú (有) Hàgngǐn (客人) 😀",
+        ] {
+            let res = convert_kipan_text(input, false, "auto");
+            assert_eq!(res.detected_order, "rom-top", "input: {input}");
+            assert_eq!(res.top_text, "Fàblí-Gian'guèd-Pai me iú Hàgngǐn 😀", "input: {input}");
+            assert_eq!(res.bottom_text, "法理建國派乜有客人 😀", "input: {input}");
+        }
+
+        for input in [
+            "法理 (Fàblí) 建國 (-Gian'guèd) 派 (-Pai) 乜 (me) 有 (iú) 客人 (Hàgngǐn) 😀",
+            "法理 (Fàblí-) 建國 (Gian'guèd-) 派 (Pai) 乜 (me) 有 (iú) 客人 (Hàgngǐn) 😀",
+        ] {
+            let res = convert_kipan_text(input, false, "auto");
+            assert_eq!(res.detected_order, "han-top", "input: {input}");
+            assert_eq!(res.top_text, "法理建國派乜有客人 😀", "input: {input}");
+            assert_eq!(res.bottom_text, "Fàblí-Gian'guèd-Pai me iú Hàgngǐn 😀", "input: {input}");
+        }
+
+        // 2. Negative controls: standalone ` - `, ` --- `, and neutral-tone `--kèr` remain intact
+        let standalone_dash = convert_kipan_text("Fàblí (法理) - Gian'guèd (建國)", false, "auto");
+        assert_eq!(standalone_dash.top_text, "Fàblí - Gian'guèd");
+        assert_eq!(standalone_dash.bottom_text, "法理 - 建國");
+
+        let standalone_ann = convert_kipan_text("Fàblí (法理) - (—) Gian'guèd (建國)", false, "auto");
+        assert_eq!(standalone_ann.top_text, "Fàblí - Gian'guèd");
+        assert_eq!(standalone_ann.bottom_text, "法理—建國");
+
+        let triple_dash = convert_kipan_text("tha̍k (讀) --- kèr (過)", false, "auto");
+        assert_eq!(triple_dash.top_text, "tha̍k --- kèr");
+        assert_eq!(triple_dash.bottom_text, "讀 --- 過");
+
+        let neutral_tone = convert_kipan_text("tha̍k (讀) --kèr (--過)", true, "auto");
+        assert_eq!(neutral_tone.top_text, "tha̍k--kèr");
+        assert_eq!(neutral_tone.bottom_text, "讀--過");
+
+        // 3. rom-top mid-sentence and sentence-start emojis without trailing whitespace (Bug #2)
+        let no_space_mid = convert_kipan_text(
+            "Fàblí-Gian'guèd-Pai (法理建國派) me (乜) iú (有) Hàgngǐn (客人)😀hò (好)",
+            false,
+            "auto",
+        );
+        assert_eq!(no_space_mid.top_text, "Fàblí-Gian'guèd-Pai me iú Hàgngǐn 😀 hò");
+        assert_eq!(no_space_mid.bottom_text, "法理建國派乜有客人 😀 好");
+
+        let emoji_full_comma = convert_kipan_text(
+            "Fàblí-Gian'guèd-Pai (法理建國派) me (乜) iú (有) Hàgngǐn (客人) 😀，hò (好)",
+            false,
+            "auto",
+        );
+        assert_eq!(emoji_full_comma.top_text, "Fàblí-Gian'guèd-Pai me iú Hàgngǐn 😀, hò");
+        assert_eq!(emoji_full_comma.bottom_text, "法理建國派乜有客人 😀，好");
+
+        for (input, exp_top, exp_bottom) in [
+            ("Hàgngǐn (客人) 😀,hò (好)", "Hàgngǐn 😀, hò", "客人 😀，好"),
+            ("Hàgngǐn (客人) 😀。hò (好)", "Hàgngǐn 😀. hò", "客人 😀。好"),
+            ("Hàgngǐn (客人) 😀！hò (好)", "Hàgngǐn 😀! hò", "客人 😀！好"),
+            ("😀hò (好)", "😀 hò", "😀 好"),
+            ("Hàgngǐn (客人) 😀，-Gian'guèd (建國)", "Hàgngǐn 😀, -Gian'guèd", "客人 😀，建國"),
+            ("me (乜) 👍🏽hò (好)", "me 👍🏽 hò", "乜 👍🏽 好"),
+            ("me (乜) ❤️hò (好)", "me ❤️ hò", "乜 ❤️ 好"),
+            ("me (乜) 🇹🇼hò (好)", "me 🇹🇼 hò", "乜 🇹🇼 好"),
+            ("me (乜) 👨‍👩‍👧‍👦，hò (好)", "me 👨‍👩‍👧‍👦, hò", "乜 👨‍👩‍👧‍👦，好"),
+        ] {
+            let res = convert_kipan_text(input, false, "auto");
+            assert_eq!(res.detected_order, "rom-top", "input: {input}");
+            assert_eq!(res.top_text, exp_top, "input: {input}");
+            assert_eq!(res.bottom_text, exp_bottom, "input: {input}");
+        }
+
+        // 4. Alphanumeric neutral tokens (5G, 3C, v0.0.5) must not be split in rom-top
+        let ascii_tok = convert_kipan_text("5G hò (好) 3C hò (好) v0.0.5 hò (好)", false, "auto");
+        assert_eq!(ascii_tok.detected_order, "rom-top");
+        assert_eq!(ascii_tok.top_text, "5G hò 3C hò v0.0.5 hò");
+        assert_eq!(ascii_tok.bottom_text, "5G 好 3C 好 v0.0.5 好");
     }
 }
