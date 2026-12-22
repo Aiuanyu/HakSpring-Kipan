@@ -5,7 +5,7 @@
 
 mod common;
 
-use protos::engine::{user_data_request, user_data_response, response, SyncLects};
+use protos::engine::{response, user_data_request, user_data_response, SyncLects};
 use userdata::UserDataHandle;
 
 fn sync(dry_run: bool) -> protos::engine::LectsSynced {
@@ -40,29 +40,43 @@ fn what_one_lect_learned_reaches_the_other_with_the_other_lects_reading() {
     assert!(preview.dry_run);
     assert!(preview.added_words >= 1, "{preview:?}");
     hailu.frequency.open_blocking();
-    assert!(hailu.frequency.all_rows().unwrap().is_empty(), "a preview writes nothing");
+    assert!(
+        hailu.frequency.all_rows().unwrap().is_empty(),
+        "a preview writes nothing"
+    );
 
     let done = sync(false);
     assert_eq!(done.added_words, preview.added_words);
     let rows = hailu.frequency.all_rows().unwrap();
     assert!(
-        rows.iter().any(|row| row.word == "海" && row.tl.starts_with("hói")),
+        rows.iter()
+            .any(|row| row.word == "海" && row.tl.starts_with("hói")),
         "the 海陸 reading of 海, not the 四縣 one: {rows:?}"
     );
     assert!(
-        !rows.iter().any(|row| row.word == "海" && row.tl.starts_with("hòi")),
+        !rows
+            .iter()
+            .any(|row| row.word == "海" && row.tl.starts_with("hòi")),
         "no 四縣 reading leaks into 海陸: {rows:?}"
     );
 
     let again = sync(false);
-    assert_eq!(again.added_words, 0, "nothing new the second time: {again:?}");
+    assert_eq!(
+        again.added_words, 0,
+        "nothing new the second time: {again:?}"
+    );
 
     // A word that is no headword of any lect is composed from the target's dictionary words:
-    // 一下 was typed from 一 and 下.
-    sixian.frequency.record("一下", "ìd-ha");
+    // 一擺 was typed from 一 and 擺, each with one 海陸 reading. (一下 no longer works:
+    // 下 has hā and hà in 海陸, one toneless face, so the sync skips it as ambiguous.)
+    sixian.frequency.record("一擺", "ìd-bài");
     let composed = sync(true);
     assert!(composed.composed >= 1, "{composed:?}");
     sync(false);
     let rows = hailu.frequency.all_rows().unwrap();
-    assert!(rows.iter().any(|row| row.word == "一下"), "composed into 海陸: {rows:?}");
+    assert!(
+        rows.iter()
+            .any(|row| row.word == "一擺" && row.tl == "rhid-bái"),
+        "composed into 海陸 with 海陸 readings: {rows:?}"
+    );
 }
