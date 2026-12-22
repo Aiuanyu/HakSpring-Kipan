@@ -1,0 +1,159 @@
+//! The process-wide half of the tester: the one engine, the repository's
+//! dictionaries, the user's stores in a throwaway directory, and what the
+//! engine says went wrong.
+//!
+//! Nothing here reads or writes the user's own data: the settings live in
+//! memory, and the stores open under `CARGO_TARGET_TMPDIR` (inside `target/`).
+
+use std::path::{Path, PathBuf};
+use std::sync::{Mutex, MutexGuard, OnceLock};
+use std::time::{Duration, SystemTime};
+
+use prost::Message;
+use protos::engine::{
+    request, user_data_request, ErrorCode, LearningRecordKind, LearningRecordOrder,
+    ListLearningRecords, Request, ResetUserData, Response, UserDataRequest,
+};
+use taigi_desktop_core::dictionary_artifacts::DictionaryArtifacts;
+use taigi_desktop_core::engine::{self, user_data};
+use taigi_desktop_core::platform::DesktopPlatform;
+
+const DIRECTORY_PREFIX: &str = "typing-fuzz-";
+
+/// The engine is one per process, so one rig types at a time.
+pub fn engine_lock() -> MutexGuard<'static, ()> {
+    static LOCK: Mutex<()> = Mutex::new(());
+    static OPENED: OnceLock<()> = OnceLock::new();
+    let guard = LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    OPENED.get_or_init(|| {
+        log::set_logger(&EngineErrors).expect("the only logger of this test binary");
+        log::set_max_level(log::LevelFilter::Error);
+        std::panic::set_hook(Box::new(|panic| report(format!("panic: {panic}"))));
+        let dictionaries =
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../assets/dictionaries");
+        let artifacts = DictionaryArtifacts::locate(&dictionaries).expect("repo dictionaries");
+        engine::lexicon_install(&artifacts, 1).expect("lexicon installs");
+        assert!(
+            user_data::open(&fresh_directory(), DesktopPlatform::MacOS),
+            "the user's stores open in the sandbox"
+        );
+    });
+    guard
+}
+
+/// A directory of this run's own. The engine keeps its files open until the
+/// process ends, so a run cannot remove its directory: it removes the ones
+/// earlier runs left, once they are too old to belong to a run still going.
+fn fresh_directory() -> PathBuf {
+    let root = Path::new(env!("CARGO_TARGET_TMPDIR"));
+    let a_day = Duration::from_secs(24 * 60 * 60);
+    for entry in std::fs::read_dir(root).into_iter().flatten().flatten() {
+        let is_ours = entry
+            .file_name()
+            .to_string_lossy()
+            .starts_with(DIRECTORY_PREFIX);
+        let is_old = entry
+            .metadata()
+            .and_then(|metadata| metadata.modified())
+            .is_ok_and(|at| {
+                SystemTime::now()
+                    .duration_since(at)
+                    .is_ok_and(|d| d > a_day)
+            });
+        if is_ours && is_old {
+            let _ = std::fs::remove_dir_all(entry.path());
+        }
+    }
+    tempfile::Builder::new()
+        .prefix(DIRECTORY_PREFIX)
+        .tempdir_in(root)
+        .expect("a sandbox directory")
+        .keep()
+}
+
+/// Empties what `lects` learned, so every sequence starts as a fresh install
+/// and a failure depends on its own keys alone. Asked of the engine directly:
+/// `user_data::clear_learning_records` names no lect.
+pub fn forget_everything_learned(lects: &[u32]) {
+    for lect in lects {
+        user_data_page(user_data_request::Method::Reset(ResetUserData {
+            frequency: true,
+            association: true,
+            learned_phrases: true,
+            custom_dictionary: false,
+            lect: *lect,
+        }));
+    }
+}
+
+/// Waits until what a pick taught `lect` is on file. The engine learns on a
+/// worker thread; a tester that types faster than a person would otherwise
+/// find a word learned in one run and not yet in the next.
+pub fn settle_learning(lect: u32) {
+    for kind in [
+        LearningRecordKind::Frequency,
+        LearningRecordKind::LearnedPhrase,
+    ] {
+        user_data_page(user_data_request::Method::ListLearningRecords(
+            ListLearningRecords {
+                kind: kind as i32,
+                filter: String::new(),
+                limit: 1,
+                offset: 0,
+                order: LearningRecordOrder::default() as i32,
+                lect,
+            },
+        ));
+    }
+}
+
+fn user_data_page(method: user_data_request::Method) {
+    let request = Request {
+        id: 1,
+        payload: Some(request::Payload::UserData(UserDataRequest {
+            method: Some(method),
+        })),
+        ..Request::default()
+    };
+    let answer = dispatch::process_request(&request.encode_to_vec());
+    let answer = Response::decode(answer.as_slice()).expect("the engine answers a Response");
+    assert_eq!(answer.error, ErrorCode::Ok as i32, "user data request");
+}
+
+static REPORTED: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+fn report(line: String) {
+    REPORTED
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .push(line);
+}
+
+/// What the engine logged as an error, and every panic (the FFI envelope
+/// catches those), since the last call.
+pub fn take_reported_errors() -> Vec<String> {
+    std::mem::take(
+        &mut *REPORTED
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()),
+    )
+}
+
+/// A round trip that failed leaves the composition as it was and says so only
+/// in the log (`engine::bridge::record_failure`): without this the tester
+/// would take a crashed engine for one that had nothing to do.
+struct EngineErrors;
+
+impl log::Log for EngineErrors {
+    fn enabled(&self, metadata: &log::Metadata<'_>) -> bool {
+        metadata.level() == log::Level::Error
+    }
+
+    fn log(&self, record: &log::Record<'_>) {
+        if self.enabled(record.metadata()) {
+            report(record.args().to_string());
+        }
+    }
+
+    fn flush(&self) {}
+}

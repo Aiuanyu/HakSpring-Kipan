@@ -159,6 +159,7 @@ Full setup: [`docs/BUILDING.md`](docs/BUILDING.md). **Bootstrap**: clone with `-
 | Linux | `make linux-check` (host gate; `.deb` via `make -C linux deb` — `docs/architecture/linux-release.md`) | included |
 | desktop-shared / macOS Rust crates | `make desktop-check` (`desktop/`) · `make macos-rust-check` (`macos/crates`) | included |
 | taigi-converter | — | `npm test` in `taigi-converter/` |
+| random typing over the real engine (Kipan) | — | `make typing-fuzz` (`SECONDS=600` for longer) — [`docs/hakfa/typing-fuzz.md`](docs/hakfa/typing-fuzz.md) |
 
 **Stale-artifact gate — run before every iOS / Android / macOS build+test** (stale binaries give false-green tests; note `macos/Makefile` never rebuilds Rust, so always run `make macos-libs` with `protoc` in `PATH` before macOS install when Rust or dictionary changes):
 
