@@ -2,6 +2,19 @@
   "schema_version": 1,
   "releases": [
     {
+      "version": "0.7.1",
+      "date": "2026-12-22",
+      "title": "修正 =/+ 連接三段以上音節 barrier 錯位",
+      "sections": [
+        {
+          "kind": "fixed",
+          "items": [
+            "用 `=` 或 `+` 連接三段以上音節時，lattice barrier 座標映射錯誤導致候選分詞完全錯亂——已修正（shadow.rs barrier coordinate mapping）。兩段摎 `-` 無影響。"
+          ]
+        }
+      ]
+    },
+    {
       "version": "0.7.0",
       "date": "2026-12-06",
       "title": "腔頭快速鍵改為 ⌘⌃K、更新內容面板、雙書寫連打自動合併詞組",
