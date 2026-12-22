@@ -27,6 +27,9 @@ class GlossRepository(private val context: Context) {
 
     private val dbFile = File(context.filesDir, "gloss.db")
 
+    /** Records which install the copy in [dbFile] came from, so an app update re-copies it. */
+    private val stampFile = File(context.filesDir, "gloss.db.stamp")
+
     private val database: SQLiteDatabase? by lazy {
         ensureDatabaseCopied()
         try {
@@ -40,18 +43,34 @@ class GlossRepository(private val context: Context) {
         }
     }
 
+    /**
+     * Copies the bundled `gloss.db` out of the APK when there is no copy yet or the copy
+     * came from an earlier install (an update ships a new gloss.db). The copy goes through
+     * a temporary file and a rename, so an interrupted copy never leaves a truncated
+     * database that would be opened forever after.
+     */
     private fun ensureDatabaseCopied() {
-        if (!dbFile.exists()) {
-            try {
-                context.assets.open("gloss.db").use { input ->
-                    FileOutputStream(dbFile).use { output ->
-                        input.copyTo(output)
-                    }
-                }
-            } catch (ignored: Exception) {
+        val stamp = installStamp()
+        val current = runCatching { stampFile.readText() }.getOrNull()
+        if (dbFile.exists() && dbFile.length() > 0 && current == stamp) return
+        val partial = File(context.filesDir, "gloss.db.partial")
+        try {
+            context.assets.open("gloss.db").use { input ->
+                FileOutputStream(partial).use { output -> input.copyTo(output) }
             }
+            if (partial.length() > 0 && partial.renameTo(dbFile)) {
+                stampFile.writeText(stamp)
+            }
+        } catch (ignored: Exception) {
+        } finally {
+            partial.delete()
         }
     }
+
+    private fun installStamp(): String =
+        runCatching {
+            context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime.toString()
+        }.getOrDefault("")
 
     /**
      * Look up headwords and synonyms for a given query text.
