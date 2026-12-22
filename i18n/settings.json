@@ -139,7 +139,7 @@
     "literalRomanCandidate": {
       "comment": "Toggle label: show what is being typed as the first candidate in the strip (§34 literal-roman candidate). All five platforms.",
       "scope": { "platforms": ["android", "ios", "macos", "windows", "linux"], "surfaces": ["host", "extension"] },
-      "values": { "hanji": "拍的羅馬字囥第一格", "tailo": "Phah ê lô-má-jī khǹg tē-it keh", "poj": "Phah ê lô-má-jī khǹg tē-it keh", "en": "Show Typed Text First", "ja": "入力中の文字を先頭に表示" }
+      "values": { "hanji": "選字窗顯示原本拍的字", "tailo": "Suán-jī-thang hián-sī guân-pún phah ê jī", "poj": "Soán-jī-thang hián-sī goân-pún phah ê jī", "en": "Show Typed Text First", "ja": "入力中の文字を先頭に表示" }
     },
     "literalRomanCandidateInfo": {
       "comment": "Help text for the Show Typed Text First toggle.",
