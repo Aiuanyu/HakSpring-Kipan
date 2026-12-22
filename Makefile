@@ -14,7 +14,7 @@ export PATH := $(HOME)/.cargo/bin:$(PATH)
         fmt lint hooks scan-secrets scan-secrets-full scan-private \
         i18n i18n-test \
         macos-release desktop-release desktop-patch desktop-announce version-mobile version-desktop \
-        windows-check windows-release desktop-check linux-check macos-rust-check \
+        windows-check windows-release desktop-check typing-fuzz linux-check macos-rust-check \
         update-submodules
 
 # Every generated artefact at once — platform bindings, then the iOS xcframework,
@@ -170,6 +170,12 @@ windows-check:
 # link): native tests + clippy + fmt + i18n check, any host.
 desktop-check:
 	$(MAKE) -C desktop check
+
+# HakSpring Kipan: types at random over the real engine and dictionaries into
+# a simulated text field (docs/hakfa/typing-fuzz.md). `make typing-fuzz` is the
+# short run; `make typing-fuzz SECONDS=600` goes on for ten minutes.
+typing-fuzz:
+	$(MAKE) -C desktop typing-fuzz
 
 # The macOS Cargo workspace (`macos/`: the `taigi-macos-ffi` archive the app
 # links): native tests + clippy + fmt, any host. Here, not in macos/Makefile,
@@ -339,6 +345,7 @@ help:
 	@echo "  make macos-libs         Engine xcframework for the macOS input method (macOS host)"
 	@echo "  make build              All four above, in order (macOS host, every toolchain; no tests)"
 	@echo "  make desktop-check      Native gate for the desktop-shared crates (desktop/)"
+	@echo "  make typing-fuzz        Type at random over the real engine, shrink what breaks (SECONDS=600 for longer)"
 	@echo "  make macos-rust-check   Native gate for the macOS Cargo workspace (macos/)"
 	@echo "  make linux-check        Host-side compile + test gate for the Linux input method"
 	@echo "  make windows-check      Host-side compile + test gate for the Windows input method"

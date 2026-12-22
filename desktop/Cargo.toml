@@ -43,6 +43,9 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
 tempfile = "3"
+# Same major as `engine/Cargo.toml`: the random typing tester
+# (`crates/taigi-desktop-core/tests/typing_fuzz/`).
+proptest = "1"
 # HTTPS through the system TLS stack (schannel on Windows; the macOS host's
 # Security framework for the native tests). `transport.rs` selects
 # `TlsProvider::NativeTls`, and ureq gates that on `cfg!(feature =
@@ -64,3 +67,10 @@ unsafe_code = "forbid"
 
 [workspace.lints.clippy]
 all = { level = "warn", priority = -1 }
+
+# What `make typing-fuzz` builds with: the speed of a release, the panics of a
+# debug build — an overflow or a broken `debug_assert!` is what it looks for.
+[profile.fuzz]
+inherits = "release"
+debug-assertions = true
+overflow-checks = true

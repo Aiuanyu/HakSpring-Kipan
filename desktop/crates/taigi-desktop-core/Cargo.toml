@@ -25,6 +25,15 @@ thiserror = { workspace = true }
 
 [dev-dependencies]
 tempfile = { workspace = true }
+proptest = { workspace = true }
+
+# The random typing tester (docs/hakfa/typing-fuzz.md). It types with the
+# user's stores open, in a temporary directory, so it needs `user-data`;
+# `make -C desktop typing-fuzz` runs it.
+[[test]]
+name = "typing_fuzz"
+path = "tests/typing_fuzz/main.rs"
+required-features = ["user-data"]
 
 [features]
 default = []

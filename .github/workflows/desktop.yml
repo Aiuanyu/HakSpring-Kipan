@@ -18,6 +18,7 @@ on:
       - 'windows/**/*.rs'
       - 'windows/Cargo.*'
       - 'engine/**'
+      - 'assets/dictionaries/**'
       - '.github/workflows/desktop.yml'
   push:
     branches: [main]
@@ -26,6 +27,7 @@ on:
       - 'windows/**/*.rs'
       - 'windows/Cargo.*'
       - 'engine/**'
+      - 'assets/dictionaries/**'
       - '.github/workflows/desktop.yml'
 
 permissions:
@@ -88,6 +90,39 @@ jobs:
           set -euo pipefail
           cargo fmt --all --check --manifest-path windows/Cargo.toml
           cargo fmt --all --check --manifest-path desktop/Cargo.toml
+
+  # HakSpring Kipan: random typing over the real engine and dictionaries
+  # (docs/hakfa/typing-fuzz.md). Its own job: `test` above is red on upstream's
+  # Taigi dictionary assertions, and a red step skips the ones after it. The
+  # seed is fixed, so a failure is about the change and not about the draw.
+  typing-fuzz:
+    name: random typing (short run)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      RUSTUP_TOOLCHAIN: stable
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install protoc ${{ env.PROTOC_VERSION }}
+        run: |
+          set -euo pipefail
+          curl -sSfL -o "$RUNNER_TEMP/protoc.zip" \
+            "https://github.com/protocolbuffers/protobuf/releases/download/v${PROTOC_VERSION}/protoc-${PROTOC_VERSION}-linux-x86_64.zip"
+          echo "${PROTOC_SHA256}  $RUNNER_TEMP/protoc.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/protoc.zip" -d "$RUNNER_TEMP/protoc"
+          echo "$RUNNER_TEMP/protoc/bin" >> "$GITHUB_PATH"
+
+      - name: Install the toolchain (host target only)
+        run: rustup toolchain install stable --profile minimal --no-self-update
+
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          workspaces: desktop
+          key: typing-fuzz
+
+      - name: make typing-fuzz
+        run: make typing-fuzz
 
   # desktop/Cargo.toml's `rust-version` sits below stable so a distribution
   # build can use the system rustc; `test` above runs stable and never
