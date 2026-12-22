@@ -156,6 +156,9 @@ impl CustomDictionaryCSV {
         let mut rows = Vec::new();
         let mut is_header = true;
         let mut col_map: Option<Vec<Option<u32>>> = None;
+        // Excel / Numbers "CSV UTF-8" saves lead with a BOM, which `trim` keeps and which
+        // would hide the header row (its columns then import as junk rows).
+        let csv = csv.strip_prefix('\u{feff}').unwrap_or(csv);
 
         for line in csv.lines() {
             let trimmed = line.trim();
@@ -279,6 +282,18 @@ mod tests {
             UserDataCSV::parse_line("\"unbalanced,rest"),
             ["unbalanced,rest"]
         );
+    }
+
+    #[test]
+    fn decode_reads_the_header_behind_a_utf8_bom() {
+        let decoded =
+            CustomDictionaryCSV::decode("\u{feff}hanzi,xiien,hoiliug\n客,hag,hag\n", LIMIT)
+                .unwrap();
+        let rows: Vec<(&str, &str, u32)> = decoded
+            .iter()
+            .map(|r| (r.hanji.as_str(), r.roman.as_str(), r.lect))
+            .collect();
+        assert_eq!(rows, [("客", "hag", 1), ("客", "hag", 2)]);
     }
 
     #[test]
