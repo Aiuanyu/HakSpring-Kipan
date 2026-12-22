@@ -280,7 +280,7 @@ fn separator_layers(canonical: &str, mode: InputMode) -> SeparatorLayers {
             let (next_str, next_map, next_barriers) =
                 strip_char_shadow_with_barriers(&splitless, marker);
             for (b, _) in next_barriers {
-                raw_split_barriers.push((splitless_to_hyphenless[b], marker));
+                raw_split_barriers.push((splitless_to_hyphenless[next_map[b]], marker));
             }
             splitless_to_hyphenless = next_map
                 .into_iter()

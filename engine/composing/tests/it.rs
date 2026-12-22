@@ -25,6 +25,7 @@ mod continuous_partial_tone;
 mod continuous_phase;
 mod continuous_slot0_dict_roman;
 mod continuous_slot0_user_selection;
+mod continuous_separator_barrier;
 mod continuous_typed_boundary;
 mod continuous_typed_separator;
 mod golden_fetch_at_pos;
