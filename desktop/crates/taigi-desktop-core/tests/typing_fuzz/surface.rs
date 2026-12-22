@@ -87,7 +87,7 @@ impl SimulatedDocumentSurface {
             "" => String::new(),
             text => format!("«{text}»"),
         };
-        format!("{}{preedit}|{after}", self.before_caret())
+        format!("{}{preedit}|{after}", self.before_caret()).replace('\n', "⏎")
     }
 
     // What the host does with a key the input method did not take.

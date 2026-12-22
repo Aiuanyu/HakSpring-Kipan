@@ -33,7 +33,7 @@ draw it again:  make typing-fuzz SEED=20261225 CASES=1
     ,                u, |
 ```
 
-`|` is the caret and `«…»` the composition. In a script a character is its own key; `<Space>` `<Enter>` `<S-Enter>` `<BS>` `<Esc>` `<A-Left>` are named keys, `<C-=>` is Ctrl with a key, `<Set:name=value>` a setting, `<Sym:，>` a pick from the symbol picker, `<Click:500>` a click halfway through the text, `<Refocus>` a visit to another field. Blanks between tokens mean nothing. Every sequence starts from the shipped settings with nothing learned.
+`|` is the caret, `«…»` the composition and `⏎` a line break. `NOT REPEATABLE` marks a failure that did not come back when typed again: look for a race, not for a key. In a script a character is its own key; `<Space>` `<Enter>` `<S-Enter>` `<BS>` `<Esc>` `<A-Left>` are named keys, `<C-=>` is Ctrl with a key, `<Set:name=value>` a setting, `<Sym:，>` a pick from the symbol picker, `<Click:500>` a click halfway through the text, `<Refocus>` a visit to another field. Blanks between tokens mean nothing. Every sequence starts from the shipped settings with nothing learned.
 
 A run goes on past a failure and reports each kind once, with a count; twelve kinds end it.
 

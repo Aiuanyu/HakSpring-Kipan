@@ -204,6 +204,9 @@ struct Failure {
     seed: u64,
     script: Vec<Action>,
     violation: Violation,
+    /// Whether the shrunk script failed again when typed once more. One that
+    /// did not depends on timing, not on its keys alone.
+    comes_back: bool,
 }
 
 /// Draws, types and, when it fails, shrinks the one sequence `seed` names.
@@ -241,14 +244,15 @@ fn run_seed(seed: u64, is_strict: bool) -> (Typed, Option<Failure>) {
             _ => drawn,
         };
         let script = drop_needless_keys(shrunk, is_strict, invariant);
-        let violation = type_out(&script, is_strict, Some(invariant))
-            .failure
-            .or_else(|| first.failure.clone())
-            .expect("a failing sequence fails");
+        let again = type_out(&script, is_strict, Some(invariant)).failure;
+        let comes_back = again.is_some();
         Failure {
             seed,
             script,
-            violation,
+            violation: again
+                .or_else(|| first.failure.clone())
+                .expect("a failing sequence fails"),
+            comes_back,
         }
     });
     (first, failure)
@@ -367,6 +371,9 @@ fn print_failure(failure: &Failure, is_strict: bool) {
     let script = render(&failure.script);
     println!("\n---- typing-fuzz: {} ----", failure.violation.invariant);
     println!("{}", failure.violation.detail);
+    if !failure.comes_back {
+        println!("NOT REPEATABLE: typed again, it passed, so the script below may not be shortest");
+    }
     println!(
         "shortest sequence ({} actions): {script}",
         failure.script.len()

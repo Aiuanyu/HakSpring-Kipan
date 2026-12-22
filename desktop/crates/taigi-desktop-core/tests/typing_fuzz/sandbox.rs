@@ -33,8 +33,13 @@ pub fn engine_lock() -> MutexGuard<'static, ()> {
             Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../assets/dictionaries");
         let artifacts = DictionaryArtifacts::locate(&dictionaries).expect("repo dictionaries");
         engine::lexicon_install(&artifacts, 1).expect("lexicon installs");
+        // Windows' and Linux's journal (WAL), not the Mac's: under a rollback
+        // journal a read that meets a commit gives up after 20 ms and that key
+        // ranks without learned data, by design
+        // (`engine/userdata/src/database.rs`, `reader_busy_timeout`). On a slow
+        // disk that is an error a replay does not bring back.
         assert!(
-            user_data::open(&fresh_directory(), DesktopPlatform::MacOS),
+            user_data::open(&fresh_directory(), DesktopPlatform::Linux),
             "the user's stores open in the sandbox"
         );
     });
