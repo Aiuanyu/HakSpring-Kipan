@@ -21,7 +21,7 @@ data class GlossEntry(
 
 /**
  * Hakfa fork: Repository for querying assets/dictionaries/gloss.db (SQLite).
- * Supports exact & prefix matching for Hanji headwords and Chinese/Hakka synonym keywords.
+ * Supports exact & prefix matching for Hanji headwords and Chinese/Hakfa synonym keywords.
  */
 class GlossRepository(private val context: Context) {
 

@@ -602,7 +602,7 @@ fn hakfa_slot_keys_are_digits_and_letters_remain_inputs() {
 }
 
 /// A shorter syllable stays listed when the next syllable starts with the longer
-/// one's coda: `he|dui` beside `hed`. Hakka `b d g` are codas and onsets both
+/// one's coda: `he|dui` beside `hed`. Hakfa `b d g` are codas and onsets both
 /// (docs/hakfa/candidates.md).
 #[test]
 fn hakfa_shorter_syllable_listed_when_coda_is_next_onset() {

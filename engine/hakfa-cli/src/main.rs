@@ -3,7 +3,7 @@ use std::path::Path;
 use lexicon::dictionary_reader::{DictionaryReader, Filter, WIRE_LECT_SHIFT};
 use lexicon::prefix_index::PrefixIndex;
 
-/// Lect names for the prompt and the candidate list (code → Hakka self-name; 0 = every lect).
+/// Lect names for the prompt and the candidate list (code → Hakfa self-name; 0 = every lect).
 fn lect_name(lect: u32) -> &'static str {
     match lect {
         0 => "全腔",

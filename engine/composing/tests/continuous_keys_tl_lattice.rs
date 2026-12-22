@@ -96,7 +96,7 @@ fn longest_match_suppresses_shorter_single_syllable_prefix() {
 #[test]
 fn straddled_prefix_guard_tps_and_tl_not_poj() {
     // §18 guard (e) is TPS only upstream (maintainer 2026-10-10: TL / POJ unchanged).
-    // hakfa: TL too — Hakka `b d g` codas are also onsets (`hed|ui` vs `he|dui`),
+    // hakfa: TL too — Hakfa `b d g` codas are also onsets (`hed|ui` vs `he|dui`),
     // so TL now keeps `ka` here (docs/hakfa/candidates.md). POJ stays upstream.
     // `kata` against {ka, kat, ta, a}: ta runs past kat, which rescues `ka`.
     let samples = ["ka1", "kat4", "ta1", "a1"];

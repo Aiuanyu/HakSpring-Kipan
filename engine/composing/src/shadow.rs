@@ -651,7 +651,7 @@ pub(crate) fn left_anchored_keys_and_restrictions(
             && remainder_has_closed_syllable(shadow, end, mode, barriers)
     };
     let survives_as_phrase = |end: usize| has_phrase_reading(end) && !is_closed_dead_end(end);
-    // hakfa: TL mode too. Hakka entering-tone codas `b d g` are also onsets,
+    // hakfa: TL mode too. Hakfa entering-tone codas `b d g` are also onsets,
     // so `hed|ui` vs `he|dui` straddles constantly; without this `he` is
     // unreachable once `hed` parses (docs/hakfa/candidates.md).
     let is_straddled_prefix = |end: usize| {

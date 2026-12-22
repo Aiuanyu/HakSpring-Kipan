@@ -1,4 +1,4 @@
-// Hakfa fork: SQLite repository for querying gloss.db across six Hakka lects.
+// Hakfa fork: SQLite repository for querying gloss.db across six Hakfa lects.
 
 import Foundation
 import SQLite3
