@@ -546,8 +546,17 @@ fn score_is_han_outside(tokens: &[RawToken]) -> Option<bool> {
     }
 }
 
+/// Longest initial / final in the tables above; a longer span can never be one syllable.
+static HAKFA_MAX_INITIAL_LEN: Lazy<usize> =
+    Lazy::new(|| HAKFA_INITIALS.iter().map(|s| s.len()).max().unwrap_or(0));
+static HAKFA_MAX_SYLLABLE_LEN: Lazy<usize> =
+    Lazy::new(|| *HAKFA_MAX_INITIAL_LEN + HAKFA_FINALS.iter().map(|s| s.len()).max().unwrap_or(0));
+
 fn is_valid_hakfa_syllable_ascii(lower_ascii: &str) -> bool {
-    for i in 0..=lower_ascii.len() {
+    if lower_ascii.len() > *HAKFA_MAX_SYLLABLE_LEN {
+        return false;
+    }
+    for i in 0..=lower_ascii.len().min(*HAKFA_MAX_INITIAL_LEN) {
         if !lower_ascii.is_char_boundary(i) {
             continue;
         }
@@ -570,7 +579,9 @@ fn can_segment_hakfa_ascii(s: &str) -> bool {
     let mut dp = vec![false; n + 1];
     dp[0] = true;
     for i in 1..=n {
-        for j in 0..i {
+        // Only the last `HAKFA_MAX_SYLLABLE_LEN` bytes can form the final syllable; scanning
+        // every `j` made a long unspaced token (a pasted hash, `aaaa…`) super-polynomial.
+        for j in i.saturating_sub(*HAKFA_MAX_SYLLABLE_LEN)..i {
             if dp[j] && is_valid_hakfa_syllable_ascii(&s[j..i]) {
                 dp[i] = true;
                 break;
@@ -1354,9 +1365,14 @@ pub fn extract_convertible_target(text_before_cursor: &str) -> Option<TargetSlic
     if text_before_cursor.is_empty() {
         return None;
     }
-    let last_newline = text_before_cursor.rfind(['\n', '\r', '\u{2028}', '\u{2029}']);
+    // U+2028 / U+2029 are 3 bytes: slice after the whole separator, not `idx + 1`.
+    let last_newline = text_before_cursor
+        .char_indices()
+        .rev()
+        .find(|&(_, c)| matches!(c, '\n' | '\r' | '\u{2028}' | '\u{2029}'))
+        .map(|(idx, c)| idx + c.len_utf8());
     let current_paragraph = match last_newline {
-        Some(idx) => &text_before_cursor[idx + 1..],
+        Some(start) => &text_before_cursor[start..],
         None => text_before_cursor,
     };
     if !current_paragraph.is_empty()
@@ -2090,5 +2106,56 @@ ngai dǒ shi zǒded rhàuciáng ngi zedchǐ zhónvōn háugó~";
         assert_eq!(ascii_tok.detected_order, "rom-top");
         assert_eq!(ascii_tok.top_text, "5G hò 3C hò v0.0.5 hò");
         assert_eq!(ascii_tok.bottom_text, "5G 好 3C 好 v0.0.5 好");
+    }
+
+    #[test]
+    fn extract_target_after_unicode_line_separators_does_not_panic() {
+        for sep in ['\u{2028}', '\u{2029}'] {
+            let text = format!("前一段{sep}我 (ngai)");
+            let target = extract_convertible_target(&text).expect("annotated paragraph");
+            assert_eq!(target.text, "我 (ngai)");
+            assert_eq!(
+                target.delete_before_utf16_len,
+                "我 (ngai)".encode_utf16().count()
+            );
+            // Ending on the separator itself leaves an empty paragraph, also without a panic.
+            let _ = extract_convertible_target(&format!("我 (ngai){sep}"));
+        }
+    }
+
+    #[test]
+    fn long_unspaced_ascii_token_converts_in_linear_time() {
+        // Was super-polynomial: 800 letters took seconds, enough to freeze the keyboard.
+        let input = format!("{} ngai (我)", "a".repeat(4000));
+        let started = std::time::Instant::now();
+        let _ = convert_kipan_text(&input, false, "auto");
+        assert!(
+            started.elapsed() < std::time::Duration::from_secs(2),
+            "took {:?}",
+            started.elapsed()
+        );
+    }
+
+    #[test]
+    fn syllable_segmentation_unchanged_by_length_bound() {
+        assert!(can_segment_hakfa_ascii("ngai"));
+        assert!(can_segment_hakfa_ascii("hagngin"));
+        assert!(can_segment_hakfa_ascii("ngiongbboi"));
+        assert!(!can_segment_hakfa_ascii("xyzq"));
+        assert!(!can_segment_hakfa_ascii(""));
+    }
+    #[test]
+    fn combined_text_separates_multi_line_blocks_with_a_blank_line() {
+        let single = convert_kipan_text("我 (ngai)", false, "auto");
+        assert_eq!(
+            single.combined_text,
+            format!("{}\n{}", single.top_text, single.bottom_text)
+        );
+        let multi = convert_kipan_text("我 (ngai)\n你 (ngi)", false, "auto");
+        assert_eq!(multi.top_lines.len(), 2);
+        assert_eq!(
+            multi.combined_text,
+            format!("{}\n\n{}", multi.top_text, multi.bottom_text)
+        );
     }
 }

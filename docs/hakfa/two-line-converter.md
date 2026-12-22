@@ -18,7 +18,7 @@ HakSpring Kipan can convert inline dual-script annotations directly in the activ
    - Hanji line keeps/restores full-width punctuation (`，`, `。`, `、`, `！`, `？`, `……`, etc.).
    - Romanization line converts CJK punctuation to half-width equivalents (including `、` → `, ` and `……` → `...`) with proper spacing.
 3. **Neutral tokens**: Unannotated ASCII tokens, numbers, and version strings (e.g., `v0.0.5`) embedded in a sentence are preserved on both lines.
-4. **Multi-line input**: Newlines inside the input are preserved within each track, with a single `\n` separating the top block and bottom block (`topText + "\n" + bottomText`).
+4. **Multi-line input**: Newlines inside the input are preserved within each track, and `combinedText` joins the two blocks with a blank line (`topText + "\n\n" + bottomText`) so the boundary stays visible; single-line input joins them with one `\n`.
 
 ## Platform Implementations
 
@@ -39,7 +39,7 @@ HakSpring Kipan can convert inline dual-script annotations directly in the activ
 - **Pipeline**:
   1. Calls `finishComposingText()` inside a batch edit.
   2. If text is selected (`getSelectedText(0)`), converts and replaces the selection via `commitText`.
-  3. Otherwise inspects `getTextBeforeCursor(4000, 0)` via `HakfaKipanConverter.extractConvertibleTarget()`, preferring the current paragraph (after the last `\n`) and falling back to the full lookbehind, then replaces it via `deleteSurroundingText` + `commitText`.
+  3. Otherwise inspects `getTextBeforeCursor(4000, 0)` via `HakfaKipanConverter.extractConvertibleTarget()`, preferring the current paragraph (after the last `\n`, `\r`, U+2028 or U+2029) and falling back to the full lookbehind, then replaces it via `deleteSurroundingText` + `commitText`.
   4. If the editor exposes neither selection nor surrounding text, falls back to `ClipboardManager` and commits the converted result at the cursor.
   5. Auto-collapses the toolbar if `isToolbarAutoCollapse` is enabled and shows a Toast confirmation.
 
