@@ -3,6 +3,16 @@
 import Foundation
 import SQLite3
 
+/// SQLite copies a `SQLITE_TRANSIENT` binding; `nil` (`SQLITE_STATIC`) would keep a pointer
+/// into a temporary Swift string bridge that is gone before `sqlite3_step` reads it.
+private let glossSQLiteTransient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+
+/// A NULL text column reads as "" instead of trapping in `String(cString:)`.
+private func glossColumnText(_ statement: OpaquePointer?, _ index: Int32) -> String {
+    guard let text = sqlite3_column_text(statement, index) else { return "" }
+    return String(cString: text)
+}
+
 public struct GlossEntry: Equatable, Sendable {
     public let id: Int64
     public let word: String
@@ -183,17 +193,17 @@ public final class GlossRepository: @unchecked Sendable {
         guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK else { return }
         defer { sqlite3_finalize(statement) }
 
-        sqlite3_bind_text(statement, 1, (param as NSString).utf8String, -1, nil)
+        sqlite3_bind_text(statement, 1, param, -1, glossSQLiteTransient)
 
         while sqlite3_step(statement) == SQLITE_ROW {
             let id = sqlite3_column_int64(statement, 0)
-            let word = String(cString: sqlite3_column_text(statement, 1))
-            let lectId = String(cString: sqlite3_column_text(statement, 2))
-            let lectName = String(cString: sqlite3_column_text(statement, 3))
-            let reading = String(cString: sqlite3_column_text(statement, 4))
-            let gloss = String(cString: sqlite3_column_text(statement, 5))
+            let word = glossColumnText(statement, 1)
+            let lectId = glossColumnText(statement, 2)
+            let lectName = glossColumnText(statement, 3)
+            let reading = glossColumnText(statement, 4)
+            let gloss = glossColumnText(statement, 5)
             let synsStr = sqlite3_column_text(statement, 6).map { String(cString: $0) } ?? ""
-            let source = String(cString: sqlite3_column_text(statement, 7))
+            let source = glossColumnText(statement, 7)
             let dialectTags = sqlite3_column_text(statement, 8).map { String(cString: $0) } ?? ""
             let syns = synsStr.isEmpty ? [] : synsStr.components(separatedBy: ",")
 
@@ -224,19 +234,19 @@ public final class GlossRepository: @unchecked Sendable {
         guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK else { return }
         defer { sqlite3_finalize(statement) }
 
-        sqlite3_bind_text(statement, 1, (param as NSString).utf8String, -1, nil)
+        sqlite3_bind_text(statement, 1, param, -1, glossSQLiteTransient)
 
         while sqlite3_step(statement) == SQLITE_ROW {
             let id = sqlite3_column_int64(statement, 0)
-            let word = String(cString: sqlite3_column_text(statement, 1))
-            let lectId = String(cString: sqlite3_column_text(statement, 2))
-            let lectName = String(cString: sqlite3_column_text(statement, 3))
-            let reading = String(cString: sqlite3_column_text(statement, 4))
-            let gloss = String(cString: sqlite3_column_text(statement, 5))
+            let word = glossColumnText(statement, 1)
+            let lectId = glossColumnText(statement, 2)
+            let lectName = glossColumnText(statement, 3)
+            let reading = glossColumnText(statement, 4)
+            let gloss = glossColumnText(statement, 5)
             let synsStr = sqlite3_column_text(statement, 6).map { String(cString: $0) } ?? ""
-            let source = String(cString: sqlite3_column_text(statement, 7))
+            let source = glossColumnText(statement, 7)
             let dialectTags = sqlite3_column_text(statement, 8).map { String(cString: $0) } ?? ""
-            let keyword = String(cString: sqlite3_column_text(statement, 9))
+            let keyword = glossColumnText(statement, 9)
             let syns = synsStr.isEmpty ? [] : synsStr.components(separatedBy: ",")
 
             let entry = GlossEntry(
@@ -267,18 +277,18 @@ public final class GlossRepository: @unchecked Sendable {
         guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK else { return }
         defer { sqlite3_finalize(statement) }
 
-        sqlite3_bind_text(statement, 1, (prefix as NSString).utf8String, -1, nil)
-        sqlite3_bind_text(statement, 2, (exclude as NSString).utf8String, -1, nil)
+        sqlite3_bind_text(statement, 1, prefix, -1, glossSQLiteTransient)
+        sqlite3_bind_text(statement, 2, exclude, -1, glossSQLiteTransient)
 
         while sqlite3_step(statement) == SQLITE_ROW {
             let id = sqlite3_column_int64(statement, 0)
-            let word = String(cString: sqlite3_column_text(statement, 1))
-            let lectId = String(cString: sqlite3_column_text(statement, 2))
-            let lectName = String(cString: sqlite3_column_text(statement, 3))
-            let reading = String(cString: sqlite3_column_text(statement, 4))
-            let gloss = String(cString: sqlite3_column_text(statement, 5))
+            let word = glossColumnText(statement, 1)
+            let lectId = glossColumnText(statement, 2)
+            let lectName = glossColumnText(statement, 3)
+            let reading = glossColumnText(statement, 4)
+            let gloss = glossColumnText(statement, 5)
             let synsStr = sqlite3_column_text(statement, 6).map { String(cString: $0) } ?? ""
-            let source = String(cString: sqlite3_column_text(statement, 7))
+            let source = glossColumnText(statement, 7)
             let dialectTags = sqlite3_column_text(statement, 8).map { String(cString: $0) } ?? ""
             let syns = synsStr.isEmpty ? [] : synsStr.components(separatedBy: ",")
 
