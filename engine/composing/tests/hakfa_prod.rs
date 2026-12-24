@@ -3,4 +3,5 @@
 
 mod common;
 
+mod hakfa_typing_prod;
 mod partial_prefix_reach_prod;
