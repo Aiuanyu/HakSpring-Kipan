@@ -73,7 +73,8 @@ impl Session {
                 config,
                 data: blocker.join("data"),
             }),
-            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../assets/dictionaries"),
+            PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                .join("../../../desktop/fixtures/taigi-dictionaries"),
         );
         let state = EngineState {
             capabilities: if can_delete_surrounding {
@@ -143,10 +144,10 @@ fn typing_shows_the_preedit_and_a_labelled_list_led_by_the_literal() {
     let mut session = Session::new(false, false);
     let table = session.type_word("ho");
     // trace: cell 0 is the literal roman; the first hanji cell is 好 hó; the
-    // literal takes no key (§34, as on macOS / Windows), so the Standard slot
-    // keys label the page from cell 1; vertical, cursor on the literal.
+    // literal takes no key (§34, as on macOS / Windows), so the slot
+    // keys (the digits, in every Kipan layout) label the page from cell 1; vertical, cursor on the literal.
     assert_eq!(&table.candidates[..2], ["ho", "好 hó"]);
-    assert_eq!(table.labels, ["", "q", "w", "d", "f", "z", "x", "v", "y"]);
+    assert_eq!(table.labels, ["", "1", "2", "3", "4", "5", "6", "7", "8"]);
     assert_eq!((table.cursor, table.cursor_visible), (0, true));
     assert_eq!((table.page_size, table.vertical), (9, true));
 }
@@ -159,7 +160,7 @@ fn a_slot_key_commits_its_cell_and_closes_the_list() {
         session.type_word("ho");
         // The first slot key picks the first dictionary cell, not the literal.
         assert_eq!(
-            session.press('q' as u32),
+            session.press('1' as u32),
             [Emit::ClearPreedit, commit("好"), Emit::HideLookupTable],
             "auto_space={is_auto_space_enabled}: a Hanji commit takes no space"
         );
@@ -226,27 +227,26 @@ fn space_inside_a_composition_confirms_the_highlighted_cell() {
 }
 
 #[test]
-fn punctuation_inside_a_composition_commits_the_literal_with_the_full_width_mark() {
+fn punctuation_inside_a_composition_commits_the_sentence_then_the_full_width_mark() {
     let _serial = serial();
-    let mut session = Session::new(false, true);
-    session.type_word("tsiah");
-    assert_eq!(
-        session.press(COMMA),
-        [Emit::ClearPreedit, commit("tsiah，"), Emit::HideLookupTable]
-    );
-    assert!(!session.state.armed_auto_space);
-
-    let mut session = Session::new(true, true);
-    session.type_word("tsiah");
-    assert_eq!(
-        session.press(COMMA),
-        [
-            Emit::ClearPreedit,
-            commit("tsiah， "),
-            Emit::HideLookupTable
-        ]
-    );
-    assert!(session.state.armed_auto_space);
+    // Hakfa fork (pinned in `taigi-desktop-core`'s `intent_executor` tests): punctuation
+    // sends the sentence the engine composed for the whole input, then the mark — two writes. A
+    // Hanji commit earns no auto space, so nothing is armed either way.
+    for is_auto_space_enabled in [false, true] {
+        let mut session = Session::new(is_auto_space_enabled, true);
+        session.type_word("tsiah");
+        assert_eq!(
+            session.press(COMMA),
+            [
+                Emit::ClearPreedit,
+                commit("食"),
+                commit("，"),
+                Emit::HideLookupTable
+            ],
+            "auto_space={is_auto_space_enabled}"
+        );
+        assert!(!session.state.armed_auto_space);
+    }
 }
 
 #[test]
@@ -254,7 +254,7 @@ fn bare_punctuation_after_hanji_is_full_width() {
     let _serial = serial();
     let mut session = Session::new(true, true);
     session.type_word("ho");
-    session.press('w' as u32);
+    session.press('2' as u32);
     assert_eq!(session.press(PERIOD), [commit("。")]);
 }
 
@@ -373,7 +373,7 @@ fn the_literal_stays_unkeyed_when_a_switch_presents_the_list_again() {
         panic!("the refetched list is shown, got {emits:?}");
     };
     assert_eq!(table.candidates[0], "ho");
-    assert_eq!(table.labels[..2], ["", "q"]);
+    assert_eq!(table.labels[..2], ["", "1"]);
 
     // Show Typed Text First OFF: the list leads with a dictionary cell, which
     // takes the first key.
@@ -386,7 +386,7 @@ fn the_literal_stays_unkeyed_when_a_switch_presents_the_list_again() {
         panic!("the refetched list is shown, got {emits:?}");
     };
     assert_ne!(table.candidates[0], "ho");
-    assert_eq!(table.labels[0], "q");
+    assert_eq!(table.labels[0], "1");
 }
 
 const CTRL_ALT: u32 = state::CONTROL | state::MOD1;
