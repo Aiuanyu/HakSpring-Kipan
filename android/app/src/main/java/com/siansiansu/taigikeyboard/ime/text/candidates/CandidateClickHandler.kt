@@ -436,10 +436,3 @@ internal fun isSentencePunctuation(text: String): Boolean =
                     else -> false
                 }
         }
-
-/** Hakfa fork: the auto space after an engine commit that earned one (what a candidate tap does). */
-internal fun appendAutoSpaceForEngineCommit(
-    taigikeyboard: TaigiKeyboard,
-    ic: android.view.inputmethod.InputConnection,
-    earnsAutoSpace: Boolean,
-) = appendAutoSpace(taigikeyboard, ic, taigikeyboard.prefs.isAutoSpaceEnabled && earnsAutoSpace)
