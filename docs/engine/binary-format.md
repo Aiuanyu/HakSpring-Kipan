@@ -183,7 +183,7 @@ The byte-wise comparison is critical: any sort order divergence between build sc
 key_bytes (UTF-8)  ||  0xFF separator  ||  rowid_le_4 (u32 little-endian)
 ```
 
-The `0xFF` separator is safe inside otherwise-UTF-8 keys (UTF-8 never produces a `0xFF` byte). Multiple rowids per key are encoded as multiple distinct entries sharing the `key + 0xFF` prefix; per-key insertion order is preserved through fst's deterministic byte-sorted iteration plus a stable sort over `(key, rowid)` at build time.
+The `0xFF` separator is safe inside otherwise-UTF-8 keys (UTF-8 never produces a `0xFF` byte). Multiple rowids per key are encoded as multiple distinct entries sharing the `key + 0xFF` prefix; the fst streams them by their little-endian bytes (256 before 1), so the reader sorts each key's rowids back into row order.
 
 The fst is built offline by the Rust binary `engine/build-helpers/fst-builder` (invoked from Python `create_fst.py`) and consumed by Rust `engine/lexicon::prefix_index::PrefixIndex` via `mmap-host` + `fst::Set`.
 
@@ -218,8 +218,8 @@ There is no on-device build pathway — the fst is a read-only asset, one byte-i
 
 | Op | Call | Notes |
 |---|---|---|
-| Prefix range scan | `Set::range().ge(prefix_bytes).lt(next_lex_sibling(prefix_bytes))` | Iterates every wire entry whose logical key starts with the prefix; trailing 4 bytes are decoded as `u32` little-endian rowid. Returns `Vec<u32>` in fst byte-sort order. |
-| Exact lookup | range scan over `[key + 0xFF, key + 0x100)` | Returns all rowids stored against `key` — multiple rowids per logical key are supported via repeated entries. |
+| Prefix range scan | `Set::range().ge(prefix_bytes).lt(next_lex_sibling(prefix_bytes))` | Iterates every wire entry whose logical key starts with the prefix; trailing 4 bytes are decoded as `u32` little-endian rowid. Returns `Vec<u32>`: keys in fst byte-sort order, the rowids of one key ascending. |
+| Exact lookup | range scan over `[key + 0xFF, key + 0x100)` | Returns all rowids stored against `key` — multiple rowids per logical key are supported via repeated entries — in ascending order. |
 | Key count | `Set::len()` | Total fst entries (NOT distinct logical keys; each (key, rowid) pair is one entry). |
 
 ---

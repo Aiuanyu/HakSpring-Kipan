@@ -45,7 +45,7 @@ The dispatch caller runs the fetch twice: a neutral pass discovers the candidate
 | 9 | `freq` | descending | raw dictionary frequency |
 | 10 | `coverage` | descending | consumed bytes — a weak tiebreak only |
 | 11 | `source_rank` | ascending | `source_tier_rank`: custom 0, kautian 1, taigitv 2, stti 3, kungge 4, other 5 |
-| 12 | `stable_idx` | ascending | insertion order |
+| 12 | `stable_idx` | ascending | insertion order: the order `PrefixIndex` reads rows in — key order, then ascending rowid within a key. A rowid is the row's place in the dictionary build (frequency, then source order), so words tied on every field above keep their order when unrelated rows come or go |
 
 There is no recency field: recency enters only through the decay inside `user_weight`. Fields 1–2 are `candidate_lead`; the TPS word list leads with them and `coverage_kind`, then puts longer words first whatever the counts or the custom source (H4), each length keeping this order. `CandidateSortKey::without_context` neutralizes field 6 for the walker's context-free edge pick.
 

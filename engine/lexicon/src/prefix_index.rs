@@ -7,9 +7,14 @@
 //! themselves be `0xFF`, so a key is never located by searching for it.
 //!
 //! `lookup_prefix` does a byte-range scan on `[prefix+0xFF, prefix+0x100)`
-//! and decodes the trailing 4-byte rowid per hit. Insertion order is
-//! preserved through fst's deterministic byte-sorted iteration. Replaces
-//! both platforms' MARISA-trie + native-bridge stack.
+//! and decodes the trailing 4-byte rowid per hit. Replaces both platforms'
+//! MARISA-trie + native-bridge stack.
+//!
+//! Keys come back in byte order, and the rowids of one key in ascending
+//! NUMERIC order (the dictionary's own row order). The set streams them by
+//! their little-endian bytes instead (256 before 1), an order that reshuffles
+//! whenever a row is added or removed above them, and the ranker breaks a full
+//! tie by the order it reads rows in.
 
 use fst::{Automaton, IntoStreamer, Set, Streamer};
 use mmap_host::MmapHandle;
@@ -60,9 +65,8 @@ impl PrefixIndex {
         self.entry_count
     }
 
-    /// Return rowids whose stored key has the given prefix. Insertion order
-    /// preserved (deterministic per-build, matches Android `distinct()`
-    /// behavior — D-12 parity correction).
+    /// Return rowids whose stored key has the given prefix: keys in byte
+    /// order, the rowids of one key ascending.
     ///
     /// Range: half-open `[prefix, prefix_succ)` where `prefix_succ` is the
     /// next sibling prefix in lex order (last byte +1). All wire entries
@@ -129,7 +133,7 @@ impl PrefixIndex {
         // Bucket survivors by matched-key byte length; the `BTreeMap`
         // yields the buckets in ascending length order, so draining it
         // into the cap is shortest-first with no extra sort. Within a
-        // length, scan (byte) order is preserved as the stable tiebreak.
+        // length, scan order (key bytes, then rowid) is the stable tiebreak.
         let mut buckets: std::collections::BTreeMap<usize, Vec<u32>> =
             std::collections::BTreeMap::new();
         self.collect_shortest_first(
@@ -187,6 +191,14 @@ impl PrefixIndex {
         let min_entry_len = min_key_len + WIRE_SUFFIX_LEN;
         let mut survivors = 0usize;
         let mut last_key = String::new();
+        // The accepted rowids of `last_key`, handed over once the key is complete.
+        let mut key_rowids: Vec<u32> = Vec::new();
+        let mut emit = |key: &str, rowids: &mut Vec<u32>| {
+            rowids.sort_unstable();
+            for rowid in rowids.drain(..) {
+                on_hit(key, rowid);
+            }
+        };
         let mut floor = min_entry_len - 1;
         for ceiling in BAND_CEILING_EXTRA_BYTES
             .iter()
@@ -210,6 +222,7 @@ impl PrefixIndex {
                         continue;
                     };
                     if key_bytes != last_key.as_bytes() {
+                        emit(&last_key, &mut key_rowids);
                         match std::str::from_utf8(key_bytes) {
                             Ok(key) => {
                                 last_key.clear();
@@ -230,11 +243,12 @@ impl PrefixIndex {
                     if !accept(rowid) {
                         continue;
                     }
-                    on_hit(&last_key, rowid);
+                    key_rowids.push(rowid);
                     survivors += 1;
                 }
                 break;
             }
+            emit(&last_key, &mut key_rowids);
             if survivors >= cap {
                 return;
             }
@@ -294,6 +308,9 @@ impl PrefixIndex {
             };
             let subst = crate::tps_pattern::substitution_count(key, matched_key);
             out.push((matched_key.to_string(), rowid, subst));
+        }
+        for same_key in out.chunk_by_mut(|(a, ..), (b, ..)| a == b) {
+            same_key.sort_unstable_by_key(|&(_, rowid, _)| rowid);
         }
         // Substitution-count ascending; the automaton stream is already in
         // byte order, and the sort is stable, so ties keep byte order.
@@ -370,7 +387,8 @@ impl PrefixIndex {
         decode_rowids(&mut stream, lo.len())
     }
 
-    /// Exact-match lookup — returns rowids whose key equals `key` exactly.
+    /// Exact-match lookup — returns rowids whose key equals `key` exactly,
+    /// ascending.
     /// Filters the prefix-scan output by entry-length parity.
     pub fn lookup_exact(&self, key: &str) -> Vec<u32> {
         let key_bytes = key.as_bytes();
@@ -397,6 +415,7 @@ impl PrefixIndex {
                 out.push(rowid);
             }
         }
+        out.sort_unstable();
         out
     }
 }
@@ -502,13 +521,23 @@ fn decode_rowids(
     min_key_len: usize,
 ) -> Vec<u32> {
     let mut out: Vec<u32> = Vec::new();
+    // Where the current key's rowids start in `out`.
+    let mut key_start = 0usize;
+    let mut last_key: Vec<u8> = Vec::new();
     while let Some(entry) = stream.next() {
         if entry.len() < min_key_len + WIRE_SUFFIX_LEN {
             continue;
         }
-        if let Some((_, rowid)) = split_wire_entry(entry) {
+        if let Some((key, rowid)) = split_wire_entry(entry) {
+            if key != last_key {
+                out[key_start..].sort_unstable();
+                key_start = out.len();
+                last_key.clear();
+                last_key.extend_from_slice(key);
+            }
             out.push(rowid);
         }
     }
+    out[key_start..].sort_unstable();
     out
 }
