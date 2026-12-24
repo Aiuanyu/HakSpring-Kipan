@@ -2,11 +2,13 @@
 
 package com.siansiansu.taigikeyboard.ime.dictionary
 
+import com.siansiansu.taigikeyboard.engine.ActiveLect
 import com.siansiansu.taigikeyboard.engine.RustEngineBridge
 import com.siansiansu.taigikeyboard.ime.core.Outcome
 import com.siansiansu.taigikeyboard.ime.core.logging.LoggerBackend
 import com.siansiansu.taigikeyboard.ime.core.logging.debug
 import com.siansiansu.taigikeyboard.ime.settings.EngineSettingsProvider
+import com.siansiansu.taigikeyboard.ime.settings.SyllableSeparator
 
 /**
  * Search service backing dictionary search on the Manage Dictionaries page. Mirrors iOS
@@ -76,8 +78,35 @@ class DictionarySearchService(
 
         // System rows keep the engine's order (corpus order, MOE rows first — `lexicon::search`).
         val prepared = systemResults.map { retagSources(it, filters.enabledSources) }
-        return customResults + prepared
+        val joiner = syllableJoiner(settings.inputMode, settings.syllableSeparator)
+        return (customResults + prepared).map { separateSyllables(it, joiner) }
     }
+
+    /**
+     * Hakfa fork: what stands between two syllables of a shown reading; `null` leaves it as
+     * stored. CROSS-PLATFORM INVARIANT — mirrors `AppConfig::rendered_syllable_joiner`
+     * (`engine/protos/src/lib.rs`), so a result reads as the candidate does.
+     */
+    private fun syllableJoiner(
+        inputMode: String,
+        separator: SyllableSeparator,
+    ): String? =
+        when {
+            inputMode == "tps" -> null
+            separator == SyllableSeparator.NONE -> ""
+            separator == SyllableSeparator.SPACE -> " "
+            else -> null
+        }
+
+    private fun separateSyllables(
+        result: DictionarySearchResult,
+        joiner: String?,
+    ): DictionarySearchResult =
+        if (joiner == null || '-' !in result.roman) {
+            result
+        } else {
+            result.copy(roman = lexicon.syllableJoinerDisplay(result.roman, joiner))
+        }
 
     /**
      * The user's own words for [query], found the way the keyboard finds them —
@@ -101,6 +130,7 @@ class DictionarySearchService(
                         tl = entry.roman,
                         hanji = entry.hanji,
                         sources = listOf(DictionarySource.CUSTOM),
+                        lect = ActiveLect.current,
                     )
                 }
         } catch (e: Exception) {

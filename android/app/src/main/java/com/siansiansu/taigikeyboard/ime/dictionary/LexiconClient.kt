@@ -15,6 +15,12 @@ interface LexiconClient {
 
     fun dictionaryFilters(toggles: RustEngineBridge.DictionaryToggles): RustEngineBridge.DictionaryFilters
 
+    /** Hakfa fork: [roman] with its syllable hyphens written as [joiner] (`""` or `" "`). */
+    fun syllableJoinerDisplay(
+        roman: String,
+        joiner: String,
+    ): String
+
     suspend fun searchWithSources(
         input: String,
         inputMode: RustEngineBridge.LexiconInputMode,

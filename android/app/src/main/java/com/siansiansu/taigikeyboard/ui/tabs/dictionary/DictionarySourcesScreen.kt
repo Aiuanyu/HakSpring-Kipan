@@ -45,8 +45,8 @@ private const val MAX_VISIBLE_SEARCH_RESULTS = 5
 private val SEARCH_RESULTS_MAX_HEIGHT = 200.dp
 
 // Manage Dictionaries — the dictionary-source toggles (MOE characters with nested kautian
-// subcollections, other dictionaries, supplementary data) plus dictionary search pinned at
-// the bottom. Desktop twin: the Manage Dictionaries settings pane. Each toggle reads its
+// subcollections, other dictionaries, supplementary data) under a dictionary search bar pinned
+// at the top (Hakfa fork; upstream pins it at the bottom). Desktop twin: the Manage Dictionaries settings pane. Each toggle reads its
 // pref when the page opens.
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -86,6 +86,8 @@ fun DictionarySourcesScreen(
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+            DictionarySearchPanel(searchViewModel)
+
             Column(
                 modifier =
                     Modifier
@@ -188,13 +190,11 @@ fun DictionarySourcesScreen(
                     )
                 }
             }
-
-            DictionarySearchPanel(searchViewModel)
         }
     }
 }
 
-// Dictionary search: results pop up above the search bar, at most MAX_VISIBLE_SEARCH_RESULTS rows.
+// Dictionary search: results drop down under the search bar, at most MAX_VISIBLE_SEARCH_RESULTS rows.
 @Composable
 private fun DictionarySearchPanel(searchViewModel: DictionarySearchViewModel) {
     val focusManager = LocalFocusManager.current
@@ -205,6 +205,13 @@ private fun DictionarySearchPanel(searchViewModel: DictionarySearchViewModel) {
     LaunchedEffect(searchText) { selectedResultIndex = null }
 
     Column {
+        FilterSearchBar(
+            value = searchText,
+            onValueChange = { searchViewModel.updateSearchText(it) },
+            placeholder = L10n.dictionarySearchBarPlaceholder,
+            onClear = { focusManager.clearFocus() },
+        )
+
         if (searchText.isNotEmpty()) {
             if (searchResults.isEmpty() && !isSearching) {
                 Text(
@@ -242,12 +249,5 @@ private fun DictionarySearchPanel(searchViewModel: DictionarySearchViewModel) {
                 }
             }
         }
-
-        FilterSearchBar(
-            value = searchText,
-            onValueChange = { searchViewModel.updateSearchText(it) },
-            placeholder = L10n.dictionarySearchPlaceholder,
-            onClear = { focusManager.clearFocus() },
-        )
     }
 }
