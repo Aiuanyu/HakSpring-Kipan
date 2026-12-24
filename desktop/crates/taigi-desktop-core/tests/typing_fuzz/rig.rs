@@ -11,14 +11,20 @@ use taigi_desktop_core::composing::{
     insert_symbol, perform_intent, represent_list, CandidateScript, CandidateSource, Clock,
     ComposingManager, EngineNextWord, IntentSurface,
 };
-use taigi_desktop_core::engine;
-use taigi_desktop_core::keys::{ComposingKeyBindings, ComposingKeyIntent, KeyEventSnapshot};
+use taigi_desktop_core::engine::{self, user_data};
+use taigi_desktop_core::keys::{
+    CaretDirection, ComposingKeyBindings, ComposingKeyIntent, KeyEventSnapshot, ToneInputScheme,
+};
 use taigi_desktop_core::platform::DesktopPlatform;
 use taigi_desktop_core::policies;
-use taigi_desktop_core::settings::{EngineSettings, InputMode, SettingsDocument, SettingsProvider};
+use taigi_desktop_core::settings::{
+    keys, CandidateDisplayMode, EngineSettings, InputMode, Lect, SettingsDocument, SettingsProvider,
+};
 
 use crate::sandbox;
-use crate::script::{document_character, key_event, Action, Named, Setting};
+use crate::script::{
+    document_character, key_event, Action, Named, Reaction, Setting, CUSTOM_WORDS,
+};
 use crate::surface::{Preedit, SimulatedDocumentSurface, Write};
 
 /// The Mac: Kipan's proof of concept, and the platform the maintainer types on.
@@ -53,6 +59,14 @@ pub mod invariant {
     pub const BRACKETS: &str = "broken-brackets";
     /// Commit, Cancel and Backspace end a composition.
     pub const NEVER_ENDS: &str = "composition-never-ends";
+    /// A tone key marks the syllable: it adds, drops or changes no letter.
+    pub const TONE_LETTERS: &str = "tone-key-edits-letters";
+    /// The same for Ctrl+digit with the caret stepped back into the word.
+    pub const TONE_AT_CARET: &str = "tone-key-at-the-caret-edits-letters";
+    /// The keys `docs/hakfa/tone-input.md` names for a tone type that tone.
+    pub const TONE_KEYS: &str = "tone-keys-type-another-tone";
+    /// A custom word is offered when its romanization is typed in full.
+    pub const CUSTOM_WORD: &str = "custom-word-missing";
     /// No panic, no failed round trip.
     pub const ENGINE_ERROR: &str = "engine-error";
 }
@@ -100,6 +114,12 @@ pub struct Rig {
     violations: Vec<Violation>,
     /// The pending input before the letter just typed, while nothing else has run.
     before_letter: Option<String>,
+    /// The syllable the caret stood after and the Ctrl digits typed on it since.
+    tone_keys: Option<(String, String)>,
+    /// A key moved the caret inside the word, and none put it back at the end.
+    has_moved_caret: bool,
+    /// The custom words saved, with the lect each was saved under.
+    custom_words: Vec<(usize, u32)>,
     /// `preedit_writes` when a setting last changed.
     preedit_writes_at_setting: Option<u64>,
     pub key_count: u64,
@@ -141,6 +161,9 @@ impl Rig {
             nailed: Vec::new(),
             violations: Vec::new(),
             before_letter: None,
+            tone_keys: None,
+            has_moved_caret: false,
+            custom_words: Vec::new(),
             preedit_writes_at_setting: None,
             key_count: 0,
             commit_count: 0,
@@ -177,6 +200,7 @@ impl Rig {
         }
         self.slowest_key = self.slowest_key.max(started.elapsed());
         self.check_state();
+        self.check_custom_words();
         for error in sandbox::take_reported_errors() {
             self.violate(invariant::ENGINE_ERROR, error);
         }
@@ -228,12 +252,20 @@ impl Rig {
             PLATFORM,
         );
         let picked = self.picked_word(&intent);
+        let is_caret_at_end = self.is_caret_at_end();
         let is_handled = self.perform(&intent, &key, &settings);
         if !is_handled {
             self.host_takes(action, &key);
         }
         self.check_writes(&before, picked.is_some());
         self.check_intent(&intent, &before);
+        self.check_tone(&intent, &before, is_caret_at_end, &settings);
+        match intent {
+            ComposingKeyIntent::MoveCaret(CaretDirection::End) => self.has_moved_caret = false,
+            ComposingKeyIntent::MoveCaret(_) => self.has_moved_caret = true,
+            _ => {}
+        }
+        self.has_moved_caret &= self.manager.is_composing();
         if let Some(word) = picked {
             self.check_pick(word);
         }
@@ -294,8 +326,9 @@ impl Rig {
 
     fn change_setting(&mut self, setting: Setting) {
         self.before_letter = None;
-        let refetches = setting.refetches_open_list();
-        if refetches.is_none() {
+        self.tone_keys = None;
+        let reaction = setting.reaction();
+        if reaction == Reaction::EndComposition {
             // The settings window took the focus: the composition ends, and
             // the swap armed in the field left behind is gone with it.
             self.finish_composition();
@@ -303,10 +336,29 @@ impl Rig {
         }
         self.settings.change(setting);
         self.preedit_writes_at_setting = Some(self.surface.preedit_writes());
-        if let (Some(refetches), false) = (refetches, self.list.is_empty()) {
-            let settings = self.settings.current();
-            represent_list(&settings, &mut self.manager, &mut self.list, refetches);
-            self.surface.list_changed(&mut self.list);
+        if let Setting::CustomWord(index) = setting {
+            let (roman, hanji) = CUSTOM_WORDS[index];
+            let lect = self.settings.current().effective_lect().code();
+            match user_data::save_custom_entry_with_lect("", roman, hanji, lect) {
+                Ok(_) => self.custom_words.push((index, lect)),
+                Err(refusal) => self.violate(invariant::CUSTOM_WORD, format!("{refusal:?}")),
+            }
+        }
+        if self.list.is_empty() {
+            return;
+        }
+        match reaction {
+            Reaction::Redraw | Reaction::Refetch => {
+                let settings = self.settings.current();
+                let refetch = reaction == Reaction::Refetch;
+                represent_list(&settings, &mut self.manager, &mut self.list, refetch);
+                self.surface.list_changed(&mut self.list);
+            }
+            Reaction::CloseList => {
+                self.list.clear();
+                self.surface.list_closed();
+            }
+            Reaction::EndComposition => {}
         }
     }
 
@@ -355,10 +407,7 @@ impl Rig {
     // MARK: - The promises
 
     fn violate(&mut self, invariant: &'static str, detail: String) {
-        self.violations.push(Violation {
-            invariant,
-            detail,
-        });
+        self.violations.push(Violation { invariant, detail });
     }
 
     fn before(&self, settings: &SettingsDocument) -> Before {
@@ -450,6 +499,7 @@ impl Rig {
             intent,
             Intent::Input(_)
                 | Intent::ToneDigit(_)
+                | Intent::TelexKey(_)
                 | Intent::DeleteBackward
                 | Intent::MoveCaret(_)
                 | Intent::Navigate(_)
@@ -494,6 +544,107 @@ impl Rig {
         if matches!(intent, Intent::DeleteBackward) {
             // Backspace takes a picked word back.
             self.nailed.clear();
+        }
+    }
+
+    fn is_caret_at_end(&self) -> bool {
+        let preedit = self.surface.preedit();
+        preedit.caret_utf16 as usize == preedit.text.encode_utf16().count()
+    }
+
+    fn check_tone(
+        &mut self,
+        intent: &ComposingKeyIntent,
+        before: &Before,
+        was_caret_at_end: bool,
+        settings: &SettingsDocument,
+    ) {
+        let marks_a_tone = match intent {
+            ComposingKeyIntent::ToneDigit(_) => true,
+            // Not `z` (an initial) nor `f` (the hyphen).
+            ComposingKeyIntent::TelexKey(key) => !matches!(key.as_str(), "z" | "Z" | "f" | "F"),
+            _ => false,
+        };
+        let raw = self.manager.raw_input().to_owned();
+        if marks_a_tone && without_tones(&raw) != without_tones(&before.raw_input) {
+            let detail = format!("{:?} became {raw:?}", before.raw_input);
+            let is_at_caret =
+                self.has_moved_caret && matches!(intent, ComposingKeyIntent::ToneDigit(_));
+            self.violate(
+                if is_at_caret {
+                    invariant::TONE_AT_CARET
+                } else {
+                    invariant::TONE_LETTERS
+                },
+                detail,
+            );
+        }
+        let ComposingKeyIntent::ToneDigit(digit) = intent else {
+            self.tone_keys = None;
+            return;
+        };
+        let (syllable, mut digits) = self.tone_keys.take().unwrap_or_else(|| {
+            let letters = before
+                .raw_input
+                .rfind(|c: char| !c.is_ascii_alphabetic())
+                .map_or(before.raw_input.as_str(), |at| &before.raw_input[at + 1..]);
+            // `zukian|2` shows the caret at the end as well.
+            let marked = if was_caret_at_end && !self.has_moved_caret {
+                letters
+            } else {
+                ""
+            };
+            (marked.to_owned(), String::new())
+        });
+        digits.push(*digit);
+        let owed = if syllable.is_empty() {
+            None
+        } else if settings.choice(&keys::TONE_INPUT_SCHEME) == ToneInputScheme::Scale {
+            owed_scale_tone(settings.choice(&keys::LECT), &syllable, &digits)
+        } else {
+            owed_symbol_tone(&syllable, *digit)
+        };
+        if let Some(owed) = owed.filter(|owed| !raw.ends_with(*owed)) {
+            let detail = format!("{syllable:?} and Ctrl {digits}: owed tone {owed}, got {raw:?}");
+            self.violate(invariant::TONE_KEYS, detail);
+        }
+        self.tone_keys = Some((syllable, digits));
+    }
+
+    /// Asked where the answer is plain: one untoned reading, typed to its
+    /// end, nothing picked yet, a list that shows Hanji.
+    fn check_custom_words(&mut self) {
+        let settings = self.settings.current();
+        let raw = self.manager.raw_input();
+        let is_plain = self.manager.is_composing()
+            && self.nailed.is_empty()
+            && !self.list.is_empty()
+            && self.is_caret_at_end()
+            && raw.chars().all(|c| c.is_ascii_alphabetic())
+            && settings.choice(&keys::CANDIDATE_DISPLAY_MODE) != CandidateDisplayMode::RomanOnly;
+        if !is_plain {
+            return;
+        }
+        let lect = settings.effective_lect().code();
+        let missing: Vec<String> = self
+            .custom_words
+            .iter()
+            .filter(|(_, saved_under)| *saved_under == lect)
+            .map(|(index, _)| CUSTOM_WORDS[*index])
+            .filter(|(roman, hanji)| {
+                !hanji.is_empty() && letters(&without_tones(roman)) == raw.to_lowercase()
+            })
+            .filter(|(_, hanji)| {
+                !(0..self.list.len()).any(|cell| {
+                    self.list
+                        .resolve(cell, false)
+                        .is_some_and(|(candidate, _)| candidate.nonempty_hanji() == Some(hanji))
+                })
+            })
+            .map(|(roman, hanji)| format!("{raw:?} does not offer {hanji:?} ({roman})"))
+            .collect();
+        for detail in missing {
+            self.violate(invariant::CUSTOM_WORD, detail);
         }
     }
 
@@ -610,6 +761,79 @@ fn is_utf16_boundary(preedit: &Preedit) -> bool {
             at += c.len_utf16();
             at == caret
         })
+}
+
+fn without_tones(raw: &str) -> String {
+    raw.chars().filter(|c| !c.is_ascii_digit()).collect()
+}
+
+fn is_checked(syllable: &str) -> bool {
+    let syllable = syllable.to_ascii_lowercase();
+    syllable.ends_with(['b', 'd', 'g', 'p', 't', 'k']) && !syllable.ends_with("ng")
+}
+
+/// `docs/hakfa/tone-input.md` § 1.
+fn owed_symbol_tone(syllable: &str, digit: char) -> Option<char> {
+    match digit {
+        '2' | '3' | '5' | '6' | '7' => Some(digit),
+        '1' | '4' => Some(if is_checked(syllable) { '4' } else { '1' }),
+        _ => None,
+    }
+}
+
+/// `docs/hakfa/tone-input.md` § 2, for one tone typed on an unmarked
+/// syllable. Written out from the page, not asked of `resolve_scale_tone`.
+fn owed_scale_tone(lect: Lect, syllable: &str, digits: &str) -> Option<char> {
+    let mut found = None;
+    if is_checked(syllable) {
+        found = match (lect, digits) {
+            (Lect::Xiien | Lect::Namxiian | Lect::Ngiaupin | Lect::Hoiliug, "2") => Some('3'),
+            (Lect::Xiien | Lect::Namxiian | Lect::Ngiaupin | Lect::Hoiliug, "5") => Some('4'),
+            (Lect::Taibu, "21") => Some('5'),
+            (Lect::Taibu, "54") => Some('3'),
+            _ => None,
+        };
+    } else {
+        for (lects, pair, tone) in [
+            (&[Lect::Xiien, Lect::Namxiian][..], "24", '2'),
+            (&[Lect::Xiien, Lect::Namxiian], "31", '3'),
+            (&[Lect::Xiien, Lect::Namxiian], "11", '6'),
+            (&[Lect::Xiien, Lect::Namxiian], "55", '1'),
+            (&[Lect::Hoiliug], "53", '3'),
+            (&[Lect::Hoiliug], "24", '2'),
+            (&[Lect::Hoiliug], "11", '6'),
+            (&[Lect::Hoiliug], "55", '1'),
+            (&[Lect::Hoiliug], "33", '7'),
+            (&[Lect::Taibu], "33", '7'),
+            (&[Lect::Taibu], "13", '6'),
+            (&[Lect::Taibu], "11", '6'),
+            (&[Lect::Taibu], "31", '5'),
+            (&[Lect::Taibu], "53", '3'),
+            (&[Lect::Taibu], "35", '2'),
+            (&[Lect::Ngiaupin], "11", '6'),
+            (&[Lect::Ngiaupin], "53", '3'),
+            (&[Lect::Ngiaupin], "24", '2'),
+            (&[Lect::Ngiaupin], "55", '1'),
+            (&[Lect::Ngiaupin], "31", '5'),
+            (&[Lect::Zhioon], "11", '6'),
+            (&[Lect::Zhioon], "31", '5'),
+            (&[Lect::Zhioon], "53", '3'),
+            (&[Lect::Zhioon], "55", '1'),
+        ] {
+            if lects.contains(&lect) && pair == digits {
+                found = Some(tone);
+            }
+        }
+    }
+    // Its checked syllables may end in a vowel (`bbú`).
+    if lect == Lect::Zhioon {
+        found = match digits {
+            "24" => Some('2'),
+            "43" => Some('3'),
+            _ => found,
+        };
+    }
+    found
 }
 
 /// What a word is compared by: how syllables are joined is a setting.

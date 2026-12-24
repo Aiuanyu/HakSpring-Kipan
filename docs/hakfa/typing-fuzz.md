@@ -11,13 +11,16 @@ make typing-fuzz                       # the short run: 256 sequences, fixed see
 make typing-fuzz SECONDS=600           # ten minutes, a new seed each time (printed)
 make typing-fuzz CASES=5000            # by count
 make typing-fuzz SEED=1000104 CASES=1  # draw one sequence again
+make typing-fuzz SECONDS=600 FOCUS=scale  # one area only: scale, telex, poj, keys, custom
 make typing-fuzz STRICT=1              # known, unfixed bugs fail the run too
 KIPAN_FUZZ_REPLAY='<Set:autospace=on> u1,' make typing-fuzz   # type one script, see the field after each key
 ```
 
 It needs `cargo` and `protoc`, no built app, no `make dict` and no `make build`: the engine is linked from source, the dictionaries are the committed `assets/dictionaries/`. The first run compiles the `fuzz` profile of `desktop/Cargo.toml` (optimised, overflow checks and debug assertions on).
 
-**It never touches your own data.** Settings live in memory. The learning stores open in a new directory under `desktop/target/tmp/typing-fuzz-*` and are emptied before every sequence; directories older than a day are removed by a later run. It does not install, load or talk to an input method, and opens no window.
+**It never touches your own data.** Settings live in memory. The learning stores open in a new directory under `desktop/target/tmp/typing-fuzz-*` and are emptied before every sequence; the next run removes what a finished one left. It does not install, load or talk to an input method, and opens no window.
+
+**Areas.** Half the sequences stay on what everybody types. The other half each turn on one thing only some users do — `scale` (five-level tones, in all six lects), `telex`, `poj`, `keys` (rebound shortcuts: Enter and Shift+Enter swapped, Space on another action, the page keys on marks, Ctrl combinations, everything unbound) or `custom` (words added to the custom dictionary) — and type what belongs to it. `FOCUS` keeps a run on one. After a change to one of these, give it ten minutes of its own.
 
 ## Read a failure
 
@@ -52,6 +55,9 @@ A run goes on past a failure and reports each kind once, with a count; twelve ki
 | `broken-brackets` | dual-script brackets and ruby tags are whole and not empty |
 | `composition-never-ends` | Commit, Cancel and enough Backspaces end a composition |
 | `backspace-does-not-undo-a-letter` | Backspace right after a letter restores the pending input |
+| `tone-key-edits-letters` / `tone-key-at-the-caret-edits-letters` | a tone key marks the syllable and leaves its letters alone, wherever the caret is |
+| `tone-keys-type-another-tone` | the keys [`tone-input.md`](tone-input.md) names for a tone type that tone, in the lect chosen |
+| `custom-word-missing` | a custom word, typed to its end, is in the list |
 | `engine-error` | no panic (the FFI envelope hides them) and no failed round trip |
 
 **Never loosen one to get a green run.** If it is wrong, say why in the code; if the bug is real and stays for now, record it.
@@ -65,5 +71,5 @@ A run goes on past a failure and reports each kind once, with a count; twelve ki
 - **The macOS shell** — `TaigiInputController.swift` and `ComposingBackend.swift` (IMKit events, the client's `selectedRange`, the Swift twin of the swap check). `SimulatedDocumentSurface` follows its rules; it does not run it.
 - **Windows and Linux shells**, and any real application, window or font.
 - **Android** — its key handling is Kotlin (`TextInputKeyHandler.kt`) and shares only the engine.
-- Telex, five-level tone input, POJ, TPS, rebound shortcuts and the custom dictionary: not typed yet.
+- TPS: not typed yet.
 - Whether the *right* candidate is ranked first: that is `evaluate_golden`.

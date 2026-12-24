@@ -5,8 +5,8 @@
 //! record a known bug: `docs/hakfa/typing-fuzz.md`.
 //!
 //! `KIPAN_FUZZ_CASES` / `KIPAN_FUZZ_SECONDS` size a run, `KIPAN_FUZZ_SEED`
-//! repeats one, `KIPAN_FUZZ_STRICT=1` fails on known issues too and
-//! `KIPAN_FUZZ_REPLAY='<script>'` types one script.
+//! repeats one, `KIPAN_FUZZ_FOCUS` keeps to one area, `KIPAN_FUZZ_STRICT=1`
+//! fails on known issues too and `KIPAN_FUZZ_REPLAY='<script>'` types one script.
 
 mod known_issues;
 mod rig;
@@ -24,11 +24,12 @@ use proptest::prelude::*;
 use proptest::sample::select;
 use proptest::strategy::ValueTree;
 use proptest::test_runner::{Config, RngAlgorithm, TestError, TestRng, TestRunner};
-use taigi_desktop_core::settings::{Lect, SettingChoice};
+use taigi_desktop_core::keys::ToneInputScheme;
+use taigi_desktop_core::settings::{InputMode, Lect, SettingChoice};
 
 use known_issues::{known_issue, FIXED, KNOWN_ISSUES};
 use rig::{invariant, Rig, Violation};
-use script::{parse, render, Action, Named, Setting};
+use script::{parse, render, Action, KeyPreset, Named, Setting, CUSTOM_WORDS};
 
 /// A run of the short tester: the same sequences every time, so a red CI job
 /// is about the change it ran on. Long runs draw their own seed.
@@ -56,7 +57,7 @@ fn typed(text: &str) -> Vec<Action> {
     text.chars().map(Action::Char).collect()
 }
 
-fn chunk() -> impl Strategy<Value = Vec<Action>> {
+fn usual_chunk() -> impl Strategy<Value = Vec<Action>> {
     let named = |keys: Vec<Named>| select(keys).prop_map(|key| vec![Action::Named(key)]);
     prop_oneof![
         24 => select(&SYLLABLES[..]).prop_map(typed),
@@ -82,28 +83,165 @@ fn chunk() -> impl Strategy<Value = Vec<Action>> {
             Named::End,
         ]),
         3 => named(vec![Named::ShiftEnter, Named::Escape]),
-        4 => select(Setting::all()).prop_map(|setting| vec![Action::Set(setting)]),
+        4 => select(Setting::usual()).prop_map(|setting| vec![Action::Set(setting)]),
         1 => (0..=1000u16).prop_map(|at| vec![Action::Click(at)]),
         1 => Just(vec![Action::Refocus]),
         2 => select(&SYMBOLS[..]).prop_map(|c| vec![Action::Symbol(c)]),
     ]
 }
 
+/// A part of the keyboard only some users turn on. Half the sequences stay
+/// off all of them; `KIPAN_FUZZ_FOCUS` keeps a run on one.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Area {
+    Scale,
+    Telex,
+    Poj,
+    Keys,
+    Custom,
+}
+
+impl Area {
+    const ALL: [(Self, &'static str); 5] = [
+        (Self::Scale, "scale"),
+        (Self::Telex, "telex"),
+        (Self::Poj, "poj"),
+        (Self::Keys, "keys"),
+        (Self::Custom, "custom"),
+    ];
+
+    fn start(self) -> Vec<Setting> {
+        match self {
+            Self::Scale => vec![Setting::Tones(ToneInputScheme::Scale)],
+            Self::Telex => vec![Setting::Tones(ToneInputScheme::Telex)],
+            Self::Poj => vec![Setting::Mode(InputMode::Poj)],
+            Self::Keys | Self::Custom => vec![],
+        }
+    }
+
+    fn settings(self) -> Vec<Setting> {
+        match self {
+            Self::Scale => Lect::ALL.iter().map(|lect| Setting::Lect(*lect)).collect(),
+            Self::Telex => ToneInputScheme::ALL
+                .iter()
+                .map(|v| Setting::Tones(*v))
+                .collect(),
+            Self::Poj => vec![Setting::Mode(InputMode::Tl), Setting::Mode(InputMode::Poj)],
+            Self::Keys => KeyPreset::ALL
+                .map(|(preset, _)| Setting::Keys(preset))
+                .to_vec(),
+            Self::Custom => (0..CUSTOM_WORDS.len()).map(Setting::CustomWord).collect(),
+        }
+    }
+
+    /// What is typed there and nowhere else.
+    fn chunk(self) -> BoxedStrategy<Vec<Action>> {
+        let ctrl = |digits: &str| digits.chars().map(Action::Ctrl).collect::<Vec<_>>();
+        let setting = select(self.settings()).prop_map(|setting| vec![Action::Set(setting)]);
+        let keys = match self {
+            Self::Scale => (
+                select(&["zu", "kian", "ngai", "fad", "hag", "gab", "bbu", "tien", "sii"][..]),
+                prop_oneof![
+                    8 => select(&[
+                        "24", "31", "11", "55", "53", "33", "13", "113", "35", "21", "54", "43", "2", "5",
+                    ][..]).prop_map(str::to_owned),
+                    1 => "[1-9]{1,3}",
+                ],
+            )
+                .prop_flat_map(move |(word, digits)| {
+                    let marked = [typed(word), ctrl(&digits)].concat();
+                    // Now and then the tone comes after a look back.
+                    prop::option::weighted(0.1, (0..3usize, select(vec!["24", "31", "2"])))
+                        .prop_map(move |back| {
+                            let mut keys = marked.clone();
+                            if let Some((steps, digits)) = back {
+                                keys.extend(vec![Action::Named(Named::AltLeft); steps]);
+                                keys.extend(ctrl(digits));
+                            }
+                            keys
+                        })
+                })
+                .boxed(),
+            Self::Telex => (
+                select(&["ngai", "ho", "toi", "kian", "sin", "mo", "loi", "hi", "ta", "hak", ""][..]),
+                select(&["v", "y", "d", "w", "x", "q", "z", "f", "vy", "xx", "zh", "V", "ff"][..]),
+            )
+                .prop_map(|(word, keys)| [typed(word), typed(keys)].concat())
+                .boxed(),
+            Self::Poj => select(
+                &["chhoan", "oa", "eng", "chiah", "goa2", "ou", "hoat", "thau-ke", "so-chai", "onn"][..],
+            )
+            .prop_map(typed)
+            .boxed(),
+            Self::Keys => select(vec![
+                Action::Named(Named::Enter),
+                Action::Named(Named::ShiftEnter),
+                Action::Char(' '),
+                Action::Char(','),
+                Action::Char('.'),
+                Action::Char('['),
+                Action::Char(']'),
+                Action::Named(Named::Tab),
+                Action::Ctrl('n'),
+                Action::Ctrl('m'),
+                Action::Ctrl('2'),
+            ])
+            .prop_map(|key| vec![key])
+            .boxed(),
+            Self::Custom => (select(&CUSTOM_WORDS[..]), any::<bool>())
+                .prop_map(|((roman, _), is_plain)| {
+                    typed(&if is_plain {
+                        roman.to_lowercase().replace(['-', ' ', '2'], "")
+                    } else {
+                        roman.replace(' ', "-")
+                    })
+                })
+                .boxed(),
+        };
+        prop_oneof![4 => keys, 1 => setting].boxed()
+    }
+}
+
 /// The settings a sequence starts under are its first actions, so shrinking
 /// drops the ones a failure does not need.
-fn sequence() -> impl Strategy<Value = Vec<Action>> {
-    let start = (
-        prop::option::weighted(0.7, Just(Setting::AutoSpace(true))),
-        prop::option::weighted(0.5, Just(Setting::BothScripts(true))),
-        prop::collection::vec(select(Setting::all()), 0..4),
-    );
-    (start, prop::collection::vec(chunk(), 4..28)).prop_map(|((space, both, more), chunks)| {
-        let settings = space.into_iter().chain(both).chain(more);
+fn sequence(focus: Option<Area>) -> impl Strategy<Value = Vec<Action>> {
+    let area = match focus {
+        Some(area) => Just(Some(area)).boxed(),
+        None => {
+            prop::option::weighted(0.5, select(Area::ALL.map(|(area, _)| area).to_vec())).boxed()
+        }
+    };
+    area.prop_flat_map(|area| {
+        let start = (
+            Just(area.map(Area::start).unwrap_or_default()),
+            prop::option::weighted(0.7, Just(Setting::AutoSpace(true))),
+            prop::option::weighted(0.5, Just(Setting::BothScripts(true))),
+            prop::collection::vec(select(Setting::usual()), 0..4),
+        );
+        let chunk = match area {
+            Some(area) => prop_oneof![5 => usual_chunk(), 4 => area.chunk()].boxed(),
+            None => usual_chunk().boxed(),
+        };
+        (start, prop::collection::vec(chunk, 4..28))
+    })
+    .prop_map(|((area, space, both, more), chunks)| {
+        let settings = area.into_iter().chain(space).chain(both).chain(more);
         settings
             .map(Action::Set)
             .chain(chunks.into_iter().flatten())
             .collect()
     })
+}
+
+fn focus() -> Option<Area> {
+    let name = std::env::var("KIPAN_FUZZ_FOCUS")
+        .ok()
+        .filter(|name| !name.is_empty())?;
+    let area = Area::ALL.iter().find(|(_, known)| *known == name);
+    Some(
+        area.unwrap_or_else(|| panic!("KIPAN_FUZZ_FOCUS={name:?} is none of {:?}", Area::ALL))
+            .0,
+    )
 }
 
 // MARK: - One sequence
@@ -224,7 +362,7 @@ fn run_seed(seed: u64, is_strict: bool) -> (Typed, Option<Failure>) {
     };
     let mut runner =
         TestRunner::new_with_rng(config, TestRng::from_seed(RngAlgorithm::ChaCha, &bytes));
-    let tree = sequence().new_tree(&mut runner).expect("a sequence");
+    let tree = sequence(focus()).new_tree(&mut runner).expect("a sequence");
     let drawn = tree.current();
     let first: RefCell<Option<Typed>> = RefCell::new(None);
     let broken: Cell<Option<&'static str>> = Cell::new(None);
@@ -285,7 +423,10 @@ fn random_typing_keeps_every_promise() {
             .expect("a clock")
             .as_secs(),
     });
-    println!("typing-fuzz: seed {base}, cases {cases:?}, time {seconds:?}, strict {is_strict}");
+    println!(
+        "typing-fuzz: seed {base}, cases {cases:?}, time {seconds:?}, strict {is_strict}, focus {:?}",
+        focus()
+    );
 
     let started = Instant::now();
     let mut last_said = started;
