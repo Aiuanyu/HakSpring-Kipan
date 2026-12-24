@@ -54,7 +54,7 @@ extension RustEngineBridge {
     static func convertKipanTwoLines(
         text: String,
         autoSpaceRomance: Bool = false,
-        forceOrder: String = "auto"
+        forceOrder: String = "auto",
     ) -> Taigi_Engine_KipanTwoLinesResult? {
         let op = "convertKipanTwoLines"
         var req = Taigi_Engine_ConvertKipanTwoLines()

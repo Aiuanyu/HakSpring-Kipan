@@ -1,11 +1,10 @@
 // KipanConverterTests.swift
 // 測試客源翠企盤打字並列格式轉換器（KipanConverter Swift 移植版）
 
-import XCTest
 @testable import TaigiInputMethodCore
+import XCTest
 
 final class KipanConverterTests: XCTestCase {
-
     func testStandardExample_hanTop_convertsDunhaoToComma_preservesHyphenAndSpace() {
         let input = "𠊎 (Ngǎi) 無 (mǒ) 幾愛 (gì oi) 客委會 (Hàg-Ví-Fi) 認 (ngin) 證辭彙 (ziin cǐifi)裡肚 (dídù)有兜仔 (iúdéu'è)个 (ge)例 (li) 句 (gi)會 (voi)講 (gòng)體 (tì) 罰 (fad)、權 (kiǎn) 威 (ví)教育 (gau'iùg)个 (ge)感覺 (gàmgòg)"
 
@@ -15,12 +14,12 @@ final class KipanConverterTests: XCTestCase {
         XCTAssertEqual(
             res.topText,
             "𠊎無幾愛客委會認證辭彙裡肚有兜仔个例句會講體罰、權威教育个感覺",
-            "頂層諸夏字行應自動去除雜亂空格"
+            "頂層諸夏字行應自動去除雜亂空格",
         )
         XCTAssertEqual(
             res.bottomText,
             "Ngǎi mǒ gì oi Hàg-Ví-Fi ngin ziin cǐifi dídù iúdéu'è ge li gi voi gòng tì fad, kiǎn ví gau'iùg ge gàmgòg",
-            "底層羅馬字行頓號應轉換為逗號「, 」，並保留 hyphen、內部空格與連寫"
+            "底層羅馬字行頓號應轉換為逗號「, 」，並保留 hyphen、內部空格與連寫",
         )
     }
 
@@ -43,14 +42,14 @@ final class KipanConverterTests: XCTestCase {
         let hanPunct = "「食飽、無，恁好。敢係？當好！」（四縣）【美濃】｛註｝"
         XCTAssertEqual(
             KipanConverter.convertPunctToRomance(hanPunct),
-            "\"食飽,無,恁好.敢係?當好!\"(四縣)[美濃]{註}"
+            "\"食飽,無,恁好.敢係?當好!\"(四縣)[美濃]{註}",
         )
 
         // 2. 羅馬字半形轉中文全形
         let romPunct = "Ngǎi, ngi. he? ho! (Sixian) [Meinung] {Note}"
         XCTAssertEqual(
             KipanConverter.convertPunctToHan(romPunct),
-            "Ngǎi， ngi。 he？ ho！ （Sixian） ［Meinung］ ｛Note｝"
+            "Ngǎi， ngi。 he？ ho！ （Sixian） ［Meinung］ ｛Note｝",
         )
 
         // 3. 完整雙向語句轉換驗證（含括號）
@@ -63,15 +62,15 @@ final class KipanConverterTests: XCTestCase {
     func testExtendedPunctuationBidirectionalConversion() {
         XCTAssertEqual(
             KipanConverter.convertPunctToRomance("—～〜·‧・‥⋯⋯⋯／＼＋＝＜＞＆％＃＠＊＿｜｀＄＾"),
-            "-~~.........../\\+=<>&%#@*_|`$^"
+            "-~~.........../\\+=<>&%#@*_|`$^",
         )
         XCTAssertEqual(
             KipanConverter.convertPunctToRomance("《客話》〈四縣〉〔註〕〖補〗〝引〞．﹗﹖﹔﹕︰"),
-            "\"客話\"'四縣'[註][補]\"引\".!?;::"
+            "\"客話\"'四縣'[註][補]\"引\".!?;::",
         )
         XCTAssertEqual(
             KipanConverter.convertPunctToHan("~/\\+=&%#@*_|$^"),
-            "～／＼＋＝＆％＃＠＊＿｜＄＾"
+            "～／＼＋＝＆％＃＠＊＿｜＄＾",
         )
 
         let input = "《客話 (Hakfa)》 ～ 〈四縣 (Sixian)〉 — 試驗 (Cii-ngiàm)／對照 (Dui-zàu)·註 (Zi)"
@@ -154,14 +153,14 @@ final class KipanConverterTests: XCTestCase {
 
     func testEnglishWordsPreservedInBothHanOutsideAndRomOutside() {
         let hanOut = KipanConverter.convertKipanText(
-            "Python 係 (he) 𠊎 (Ngǎi) 用 (iung) Rust，寫 (xià) HakSpring-Kipan。"
+            "Python 係 (he) 𠊎 (Ngǎi) 用 (iung) Rust，寫 (xià) HakSpring-Kipan。",
         )
         XCTAssertEqual(hanOut.detectedOrder, "han-top")
         XCTAssertEqual(hanOut.topText, "Python 係𠊎用 Rust，寫 HakSpring-Kipan。")
         XCTAssertEqual(hanOut.bottomText, "Python he Ngǎi iung Rust, xià HakSpring-Kipan.")
 
         let romOut = KipanConverter.convertKipanText(
-            "Python he (係) Ngǎi (𠊎) iung (用) Rust, xià (寫) iPhone 16 hò (好) v0.0.5!"
+            "Python he (係) Ngǎi (𠊎) iung (用) Rust, xià (寫) iPhone 16 hò (好) v0.0.5!",
         )
         XCTAssertEqual(romOut.detectedOrder, "rom-top")
         XCTAssertEqual(romOut.topText, "Python he Ngǎi iung Rust, xià iPhone 16 hò v0.0.5!")

@@ -1,8 +1,7 @@
-import XCTest
 @testable import TaigiInputMethodCore
+import XCTest
 
 final class GlossRepositoryTests: XCTestCase {
-
     func testHeadwordQuery_ordersResultsByLect() {
         let repo = GlossRepository.shared
         let results = repo.search(query: "飯包")
@@ -12,7 +11,7 @@ final class GlossRepositoryTests: XCTestCase {
         }
 
         // Default order should follow "四南海大平安": xiien, namxiian, hoiliug, taibu, ngiaupin, zhioon
-        let lects = results.map { $0.lectId }
+        let lects = results.map(\.lectId)
         XCTAssertTrue(lects.contains("xiien") || lects.contains("hoiliug"))
 
         // Exact match should have isSynonymHit == false
@@ -26,7 +25,7 @@ final class GlossRepositoryTests: XCTestCase {
         guard !results.isEmpty else { return }
 
         // Synonym hit for "便當" should return "飯包"
-        let words = results.map { $0.word }
+        let words = results.map(\.word)
         XCTAssertTrue(words.contains("飯包"))
         if let fanbau = results.first(where: { $0.word == "飯包" }) {
             XCTAssertTrue(fanbau.isSynonymHit)

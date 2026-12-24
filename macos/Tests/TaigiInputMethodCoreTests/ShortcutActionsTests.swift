@@ -64,7 +64,7 @@ final class ShortcutActionsTests: XCTestCase {
         XCTAssertEqual(Lect.xiien.next(among: [.xiien]), .xiien)
         XCTAssertEqual(
             Lect.allCases.map(\.rawValue),
-            ["xiien", "namxiian", "hoiliug", "taibu", "ngiaupin", "zhioon"]
+            ["xiien", "namxiian", "hoiliug", "taibu", "ngiaupin", "zhioon"],
         )
         XCTAssertEqual(
             Lect.allCases.map(\.displayName),
@@ -75,7 +75,7 @@ final class ShortcutActionsTests: XCTestCase {
                 "大埔 (Tàibū)",
                 "饒平 (Ngiaupin)",
                 "詔安 (Zhiô'ǒn)",
-            ]
+            ],
         )
         XCTAssertEqual(SettingsStore.Keys.lect.name, "lect")
         XCTAssertEqual(SettingsStore.Keys.lect.defaultValue, .xiien)

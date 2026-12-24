@@ -41,7 +41,9 @@ enum Lect: String, CaseIterable, Sendable {
         let start = all.firstIndex(of: self) ?? all.startIndex
         for step in 1 ... all.count {
             let candidate = all[(start + step) % all.count]
-            if available.contains(candidate) { return candidate }
+            if available.contains(candidate) {
+                return candidate
+            }
         }
         return self
     }
