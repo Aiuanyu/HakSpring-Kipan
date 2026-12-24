@@ -126,42 +126,46 @@ pub fn view(
             context,
         ),
         // Hakfa fork: Dual-Script Annotation switch & templates (`IS_OUTPUT_BOTH_SCRIPTS`).
-        cards::switch_row(
-            strings.resolve(StringKey::SettingsOutputBothScripts),
-            is_output_both_scripts,
-            shows_hanji,
-            context.callback(|is_on| Message::SetSwitch(keys::IS_OUTPUT_BOTH_SCRIPTS, is_on)),
-        ),
-        choice_row(
-            "雙書寫樣板（漢字在前）",
-            BracketTemplate::ALL,
-            document.choice(&keys::ANNOTATION_TEMPLATE_HANJI_FIRST),
-            shows_hanji && is_output_both_scripts,
-            |template: BracketTemplate| {
-                format!(
-                    "{}  →  {}",
-                    template.example_label(),
-                    template.sample("諸夏字", "Lǒmásii")
-                )
-            },
-            |template| Message::set_choice(template, &keys::ANNOTATION_TEMPLATE_HANJI_FIRST),
-            context,
-        ),
-        choice_row(
-            "雙書寫樣板（羅馬字在前）",
-            BracketTemplate::ALL,
-            document.choice(&keys::ANNOTATION_TEMPLATE_ROMAN_FIRST),
-            shows_hanji && is_output_both_scripts,
-            |template: BracketTemplate| {
-                format!(
-                    "{}  →  {}",
-                    template.example_label(),
-                    template.sample("Lǒmásii", "諸夏字")
-                )
-            },
-            |template| Message::set_choice(template, &keys::ANNOTATION_TEMPLATE_ROMAN_FIRST),
-            context,
-        ),
+        // One nested fragment: windows-reactor's `IntoViews` stops at 16-tuples,
+        // and the pane's flat list would otherwise be 17.
+        View::fragment((
+            cards::switch_row(
+                strings.resolve(StringKey::SettingsOutputBothScripts),
+                is_output_both_scripts,
+                shows_hanji,
+                context.callback(|is_on| Message::SetSwitch(keys::IS_OUTPUT_BOTH_SCRIPTS, is_on)),
+            ),
+            choice_row(
+                "雙書寫樣板（漢字在前）",
+                BracketTemplate::ALL,
+                document.choice(&keys::ANNOTATION_TEMPLATE_HANJI_FIRST),
+                shows_hanji && is_output_both_scripts,
+                |template: BracketTemplate| {
+                    format!(
+                        "{}  →  {}",
+                        template.example_label(),
+                        template.sample("諸夏字", "Lǒmásii")
+                    )
+                },
+                |template| Message::set_choice(template, &keys::ANNOTATION_TEMPLATE_HANJI_FIRST),
+                context,
+            ),
+            choice_row(
+                "雙書寫樣板（羅馬字在前）",
+                BracketTemplate::ALL,
+                document.choice(&keys::ANNOTATION_TEMPLATE_ROMAN_FIRST),
+                shows_hanji && is_output_both_scripts,
+                |template: BracketTemplate| {
+                    format!(
+                        "{}  →  {}",
+                        template.example_label(),
+                        template.sample("Lǒmásii", "諸夏字")
+                    )
+                },
+                |template| Message::set_choice(template, &keys::ANNOTATION_TEMPLATE_ROMAN_FIRST),
+                context,
+            ),
+        )),
         // Syllable Separator (§49), directly under Output Script — it describes that
         // output's shape.
         choice_row(
