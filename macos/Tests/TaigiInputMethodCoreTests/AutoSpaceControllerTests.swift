@@ -368,11 +368,9 @@ final class AutoSpaceControllerTests: XCTestCase {
         XCTAssertEqual(session.client.insertedTexts, [cell.annotation], "the romanization, unspaced")
     }
 
-    /// The punctuation swap has to follow it. The space the Hanji/romanization key wrote is
-    /// this controller's, so `?` must swap with it (`我ê? `) — re-reading the
-    /// gate under the OUTPUT MODE instead would refuse, because Hanji mode says
-    /// no commit earns a space, and the one that just did would be denied its
-    /// own. What the armed script is stored for.
+    /// The punctuation swap follows the active punctuation width: in Hanji-first
+    /// mode an armed space swaps with the full-width mark (`？`) without
+    /// leaving a trailing space.
     func testTheSwapFollowsASpaceTheAlternateCommitWrote() throws {
         try withHanjiFirst(true) {
             let session = try composedSession { $0.isAutoSpaceEnabled = true }
@@ -389,7 +387,7 @@ final class AutoSpaceControllerTests: XCTestCase {
             )
 
             XCTAssertTrue(handled)
-            XCTAssertEqual(session.client.insertedTexts, ["? "])
+            XCTAssertEqual(session.client.insertedTexts, ["？"])
         }
     }
 
@@ -410,22 +408,77 @@ final class AutoSpaceControllerTests: XCTestCase {
         XCTAssertEqual(session.client.insertedTexts, ["? "])
     }
 
-    /// And the precedence the Hanji/romanization key newly makes reachable: in Hanji mode a
-    /// Space-written romanization arms a space, so the `?` that follows matches
-    /// BOTH the auto-space swap and the full-width map. The swap wins and the
-    /// punctuation stays half-width — the word in front of the caret is
-    /// romanization, which reads as Latin text.
-    func testTheSwapOutranksTheFullWidthMap_afterAnAlternateCommit() throws {
-        let session = try withHanjiFirstSession()
+    /// In Hanji-first mode (full-width punctuation active), swapping an armed
+    /// space uses the full-width mark without leaving a trailing space or
+    /// re-arming.
+    func testTheSwapUsesFullWidthMark_inHanjiFirstMode() throws {
+        try withHanjiFirst(true) {
+            let session = try composedSession { $0.isAutoSpaceEnabled = true }
+            session.client.documentTextForReads = ""
+            session.client.selectedRangeToReturn = NSRange(location: 0, length: 0)
+            try session.walkToFirstTwoScriptCell()
+            _ = try session.controller.handle(
+                TestFixtures.keyDownEvent(characters: " "), client: session.client,
+            )
+            session.client.clearWrites()
 
-        _ = try session.controller.handle(
-            TestFixtures.keyDownEvent(characters: ","), client: session.client,
-        )
+            _ = try session.controller.handle(
+                TestFixtures.keyDownEvent(characters: ","), client: session.client,
+            )
 
-        XCTAssertEqual(
-            session.client.insertedTexts, [", "],
-            "half-width — the full-width map would have written 「，」",
-        )
+            XCTAssertEqual(
+                session.client.insertedTexts, ["，"],
+                "full-width comma without trailing space",
+            )
+        }
+    }
+
+    /// Dual-script annotation in Hanji-first mode (`主權 [zùkiǎn]`): committing
+    /// earns an auto-space, and typing `,`, `'`, `}`, or consecutive marks must
+    /// replace that space with full-width punctuation (`，`, `、`, `』`) with no
+    /// trailing space and no half-width fallback.
+    func testDualScriptAnnotation_punctuationSwapsFullWidthWithoutTrailingSpace() throws {
+        for (typed, expectedMark) in [(",", "，"), ("'", "、"), ("}", "』")] {
+            try withHanjiFirst(true) {
+                let session = try composedSession {
+                    $0.isAutoSpaceEnabled = true
+                    $0.storedIsOutputBothScripts = true
+                }
+                session.client.documentTextForReads = ""
+                session.client.selectedRangeToReturn = NSRange(location: 0, length: 0)
+                try session.walkToFirstTwoScriptCell()
+                _ = try session.controller.handle(
+                    TestFixtures.keyDownEvent(characters: "\r"), client: session.client,
+                )
+                let committedDoc = try XCTUnwrap(session.client.documentTextForReads)
+                XCTAssertTrue(committedDoc.hasSuffix(" "), "dual-script commit appends auto-space: \(committedDoc)")
+                let withoutSpace = String(committedDoc.dropLast())
+                session.client.clearWrites()
+
+                let handled = try session.controller.handle(
+                    TestFixtures.keyDownEvent(characters: typed), client: session.client,
+                )
+                XCTAssertTrue(handled)
+                XCTAssertEqual(session.client.insertedTexts, [expectedMark], "typed=\(typed)")
+                XCTAssertEqual(
+                    session.client.documentTextForReads,
+                    withoutSpace + expectedMark,
+                    "full-width mark replaces trailing space with no extra trailing space",
+                )
+
+                // Typing a second punctuation mark immediately must also stay full-width.
+                session.client.clearWrites()
+                let handledSecond = try session.controller.handle(
+                    TestFixtures.keyDownEvent(characters: ","), client: session.client,
+                )
+                XCTAssertTrue(handledSecond)
+                XCTAssertEqual(session.client.insertedTexts, ["，"])
+                XCTAssertEqual(
+                    session.client.documentTextForReads,
+                    withoutSpace + expectedMark + "，",
+                )
+            }
+        }
     }
 
     // MARK: - Hanji with Romanization: the gate follows the cell's script

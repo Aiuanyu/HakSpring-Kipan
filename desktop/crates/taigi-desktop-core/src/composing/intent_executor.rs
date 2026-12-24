@@ -207,15 +207,14 @@ pub fn perform_intent(
             else {
                 return false;
             };
-            // The swap is read before the width (the word in front of the
-            // caret is romanization, which keeps Latin marks); TPS has only
-            // the full width, so there the swap attaches the glyph written.
+            // Align the swap with the active punctuation width: when full-width
+            // punctuation is active (Hanji-first / TPS), attaching marks swap in
+            // their full-width form (e.g. `,` → `，`, `'` → `、`, `}` → `』`)
+            // without leaving a trailing space. Under half-width romanization
+            // mode, `punctuation` is `None` and the raw ASCII mark swaps with a
+            // trailing space.
             let punctuation = document_punctuation(settings, &typed);
-            let swapping = if is_tps(settings) {
-                punctuation.as_deref().unwrap_or(&typed)
-            } else {
-                &typed
-            };
+            let swapping = punctuation.as_deref().unwrap_or(&typed);
             if swap_auto_space(swapping, settings, manager, surface) {
                 return true;
             }
@@ -511,22 +510,32 @@ fn insert_punctuation_after_sentence(
 /// The swap for `text` about to be written outside a composition. The arm's
 /// EXISTENCE is the verdict — it is only ever set after a commit that wrote
 /// romanization earned its space — so only Auto-Space itself is re-read
-/// live here. On success the swap is re-armed (`?!` chains) and the engine
-/// hears about the character as the end of a context.
+/// live here. Half-width ASCII attaching marks move the space after the mark
+/// and re-arm so `?!` chains keep swapping; full-width CJK attaching marks
+/// replace the trailing space without leaving a new space or re-arming
+/// (e.g. `主權 [zùkiǎn] ` + `,` → `主權 [zùkiǎn]，`).
 fn swap_auto_space(
     text: &str,
     settings: &SettingsDocument,
     manager: &mut ComposingManager,
     surface: &mut impl IntentSurface,
 ) -> bool {
-    if !settings.bool(&keys::IS_AUTO_SPACE_ENABLED)
-        || !engine::is_attaching_punctuation(text)
-        || !surface.swap_preceding_space(&format!("{text} "))
-    {
+    if !settings.bool(&keys::IS_AUTO_SPACE_ENABLED) || !engine::is_attaching_punctuation(text) {
+        return false;
+    }
+    let leaves_trailing_space = text.is_ascii();
+    let replacement = if leaves_trailing_space {
+        format!("{text} ")
+    } else {
+        text.to_owned()
+    };
+    if !surface.swap_preceding_space(&replacement) {
         return false;
     }
     manager.note_character_typed_outside_composition(text);
-    surface.arm_swap();
+    if leaves_trailing_space {
+        surface.arm_swap();
+    }
     true
 }
 

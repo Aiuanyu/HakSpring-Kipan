@@ -41,7 +41,9 @@ enum Lect: String, CaseIterable, Sendable {
         let start = all.firstIndex(of: self) ?? all.startIndex
         for step in 1 ... all.count {
             let candidate = all[(start + step) % all.count]
-            if available.contains(candidate) { return candidate }
+            if available.contains(candidate) {
+                return candidate
+            }
         }
         return self
     }
@@ -129,6 +131,14 @@ enum CandidateDisplayMode: String, CaseIterable, Sendable {
     /// Effective both-scripts output flag for a stored switch.
     /// CROSS-PLATFORM INVARIANT — mirrors iOS / Android / desktop-core.
     func effectiveOutputBothScripts(stored: Bool) -> Bool {
+        stored && showsHanji
+    }
+
+    /// Whether a typed punctuation key becomes full-width (`，` for `,`) for a
+    /// stored swap flag.
+    /// CROSS-PLATFORM INVARIANT — mirrors desktop-core
+    /// `CandidateDisplayMode::effective_full_width_punctuation`, iOS, and Android.
+    func effectiveFullWidthPunctuation(stored: Bool) -> Bool {
         stored && showsHanji
     }
 

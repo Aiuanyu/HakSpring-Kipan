@@ -191,13 +191,13 @@ struct GeneralSettingsView: View {
                 // Hakfa fork: Nasal mark in POJ capitals (ᴺ/ⁿ) is Taigi-specific and not applicable to Hakfa;
                 // commented out for beta test — un-comment to restore.
                 /*
-                // Nasal mark in POJ capitals (§53): the other setting that shapes the
-                // output's romanization — a pop-up over the stored switch, ᴺ or ⁿ.
-                Picker(language.string(.settingsNasalMarkerUppercase), selection: $isNasalMarkerUppercaseEnabled) {
-                    Text(language.string(.settingsNasalMarkerUppercaseCapital)).tag(true)
-                    Text(language.string(.settingsNasalMarkerUppercaseSmall)).tag(false)
-                }
-                */
+                 // Nasal mark in POJ capitals (§53): the other setting that shapes the
+                 // output's romanization — a pop-up over the stored switch, ᴺ or ⁿ.
+                 Picker(language.string(.settingsNasalMarkerUppercase), selection: $isNasalMarkerUppercaseEnabled) {
+                     Text(language.string(.settingsNasalMarkerUppercaseCapital)).tag(true)
+                     Text(language.string(.settingsNasalMarkerUppercaseSmall)).tag(false)
+                 }
+                 */
                 // The space after a commit: the last thing the output stage
                 // does.
                 Toggle(language.string(.settingsAutoSpace), isOn: $isAutoSpaceEnabled)
@@ -267,14 +267,14 @@ struct GeneralSettingsView: View {
                 }
 
                 /* Hakfa fork: background update notifications are disabled during beta.
-                if areNoticesBlocked {
-                    LabeledContent(language.string(.desktopUpdateNotificationsOffNote)) {
-                        Button(language.string(.desktopUpdateOpenNotificationSettings)) {
-                            NotificationManager.shared.openSystemNotificationSettings()
-                        }
-                    }
-                }
-                */
+                 if areNoticesBlocked {
+                     LabeledContent(language.string(.desktopUpdateNotificationsOffNote)) {
+                         Button(language.string(.desktopUpdateOpenNotificationSettings)) {
+                             NotificationManager.shared.openSystemNotificationSettings()
+                         }
+                     }
+                 }
+                 */
             }
 
             // Its own section, at the end, drawn the way the Appearance and Shortcuts

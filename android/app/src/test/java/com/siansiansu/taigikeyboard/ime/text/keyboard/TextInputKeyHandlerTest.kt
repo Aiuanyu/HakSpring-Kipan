@@ -277,4 +277,48 @@ class TextInputKeyHandlerTest {
         }
         assertNull(doubleSpacePeriodReplacement(null, isFullWidthPunctuation = false))
     }
+
+    @Test
+    fun `swapReplacementForAttachingPunctuation drops trailing space for full-width marks`() {
+        for (full in listOf("，", "。", "？", "！", "；", "：", "）", "」", "、", "』")) {
+            assertEquals(
+                AutoSpacePunctuationAction(text = full, shouldArmSwap = false),
+                swapReplacementForAttachingPunctuation(full),
+            )
+        }
+        for (half in listOf(",", ".", "?", "!", ";", ":", ")", "]")) {
+            assertEquals(
+                AutoSpacePunctuationAction(text = "$half ", shouldArmSwap = true),
+                swapReplacementForAttachingPunctuation(half),
+            )
+        }
+    }
+
+    @Test
+    fun `punctuationAfterSentenceCommit avoids leading and trailing spaces for full-width marks`() {
+        // Dual-script sentence commit + full-width attaching mark: `主權 [zùkiǎn]，` (no space before or after).
+        assertEquals(
+            AutoSpacePunctuationAction(text = "，", shouldArmSwap = false),
+            punctuationAfterSentenceCommit("，", isAttaching = true, gateActive = true),
+        )
+        assertEquals(
+            AutoSpacePunctuationAction(text = "、", shouldArmSwap = false),
+            punctuationAfterSentenceCommit("、", isAttaching = true, gateActive = true),
+        )
+        // Half-width attaching mark keeps trailing space and arms follow-up swap (`guá, `).
+        assertEquals(
+            AutoSpacePunctuationAction(text = ", ", shouldArmSwap = true),
+            punctuationAfterSentenceCommit(",", isAttaching = true, gateActive = true),
+        )
+        // Opening bracket keeps leading space (`主權 [zùkiǎn] （`).
+        assertEquals(
+            AutoSpacePunctuationAction(text = " （", shouldArmSwap = false),
+            punctuationAfterSentenceCommit("（", isAttaching = false, gateActive = true),
+        )
+        // Gate off writes punctuation verbatim.
+        assertEquals(
+            AutoSpacePunctuationAction(text = ",", shouldArmSwap = false),
+            punctuationAfterSentenceCommit(",", isAttaching = true, gateActive = false),
+        )
+    }
 }

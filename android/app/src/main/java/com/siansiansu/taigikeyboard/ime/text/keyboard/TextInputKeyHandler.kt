@@ -25,7 +25,6 @@ import com.siansiansu.taigikeyboard.ime.settings.PrefHelper
 import com.siansiansu.taigikeyboard.ime.text.CandidateUpdateCoordinator
 import com.siansiansu.taigikeyboard.ime.text.CapsStateManager
 import com.siansiansu.taigikeyboard.ime.text.CharacterInputPipeline
-import com.siansiansu.taigikeyboard.ime.text.candidates.appendAutoSpaceForEngineCommit
 import com.siansiansu.taigikeyboard.ime.text.candidates.appendAutoSpaceIfEarned
 import com.siansiansu.taigikeyboard.ime.text.candidates.isSentencePunctuation
 import com.siansiansu.taigikeyboard.ime.text.candidates.rawPreeditWritesRomanization
@@ -573,6 +572,7 @@ internal class TextInputKeyHandler(
             }
             candidateCoordinator.updateTaigiCandidates()
         } else {
+            var sentenceCommitAutoSpaceGate: Boolean? = null
             if (manager.isComposing()) {
                 // Hakfa fork: punctuation sends the sentence the engine composed for the whole pending
                 // input (and teaches it, as a pick) instead of the romanization as typed.
@@ -581,13 +581,26 @@ internal class TextInputKeyHandler(
                     if (isSentencePunctuation(char)) smartbarManager.wholeInputSentencePick(pendingBytes) else null
                 val outcome = sentence?.let { manager.commitContinuous(it, ic) }
                 if (outcome is RustEngineBridge.ContinuousCommitOutcome.Finalized) {
-                    appendAutoSpaceForEngineCommit(taigikeyboard, ic, outcome.earnsAutoSpace)
+                    sentenceCommitAutoSpaceGate = prefs.isAutoSpaceEnabled && outcome.earnsAutoSpace
                 } else {
                     // No whole sentence, or the pick did not end the composition: what is left commits as typed.
                     manager.commitComposition(ic)
                 }
             }
-            commitNonComposingCharacter(ic, char)
+            if (sentenceCommitAutoSpaceGate != null) {
+                val action =
+                    punctuationAfterSentenceCommit(
+                        char = char,
+                        isAttaching = RustEngineBridge.isAttachingPunctuation(char),
+                        gateActive = sentenceCommitAutoSpaceGate,
+                    )
+                ic.commitText(action.text, 1)
+                if (action.shouldArmSwap) {
+                    taigikeyboard.armAutoSpaceSwap()
+                }
+            } else {
+                commitNonComposingCharacter(ic, char)
+            }
             smartbarManager.clearCandidates()
             // Text going into the document without passing through a
             // composition is still context: a full stop typed here is what
@@ -608,7 +621,9 @@ internal class TextInputKeyHandler(
      * auto-space "smart punctuation" swap: when auto-space is active and the
      * char before the cursor is the auto-inserted trailing space, attaching
      * punctuation deletes that space and re-inserts it AFTER the punctuation
-     * (`guá ` + `?` → `guá? `, never `guá ?`).
+     * (`guá ` + `?` → `guá? `, never `guá ?`). A full-width mark takes the
+     * space's place and leaves none (`主權 ` + `，` → `主權，`) — NAMED
+     * DIVERGENCE: iOS still writes `， ` (invariants §23).
      */
     private fun commitNonComposingCharacter(
         ic: InputConnection,
@@ -622,14 +637,62 @@ internal class TextInputKeyHandler(
             ic.getSelectedText(0).isNullOrEmpty() &&
             ic.getTextBeforeCursor(1, 0)?.toString() == " "
         ) {
+            val action = swapReplacementForAttachingPunctuation(char)
             ic.deleteSurroundingText(1, 0)
-            ic.commitText("$char ", 1)
-            // Re-armed on the space the swap just wrote, so `?!` chains keep
-            // swapping (`guá? ` + `!` → `guá?! `).
-            taigikeyboard.armAutoSpaceSwap()
+            ic.commitText(action.text, 1)
+            if (action.shouldArmSwap) {
+                // Re-armed on the space the swap just wrote, so `?!` chains keep
+                // swapping (`guá? ` + `!` → `guá?! `).
+                taigikeyboard.armAutoSpaceSwap()
+            }
             return
         }
         ic.commitText(char, 1)
+    }
+}
+
+internal data class AutoSpacePunctuationAction(
+    val text: String,
+    val shouldArmSwap: Boolean,
+)
+
+/**
+ * Replacement text and re-arm verdict for an attaching punctuation [char]
+ * swapping with a trailing auto-space. Half-width ASCII marks move the space
+ * after the mark and re-arm (`guá ` + `?` → `guá? `); full-width CJK marks
+ * replace the space without leaving a trailing space or re-arming
+ * (`主權 [zùkiǎn] ` + `，` → `主權 [zùkiǎn]，`).
+ */
+internal fun swapReplacementForAttachingPunctuation(char: String): AutoSpacePunctuationAction =
+    if (char.isNotEmpty() && char.all { it.code < 0x80 }) {
+        AutoSpacePunctuationAction(text = "$char ", shouldArmSwap = true)
+    } else {
+        AutoSpacePunctuationAction(text = char, shouldArmSwap = false)
+    }
+
+/**
+ * Punctuation placement immediately after a mid-composition sentence commit
+ * when auto-space is [gateActive] (`prefs.isAutoSpaceEnabled && earnsAutoSpace`).
+ * Mirrors desktop-core `policies::augment_insert`: attaching marks land directly
+ * after the sentence (half-width appends a space and arms the swap; full-width
+ * takes no trailing space and does not arm), while non-attaching marks keep a
+ * leading space (`guá (`).
+ */
+internal fun punctuationAfterSentenceCommit(
+    char: String,
+    isAttaching: Boolean,
+    gateActive: Boolean,
+): AutoSpacePunctuationAction {
+    if (!gateActive || char.isEmpty()) {
+        return AutoSpacePunctuationAction(text = char, shouldArmSwap = false)
+    }
+    if (char.any { it.isWhitespace() }) {
+        return AutoSpacePunctuationAction(text = char, shouldArmSwap = char == " ")
+    }
+    return if (isAttaching) {
+        swapReplacementForAttachingPunctuation(char)
+    } else {
+        AutoSpacePunctuationAction(text = " $char", shouldArmSwap = false)
     }
 }
 

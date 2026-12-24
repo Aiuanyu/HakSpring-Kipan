@@ -6,6 +6,7 @@
 //! memory, and the stores open under `CARGO_TARGET_TMPDIR` (inside `target/`).
 
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard, OnceLock};
 use std::time::{Duration, SystemTime};
 
@@ -28,7 +29,14 @@ pub fn engine_lock() -> MutexGuard<'static, ()> {
     OPENED.get_or_init(|| {
         log::set_logger(&EngineErrors).expect("the only logger of this test binary");
         log::set_max_level(log::LevelFilter::Error);
-        std::panic::set_hook(Box::new(|panic| report(format!("panic: {panic}"))));
+        std::panic::set_hook(Box::new(|panic| {
+            if IS_TYPING.load(Ordering::Relaxed) {
+                report(format!("panic: {panic}"));
+            } else {
+                // A failed assertion of a test's own.
+                eprintln!("{panic}");
+            }
+        }));
         let dictionaries =
             Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../assets/dictionaries");
         let artifacts = DictionaryArtifacts::locate(&dictionaries).expect("repo dictionaries");
@@ -124,6 +132,9 @@ fn user_data_page(method: user_data_request::Method) {
     let answer = Response::decode(answer.as_slice()).expect("the engine answers a Response");
     assert_eq!(answer.error, ErrorCode::Ok as i32, "user data request");
 }
+
+/// Whether a sequence is being typed: a panic then is a finding.
+pub static IS_TYPING: AtomicBool = AtomicBool::new(false);
 
 static REPORTED: Mutex<Vec<String>> = Mutex::new(Vec::new());
 

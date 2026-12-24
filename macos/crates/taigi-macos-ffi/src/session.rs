@@ -1011,10 +1011,10 @@ mod tests {
     }
 
     /// trace: the default display is Hanji-first, whose punctuation is full
-    /// width: `,` mid-composition commits `l` and writes `，` with the auto
-    /// space in one write, then arms. ⌃`,` types no other width (USER
-    /// 2026-10-07): under TL it is the host's chord, like ⌘ below — `l` is
-    /// committed as typed, no mark, no space, the key handed back.
+    /// width: `,` mid-composition commits `l` and writes `，` without a trailing
+    /// auto space or arm. ⌃`,` types no other width (USER 2026-10-07): under TL
+    /// it is the host's chord, like ⌘ below — `l` is committed as typed, no
+    /// mark, no space, the key handed back.
     #[test]
     fn punctuation_commits_then_inserts_and_ctrl_punctuation_is_the_hosts() {
         let (_engine, shell) = engine_shell();
@@ -1022,7 +1022,7 @@ mod tests {
         typist.type_text("l");
         let reply = typist.key(typed(","), list(Some(0)));
         assert!(reply.handled && !reply.is_composing);
-        assert_eq!(effects(&reply), vec![insert("l， "), closed(), arm()]);
+        assert_eq!(effects(&reply), vec![insert("l，"), closed()]);
 
         typist.type_text("l");
         let chorded = typist.key(chord(",", CONTROL, None), list(Some(0)));
@@ -1042,8 +1042,9 @@ mod tests {
     }
 
     /// Outside a composition: an attaching mark swaps with the armed space
-    /// when Swift says it can; otherwise it is written full width; a digit
-    /// goes to the host untouched.
+    /// when Swift says it can (full width without trailing space in Hanji-first,
+    /// half width with trailing space and re-arm in Roman-first); otherwise it
+    /// is written full width; a digit goes to the host untouched.
     #[test]
     fn pass_through_swaps_maps_or_hands_the_key_back() {
         let (_engine, shell) = engine_shell();
@@ -1052,10 +1053,25 @@ mod tests {
             swap_available: true,
             ..no_list()
         };
-        let swapped = typist.key(typed("?"), swappable);
+        let swapped = typist.key(typed("?"), swappable.clone());
         assert!(swapped.handled);
         assert_eq!(
             effects(&swapped),
+            vec![effect::Effect::SwapPrecedingSpace(
+                proto::SwapPrecedingSpace {
+                    replacement: "？".to_owned()
+                }
+            )]
+        );
+
+        let roman_first = typist.with_settings(vec![
+            boolean("autoSpaceEnabled", true),
+            boolean("isTranslateSwapped", false),
+        ]);
+        let swapped_half = roman_first.key(typed("?"), swappable);
+        assert!(swapped_half.handled);
+        assert_eq!(
+            effects(&swapped_half),
             vec![
                 effect::Effect::SwapPrecedingSpace(proto::SwapPrecedingSpace {
                     replacement: "? ".to_owned()
@@ -1202,12 +1218,11 @@ mod tests {
         assert!(!swapped.handled && !swapped.ignored);
         assert_eq!(
             effects(&swapped),
-            vec![
-                effect::Effect::SwapPrecedingSpace(proto::SwapPrecedingSpace {
-                    replacement: "？ ".to_owned()
-                }),
-                arm()
-            ]
+            vec![effect::Effect::SwapPrecedingSpace(
+                proto::SwapPrecedingSpace {
+                    replacement: "？".to_owned()
+                }
+            )]
         );
         assert_eq!(
             effects(&typist.insert_symbol("？", no_list())),

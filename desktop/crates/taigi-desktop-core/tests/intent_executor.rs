@@ -257,16 +257,25 @@ fn navigate_moves_the_surfaces_highlight_only() {
 
 #[test]
 fn a_typed_comma_swaps_an_armed_space_or_is_written_full_width() {
+    // Hanji-first (default): full-width punctuation swaps without a trailing space or re-arm.
     let mut rig = new_rig(true);
     rig.surface.can_swap = true;
     assert!(rig.run(ComposingKeyIntent::PassThrough, &comma()));
-    assert_eq!(rig.calls(), ["swap \", \"", "arm"]);
+    assert_eq!(rig.calls(), ["swap \"，\""]);
 
     drop(rig);
     let mut rig = new_rig(true);
     rig.surface.can_swap = false;
     assert!(rig.run(ComposingKeyIntent::PassThrough, &comma()));
-    assert_eq!(rig.calls(), ["swap \", \"", "insert \"，\""]);
+    assert_eq!(rig.calls(), ["swap \"，\"", "insert \"，\""]);
+
+    // Roman-first: half-width punctuation keeps the trailing space and re-arms for chains.
+    drop(rig);
+    let mut rig = new_rig(true);
+    rig.settings.set_bool(&keys::IS_HANJI_FIRST, false);
+    rig.surface.can_swap = true;
+    assert!(rig.run(ComposingKeyIntent::PassThrough, &comma()));
+    assert_eq!(rig.calls(), ["swap \", \"", "arm"]);
 }
 
 #[test]
@@ -290,7 +299,18 @@ fn a_picked_symbol_swaps_only_when_it_attaches() {
     );
     rig.surface.calls.clear();
     insert_symbol("，", &rig.settings, &mut rig.manager, &mut rig.surface);
-    assert_eq!(rig.calls(), ["swap \"， \"", "arm"]);
+    assert_eq!(
+        rig.calls(),
+        ["swap \"，\""],
+        "full-width attaching symbol replaces the auto space without re-arming"
+    );
+    rig.surface.calls.clear();
+    insert_symbol("?", &rig.settings, &mut rig.manager, &mut rig.surface);
+    assert_eq!(
+        rig.calls(),
+        ["swap \"? \"", "arm"],
+        "half-width attaching symbol moves the space after it and re-arms"
+    );
 }
 
 /// No chord types the other width (USER 2026-10-07): outside TPS, Ctrl on a
@@ -739,7 +759,7 @@ fn tps_ctrl_comma_writes_the_full_width_mark() {
     let mut rig = new_tps_rig();
     let ctrl_comma = KeyEventSnapshot::chord(Some(","), ",", KeyModifiers::CONTROL);
     assert!(rig.run(ComposingKeyIntent::PassThrough, &ctrl_comma));
-    assert_eq!(rig.calls(), ["swap \"， \"", "insert \"，\""]);
+    assert_eq!(rig.calls(), ["swap \"，\"", "insert \"，\""]);
 }
 
 #[test]
@@ -909,17 +929,101 @@ fn tps_ctrl_on_a_non_layout_mark_stays_full_width() {
 }
 
 /// An auto space armed before a switch into TPS: a bare attaching mark
-/// swaps with it in full width, the only width TPS writes.
+/// swaps with it in full width, the only width TPS writes, without leaving a
+/// trailing space or re-arming.
 #[test]
 fn tps_a_bare_mark_swaps_the_armed_space_in_full_width() {
     // trace: `?` is no TPS layout key → PassThrough; the width is full and
     // the swap attaches what is written: `full_width_mapped("?")` = `？`,
-    // attaching (`punctuation.rs` ATTACHING) → swap `？ `.
+    // attaching (`punctuation.rs` ATTACHING) → swap `？` (no trailing space).
     let mut rig = new_tps_rig();
     rig.surface.can_swap = true;
     let question = KeyEventSnapshot::text("?", KeyModifiers::SHIFT);
     assert!(rig.run(ComposingKeyIntent::PassThrough, &question));
-    assert_eq!(rig.calls(), ["swap \"？ \"", "arm"]);
+    assert_eq!(rig.calls(), ["swap \"？\""]);
+}
+
+/// Dual-script annotation in Hanji-first mode with Auto-Space ON: committing a
+/// bracketed candidate (e.g. `好 [hó]`) appends a trailing space and arms the
+/// swap; typing `,`, `'`, `}` next must swap in full-width (`，`, `、`, `』`)
+/// without leaving a trailing space or re-arming, and consecutive marks stay
+/// full-width.
+#[test]
+fn dual_script_hanji_first_punctuation_swaps_full_width_without_trailing_space() {
+    let make_dual_rig = || {
+        let engine = engine_lock();
+        let mut settings = SettingsDocument::default();
+        settings.set_bool(&keys::IS_AUTO_SPACE_ENABLED, true);
+        settings.set_bool(&keys::IS_HANJI_FIRST, true);
+        settings.set_bool(&keys::IS_OUTPUT_BOTH_SCRIPTS, true);
+        settings.set_bool(&keys::IS_LITERAL_ROMAN_CANDIDATE_ENABLED, true);
+        let manager = ComposingManager::new(
+            Arc::new(StaticSettingsProvider::new(settings.clone())),
+            Box::new(EngineNextWord),
+            Box::new(SystemClock),
+            fresh_generation(),
+        );
+        Rig {
+            _engine: engine,
+            settings,
+            manager,
+            list: CandidateSource::default(),
+            surface: Surface::default(),
+        }
+    };
+
+    for (typed, expected_full) in [(",", "，"), ("'", "、"), ("}", "』")] {
+        let mut rig = make_dual_rig();
+        rig.type_word("ho");
+        let intent = ComposingKeyIntent::SelectCandidateSlot {
+            slot: 0,
+            flip: false,
+        };
+        assert!(rig.run(intent, &no_key()));
+        // Dual-script Hanji pick earns auto-space and arms the swap.
+        assert_eq!(
+            rig.calls()
+                .iter()
+                .rev()
+                .take(3)
+                .copied()
+                .collect::<Vec<_>>(),
+            ["arm", "insert \" \"", "list closed"],
+            "commit calls: {:?}",
+            rig.calls()
+        );
+        rig.surface.calls.clear();
+        rig.surface.can_swap = true;
+
+        let key = KeyEventSnapshot::text(typed, KeyModifiers::NONE);
+        assert!(rig.run(ComposingKeyIntent::PassThrough, &key));
+        assert_eq!(
+            rig.calls(),
+            [format!("swap {expected_full:?}")],
+            "`{typed}` must swap as full-width `{expected_full}` without trailing space or re-arm"
+        );
+
+        // Next mark sees no armed swap and inserts full-width directly.
+        rig.surface.calls.clear();
+        rig.surface.can_swap = false;
+        assert!(rig.run(ComposingKeyIntent::PassThrough, &comma()));
+        assert_eq!(rig.calls(), ["swap \"，\"", "insert \"，\""]);
+    }
+
+    // Mid-composition punctuation on a dual-script whole sentence also writes full-width
+    // without a trailing space or re-arming.
+    let mut rig = make_dual_rig();
+    rig.type_word("ngaigiongzu");
+    assert!(rig.run(
+        ComposingKeyIntent::CommitThenInsert(",".to_owned()),
+        &comma()
+    ));
+    assert_eq!(
+        rig.calls().last().copied(),
+        Some("insert \"，\""),
+        "no trailing space or arm after full-width mark: {:?}",
+        rig.calls()
+    );
 }
 
 /// A composition a switch across TPS left behind, reached by a commit that

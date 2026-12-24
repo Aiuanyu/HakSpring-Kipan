@@ -90,6 +90,7 @@ final class SettingsStore: @unchecked Sendable {
         static func lectEnabled(_ lect: Lect) -> SettingsKey<Bool> {
             SettingsKey(name: "lectEnabled.\(lect.rawValue)", defaultValue: true)
         }
+
         /// Both scripts side by side, or the romanization alone. Stored as the
         /// enum's raw value like `inputMode`; the swap key above is left
         /// untouched by it — switching back restores whatever it holds.
@@ -810,6 +811,13 @@ final class SettingsStore: @unchecked Sendable {
     /// Derived both-scripts flag through the candidate display mode.
     var isOutputBothScripts: Bool {
         candidateDisplayMode.effectiveOutputBothScripts(stored: storedIsOutputBothScripts)
+    }
+
+    /// Derived punctuation width: always full-width under TPS, otherwise follows
+    /// the stored swap masked by the display mode (mirrors desktop-core
+    /// `SettingsDocument::engine_settings().is_full_width_punctuation`).
+    var isFullWidthPunctuation: Bool {
+        inputMode == .tps || candidateDisplayMode.effectiveFullWidthPunctuation(stored: storedIsHanjiFirst)
     }
 
     /// Hakfa fork: Annotate in Brackets templates for Hanji-first and Roman-first output orders.

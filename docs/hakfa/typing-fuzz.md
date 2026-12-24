@@ -58,7 +58,7 @@ A run goes on past a failure and reports each kind once, with a count; twelve ki
 
 ## Known, unfixed bugs
 
-`known_issues.rs` lists them, each with a predicate no wider than its cause and the shortest scripts. A match is counted and printed as `KNOWN, NOT FIXED`, and does not fail the run (`STRICT=1` does). The test `known_issues_still_reproduce` fails once one stops happening: **the change that fixes a bug removes its entry**, and from then on the tester guards it.
+`known_issues.rs` lists them, each with a predicate no wider than its cause and the shortest scripts. A match is counted and printed as `KNOWN, NOT FIXED`, and does not fail the run (`STRICT=1` does). The test `known_issues_still_reproduce` fails once one stops happening: **the change that fixes a bug moves its scripts to `FIXED`**, with the text they owe, and from then on the tester guards it.
 
 ## What it cannot see
 

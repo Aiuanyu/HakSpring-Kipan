@@ -18,43 +18,6 @@ pub struct KnownIssue {
 
 pub const KNOWN_ISSUES: &[KnownIssue] = &[
     KnownIssue {
-        id: "full-width-swap",
-        what:
-            "after an auto space, Hanji-first punctuation goes half width or strays from the word \
-               (`intent_executor.rs` PassThrough / `swap_auto_space`, `auto_space.rs` \
-               `augment_insert`); a fix is written and waits for the maintainer's device check",
-        scripts: &[
-            // The swap is handed the typed `,` and not the `，` it maps to.
-            (invariant::MARK_WIDTH, "<Set:autospace=on> u1,"),
-            (
-                invariant::MARK_WIDTH,
-                "<Set:both=on> <Set:autospace=on> zu-kian1,",
-            ),
-            // `'` attaches only as the `、` it maps to, so no swap is tried.
-            (invariant::SPACE_BEFORE_MARK, "<Set:autospace=on> u1'"),
-            // The swap and the commit-then-insert both put the space after `，`.
-            (invariant::SPACE_AFTER_FULL_WIDTH, "<Set:autospace=on> u,"),
-            (
-                invariant::SPACE_AFTER_FULL_WIDTH,
-                "<Set:autospace=on> u<Sym:，>",
-            ),
-        ],
-        matches: |violation| match violation.invariant {
-            invariant::MARK_WIDTH => {
-                violation.is_full_width
-                    && violation.was_swap_open
-                    && violation.typed.is_some_and(|c| ",.?!;:)]".contains(c))
-            }
-            invariant::SPACE_BEFORE_MARK => {
-                violation.is_full_width
-                    && violation.was_swap_open
-                    && matches!(violation.typed, Some('\'' | '}'))
-            }
-            invariant::SPACE_AFTER_FULL_WIDTH => true,
-            _ => false,
-        },
-    },
-    KnownIssue {
         id: "stale-preedit",
         what: "Candidate Display changed mid-word after a pick: the preedit on screen keeps the \
                old joining until the next key (`represent_list` fetches again and draws only the \
@@ -67,3 +30,18 @@ pub const KNOWN_ISSUES: &[KnownIssue] = &[
 pub fn known_issue(violation: &Violation) -> Option<&'static KnownIssue> {
     KNOWN_ISSUES.iter().find(|issue| (issue.matches)(violation))
 }
+
+/// Bugs the tester found that are fixed: the shortest sequence, and the
+/// end of the document it owes. An entry leaves `KNOWN_ISSUES` for here.
+pub const FIXED: &[(&str, &str)] = &[
+    // Punctuation after an auto space went half width, or strayed from the word.
+    ("<Set:autospace=on> u1,", "u，"),
+    ("<Set:autospace=on> u1'", "u、"),
+    ("<Set:autospace=on> u1}", "u』"),
+    ("<Set:autospace=on> u1,,", "u，，"),
+    ("<Set:autospace=on> u,", "u，"),
+    ("<Set:autospace=on> u<Sym:，>", "u，"),
+    ("<Set:both=on> <Set:autospace=on> zu-kian1,", "]，"),
+    // Roman-first keeps the half width and its space, chains included.
+    ("<Set:autospace=on> <Set:hanji=off> u1?!", "u?! "),
+];

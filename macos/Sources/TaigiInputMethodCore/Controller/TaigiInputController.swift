@@ -520,29 +520,29 @@ public final class TaigiInputController: IMKInputController {
                 ),
                 // Hakfa fork: hide unimplemented POJ/TPS menu items during beta.
                 /*
-                shortcutRow(
-                    .toggleRomanization,
-                    label: ShortcutAction.toggleRomanization.label(language),
-                    selector: #selector(toggleRomanization(_:)),
-                ),
-                shortcutRow(
-                    .toggleTps,
-                    label: ShortcutAction.toggleTps.label(language),
-                    selector: #selector(toggleTps(_:)),
-                ),
-                */
+                    shortcutRow(
+                        .toggleRomanization,
+                        label: ShortcutAction.toggleRomanization.label(language),
+                        selector: #selector(toggleRomanization(_:)),
+                    ),
+                    shortcutRow(
+                        .toggleTps,
+                        label: ShortcutAction.toggleTps.label(language),
+                        selector: #selector(toggleTps(_:)),
+                    ),
+                    */
                 shortcutRow(
                     .cycleCandidateDisplayMode,
                     label: ShortcutAction.cycleCandidateDisplayMode.label(language),
                     selector: #selector(cycleCandidateDisplayMode(_:)),
                 ),
                 /*
-                shortcutRow(
-                    .showTpsKeyboard,
-                    label: ShortcutAction.showTpsKeyboard.label(language),
-                    selector: #selector(showTpsKeyboard(_:)),
-                ),
-                */
+                    shortcutRow(
+                        .showTpsKeyboard,
+                        label: ShortcutAction.showTpsKeyboard.label(language),
+                        selector: #selector(showTpsKeyboard(_:)),
+                    ),
+                    */
             ]
             // One doorway (USER 2026-08-26). There was a row per settings pane
             // from 2026-08-21 until then: each carried its own ⌃⇧ chord, and
@@ -909,10 +909,10 @@ public final class TaigiInputController: IMKInputController {
     /// Hakfa fork: in-place conversion of bracket-annotated text into clean two lines.
     @MainActor
     private func convertKipanSelectedText(client inputClient: IMKTextInput?) {
-        let targetClient = inputClient ?? ((self.client() as Any) as? IMKTextInput)
+        let targetClient = inputClient ?? ((client() as Any) as? IMKTextInput)
         if let client = targetClient {
             let range = client.selectedRange()
-            if range.location != NSNotFound && range.length > 0 {
+            if range.location != NSNotFound, range.length > 0 {
                 if let attrStr = client.attributedSubstring(from: range), !attrStr.string.isEmpty {
                     let text = attrStr.string
                     let res = KipanConverter.convertKipanText(text)
@@ -950,12 +950,11 @@ public final class TaigiInputController: IMKInputController {
     @MainActor
     private func flashKipanConverted() {
         if displayLanguage.language == .hakha {
-            let text: String
-            switch settings.effectiveLect {
+            let text: String = switch settings.effectiveLect {
             case .xiien, .taibu, .ngiaupin:
-                text = "既經轉雙行"
+                "既經轉雙行"
             case .namxiian, .hoiliug, .zhioon:
-                text = "已經轉雙行"
+                "已經轉雙行"
             }
             flash(literal: text)
         } else {
