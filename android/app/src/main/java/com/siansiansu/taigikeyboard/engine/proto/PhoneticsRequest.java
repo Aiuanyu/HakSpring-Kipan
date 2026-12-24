@@ -31,6 +31,7 @@ public  final class PhoneticsRequest extends
     CONVERT_PUNCT_TO_ROMANCE(43),
     CONVERT_PUNCT_TO_HAN(44),
     EXTRACT_CONVERTIBLE_TARGET(45),
+    SYLLABLE_JOINER_DISPLAY(46),
     METHOD_NOT_SET(0);
     private final int value;
     private MethodCase(int value) {
@@ -57,6 +58,7 @@ public  final class PhoneticsRequest extends
         case 43: return CONVERT_PUNCT_TO_ROMANCE;
         case 44: return CONVERT_PUNCT_TO_HAN;
         case 45: return EXTRACT_CONVERTIBLE_TARGET;
+        case 46: return SYLLABLE_JOINER_DISPLAY;
         case 0: return METHOD_NOT_SET;
         default: return null;
       }
@@ -683,6 +685,56 @@ public  final class PhoneticsRequest extends
    */
   private void clearExtractConvertibleTarget() {
     if (methodCase_ == 45) {
+      methodCase_ = 0;
+      method_ = null;
+    }
+  }
+
+  public static final int SYLLABLE_JOINER_DISPLAY_FIELD_NUMBER = 46;
+  /**
+   * <code>.taigi.engine.SyllableJoinerDisplay syllable_joiner_display = 46;</code>
+   */
+  @java.lang.Override
+  public boolean hasSyllableJoinerDisplay() {
+    return methodCase_ == 46;
+  }
+  /**
+   * <code>.taigi.engine.SyllableJoinerDisplay syllable_joiner_display = 46;</code>
+   */
+  @java.lang.Override
+  public com.siansiansu.taigikeyboard.engine.proto.SyllableJoinerDisplay getSyllableJoinerDisplay() {
+    if (methodCase_ == 46) {
+       return (com.siansiansu.taigikeyboard.engine.proto.SyllableJoinerDisplay) method_;
+    }
+    return com.siansiansu.taigikeyboard.engine.proto.SyllableJoinerDisplay.getDefaultInstance();
+  }
+  /**
+   * <code>.taigi.engine.SyllableJoinerDisplay syllable_joiner_display = 46;</code>
+   */
+  private void setSyllableJoinerDisplay(com.siansiansu.taigikeyboard.engine.proto.SyllableJoinerDisplay value) {
+    java.util.Objects.requireNonNull(value);
+    method_ = value;
+    methodCase_ = 46;
+  }
+  /**
+   * <code>.taigi.engine.SyllableJoinerDisplay syllable_joiner_display = 46;</code>
+   */
+  private void mergeSyllableJoinerDisplay(com.siansiansu.taigikeyboard.engine.proto.SyllableJoinerDisplay value) {
+    java.util.Objects.requireNonNull(value);
+    if (methodCase_ == 46 &&
+        method_ != com.siansiansu.taigikeyboard.engine.proto.SyllableJoinerDisplay.getDefaultInstance()) {
+      method_ = com.siansiansu.taigikeyboard.engine.proto.SyllableJoinerDisplay.newBuilder((com.siansiansu.taigikeyboard.engine.proto.SyllableJoinerDisplay) method_)
+          .mergeFrom(value).buildPartial();
+    } else {
+      method_ = value;
+    }
+    methodCase_ = 46;
+  }
+  /**
+   * <code>.taigi.engine.SyllableJoinerDisplay syllable_joiner_display = 46;</code>
+   */
+  private void clearSyllableJoinerDisplay() {
+    if (methodCase_ == 46) {
       methodCase_ = 0;
       method_ = null;
     }
@@ -1397,6 +1449,54 @@ public  final class PhoneticsRequest extends
       return this;
     }
 
+    /**
+     * <code>.taigi.engine.SyllableJoinerDisplay syllable_joiner_display = 46;</code>
+     */
+    @java.lang.Override
+    public boolean hasSyllableJoinerDisplay() {
+      return instance.hasSyllableJoinerDisplay();
+    }
+    /**
+     * <code>.taigi.engine.SyllableJoinerDisplay syllable_joiner_display = 46;</code>
+     */
+    @java.lang.Override
+    public com.siansiansu.taigikeyboard.engine.proto.SyllableJoinerDisplay getSyllableJoinerDisplay() {
+      return instance.getSyllableJoinerDisplay();
+    }
+    /**
+     * <code>.taigi.engine.SyllableJoinerDisplay syllable_joiner_display = 46;</code>
+     */
+    public Builder setSyllableJoinerDisplay(com.siansiansu.taigikeyboard.engine.proto.SyllableJoinerDisplay value) {
+      copyOnWrite();
+      instance.setSyllableJoinerDisplay(value);
+      return this;
+    }
+    /**
+     * <code>.taigi.engine.SyllableJoinerDisplay syllable_joiner_display = 46;</code>
+     */
+    public Builder setSyllableJoinerDisplay(
+        com.siansiansu.taigikeyboard.engine.proto.SyllableJoinerDisplay.Builder builderForValue) {
+      copyOnWrite();
+      instance.setSyllableJoinerDisplay(builderForValue.build());
+      return this;
+    }
+    /**
+     * <code>.taigi.engine.SyllableJoinerDisplay syllable_joiner_display = 46;</code>
+     */
+    public Builder mergeSyllableJoinerDisplay(com.siansiansu.taigikeyboard.engine.proto.SyllableJoinerDisplay value) {
+      copyOnWrite();
+      instance.mergeSyllableJoinerDisplay(value);
+      return this;
+    }
+    /**
+     * <code>.taigi.engine.SyllableJoinerDisplay syllable_joiner_display = 46;</code>
+     */
+    public Builder clearSyllableJoinerDisplay() {
+      copyOnWrite();
+      instance.clearSyllableJoinerDisplay();
+      return this;
+    }
+
     // @@protoc_insertion_point(builder_scope:taigi.engine.PhoneticsRequest)
   }
   @java.lang.Override
@@ -1426,10 +1526,11 @@ public  final class PhoneticsRequest extends
             com.siansiansu.taigikeyboard.engine.proto.ConvertPunctToRomance.class,
             com.siansiansu.taigikeyboard.engine.proto.ConvertPunctToHan.class,
             com.siansiansu.taigikeyboard.engine.proto.ExtractConvertibleTarget.class,
+            com.siansiansu.taigikeyboard.engine.proto.SyllableJoinerDisplay.class,
           };
           java.lang.String info =
-              "\u0000\u000b\u0001\u0000\r-\u000b\u0000\u0000\u0000\r<\u0000\u0012<\u0000!<\u0000" +
-              "\"<\u0000#<\u0000(<\u0000)<\u0000*<\u0000+<\u0000,<\u0000-<\u0000";
+              "\u0000\f\u0001\u0000\r.\f\u0000\u0000\u0000\r<\u0000\u0012<\u0000!<\u0000\"<\u0000" +
+              "#<\u0000(<\u0000)<\u0000*<\u0000+<\u0000,<\u0000-<\u0000.<\u0000";
           return newMessageInfo(DEFAULT_INSTANCE, info, objects);
       }
       case GET_DEFAULT_INSTANCE: {

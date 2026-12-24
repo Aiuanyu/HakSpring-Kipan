@@ -110,6 +110,9 @@ pub fn handle(req: &PhoneticsRequest) -> Result<PhoneticsResponse, PhoneticsErro
         Method::ConvertPunctToHan(payload) => PhonResult::StringResult(StringResult {
             output: two_line::convert_punct_to_han(&payload.text),
         }),
+        Method::SyllableJoinerDisplay(payload) => PhonResult::StringResult(StringResult {
+            output: crate::api::syllable_joiner_display(&payload.roman, &payload.joiner),
+        }),
         Method::ExtractConvertibleTarget(payload) => {
             match two_line::extract_convertible_target(&payload.text_before_cursor) {
                 Some(slice) => PhonResult::ConvertibleTargetResult(ConvertibleTargetResult {
