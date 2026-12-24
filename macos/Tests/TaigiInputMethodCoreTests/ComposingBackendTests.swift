@@ -170,18 +170,33 @@ final class ComposingBackendTests: XCTestCase {
         XCTAssertFalse(isSwapCheckAsked, "composing: the ? commits with the composition")
     }
 
-    /// TPS writes only full width, so a bare key attaches the glyph it maps
-    /// to: `}` (no TPS layout key) attaches to nothing, its `』` does. Under
-    /// TL `}` is asked about as typed — the negative control.
-    func testTheSwapCheck_underTps_followsTheFullWidthGlyph() throws {
+    /// When full-width punctuation is active (Hanji-first under TL, or TPS), a
+    /// bare key attaches the full-width glyph it maps to: `}` and `'` attach to
+    /// nothing as ASCII, while their full-width `』` and `、` do. Under
+    /// Roman-first TL (`isFullWidthPunctuation == false`), `}` and `'` are
+    /// asked about as typed — the negative control.
+    func testTheSwapCheck_underFullWidth_followsTheFullWidthGlyph() throws {
         let store = try makeScratchSettingsStore()
         store.isAutoSpaceEnabled = true
+        store.storedIsHanjiFirst = false
 
-        _ = try activatedBackend(composing: false)
-            .key(Self.key("}"), in: request(settings: store, armed: true))
-        XCTAssertFalse(isSwapCheckAsked, "TL: } attaches to nothing")
+        for key in ["}", "'"] {
+            isSwapCheckAsked = false
+            _ = try activatedBackend(composing: false)
+                .key(Self.key(key), in: request(settings: store, armed: true))
+            XCTAssertFalse(isSwapCheckAsked, "Roman-first TL: \(key) attaches to nothing")
+        }
+
+        store.storedIsHanjiFirst = true
+        for key in ["}", "'"] {
+            isSwapCheckAsked = false
+            _ = try activatedBackend(composing: false)
+                .key(Self.key(key), in: request(settings: store, armed: true))
+            XCTAssertTrue(isSwapCheckAsked, "Hanji-first TL: \(key) maps to attaching full-width mark")
+        }
 
         store.switchInputMode(.pick(.tps))
+        isSwapCheckAsked = false
         _ = try activatedBackend(composing: false)
             .key(Self.key("}"), in: request(settings: store, armed: true))
         XCTAssertTrue(isSwapCheckAsked, "TPS: } writes an attaching 』")

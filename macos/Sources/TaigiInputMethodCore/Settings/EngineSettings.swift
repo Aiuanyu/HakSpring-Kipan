@@ -132,6 +132,14 @@ enum CandidateDisplayMode: String, CaseIterable, Sendable {
         stored && showsHanji
     }
 
+    /// Whether a typed punctuation key becomes full-width (`，` for `,`) for a
+    /// stored swap flag.
+    /// CROSS-PLATFORM INVARIANT — mirrors desktop-core
+    /// `CandidateDisplayMode::effective_full_width_punctuation`, iOS, and Android.
+    func effectiveFullWidthPunctuation(stored: Bool) -> Bool {
+        stored && showsHanji
+    }
+
     /// The mode after this one, in the order the Appearance picker lists them, and
     /// round again from the end — what the cycle shortcut steps through, so
     /// the key and the picker agree on what "next" is.

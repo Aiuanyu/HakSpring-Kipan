@@ -812,6 +812,13 @@ final class SettingsStore: @unchecked Sendable {
         candidateDisplayMode.effectiveOutputBothScripts(stored: storedIsOutputBothScripts)
     }
 
+    /// Derived punctuation width: always full-width under TPS, otherwise follows
+    /// the stored swap masked by the display mode (mirrors desktop-core
+    /// `SettingsDocument::engine_settings().is_full_width_punctuation`).
+    var isFullWidthPunctuation: Bool {
+        inputMode == .tps || candidateDisplayMode.effectiveFullWidthPunctuation(stored: storedIsHanjiFirst)
+    }
+
     /// Hakfa fork: Annotate in Brackets templates for Hanji-first and Roman-first output orders.
     var annotationTemplateHanjiFirst: BracketTemplate {
         get { choice(Keys.annotationTemplateHanjiFirst) }

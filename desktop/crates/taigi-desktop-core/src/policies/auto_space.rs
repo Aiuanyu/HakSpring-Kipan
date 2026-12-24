@@ -77,6 +77,14 @@ pub fn augment_insert(
         };
     }
     if is_attaching_punctuation(text) {
+        if !text.is_ascii() {
+            // Full-width attaching punctuation takes no trailing space and does
+            // not arm a follow-up swap (e.g. `主權 [zùkiǎn]` + `，` → `主權 [zùkiǎn]，`).
+            return AugmentedInsert {
+                text: text.to_owned(),
+                leaves_trailing_auto_space: false,
+            };
+        }
         AugmentedInsert {
             text: format!("{text} "),
             leaves_trailing_auto_space: true,
@@ -141,6 +149,9 @@ mod tests {
         let attaching = augment_insert("?", "guá", true);
         assert_eq!(attaching.text, "? ");
         assert!(attaching.leaves_trailing_auto_space);
+        let full_width_attaching = augment_insert("，", "guá", true);
+        assert_eq!(full_width_attaching.text, "，");
+        assert!(!full_width_attaching.leaves_trailing_auto_space);
         let opening = augment_insert("(", "guá", true);
         assert_eq!(opening.text, " (");
         assert!(!opening.leaves_trailing_auto_space);

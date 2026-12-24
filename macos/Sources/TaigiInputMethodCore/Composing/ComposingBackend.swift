@@ -342,12 +342,13 @@ final class ComposingBackend {
     }
 
     /// What a pass-through `key` would attach to the armed space: the
-    /// character it types — or, under TPS, which writes only full width, the
-    /// punctuation it maps to, which is what the swap writes then.
+    /// character it types — or, when full-width punctuation is active
+    /// (Hanji-first / TPS), the punctuation it maps to, which is what the swap
+    /// writes then.
     private static func swapCandidate(for key: KeyEventSnapshot, settings: SettingsStore) -> String? {
         let inputMode = settings.inputMode
         guard let typed = key.documentText(inputMode: inputMode) else { return nil }
-        guard inputMode == .tps else { return typed }
+        guard settings.isFullWidthPunctuation else { return typed }
         return FullWidthPunctuation.mapped(typed) ?? typed
     }
 
