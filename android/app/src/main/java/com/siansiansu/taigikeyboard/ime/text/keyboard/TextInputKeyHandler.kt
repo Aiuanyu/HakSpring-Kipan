@@ -629,26 +629,43 @@ internal class TextInputKeyHandler(
         ic: InputConnection,
         char: String,
     ) {
-        // No-selection guard: with an active selection the preceding space is
-        // text before the selection, not an auto-space; the punctuation must
-        // replace the selection normally (Codex P2).
-        if (taigikeyboard.isAutoSpaceSwapArmed &&
-            RustEngineBridge.isAttachingPunctuation(char) &&
-            ic.getSelectedText(0).isNullOrEmpty() &&
-            ic.getTextBeforeCursor(1, 0)?.toString() == " "
-        ) {
-            val action = swapReplacementForAttachingPunctuation(char)
-            ic.deleteSurroundingText(1, 0)
-            ic.commitText(action.text, 1)
-            if (action.shouldArmSwap) {
-                // Re-armed on the space the swap just wrote, so `?!` chains keep
-                // swapping (`guá? ` + `!` → `guá?! `).
-                taigikeyboard.armAutoSpaceSwap()
-            }
-            return
-        }
-        ic.commitText(char, 1)
+        val armsSwap =
+            writeNonComposingCharacter(
+                ic = ic,
+                char = char,
+                isSwapArmed = taigikeyboard.isAutoSpaceSwapArmed,
+                isAttaching = RustEngineBridge::isAttachingPunctuation,
+            )
+        if (armsSwap) taigikeyboard.armAutoSpaceSwap()
     }
+}
+
+/**
+ * The document half of [TextInputKeyHandler.commitNonComposingCharacter].
+ * Answers whether the swap is armed again: on the space the swap just wrote,
+ * so `?!` chains keep swapping (`guá? ` + `!` → `guá?! `).
+ */
+internal fun writeNonComposingCharacter(
+    ic: InputConnection,
+    char: String,
+    isSwapArmed: Boolean,
+    isAttaching: (String) -> Boolean,
+): Boolean {
+    // No-selection guard: with an active selection the preceding space is
+    // text before the selection, not an auto-space; the punctuation must
+    // replace the selection normally (Codex P2).
+    if (isSwapArmed &&
+        isAttaching(char) &&
+        ic.getSelectedText(0).isNullOrEmpty() &&
+        ic.getTextBeforeCursor(1, 0)?.toString() == " "
+    ) {
+        val action = swapReplacementForAttachingPunctuation(char)
+        ic.deleteSurroundingText(1, 0)
+        ic.commitText(action.text, 1)
+        return action.shouldArmSwap
+    }
+    ic.commitText(char, 1)
+    return false
 }
 
 internal data class AutoSpacePunctuationAction(
