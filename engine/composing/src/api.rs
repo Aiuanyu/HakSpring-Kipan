@@ -963,7 +963,11 @@ impl Engine {
 
     /// Hakfa fork: snapshot of the pending buffer honoring `before_caret`. When the caret
     /// is mid-tail and `before_caret` is true, `listed_raw` is bounded by the caret position.
-    pub fn pending_snapshot_at_pos(&self, config: &AppConfig, before_caret: bool) -> PendingSnapshot {
+    pub fn pending_snapshot_at_pos(
+        &self,
+        config: &AppConfig,
+        before_caret: bool,
+    ) -> PendingSnapshot {
         let Phase::Continuous {
             raw,
             caret,
@@ -1603,11 +1607,7 @@ mod tests {
             ("+zii", Space, "qiǔng zii"),
         ] {
             let n = [seg_dc("qiǔng", "重", 1), seg_raw("zii", "置", raw)];
-            assert_eq!(
-                nailed_prefix(&n, &sep_cfg(sep)),
-                expected,
-                "{sep:?} {raw}"
-            );
+            assert_eq!(nailed_prefix(&n, &sep_cfg(sep)), expected, "{sep:?} {raw}");
         }
         // Ambiguous HPP join under None still inserts apostrophe for `'` and `-`.
         for raw in ["-i", "'i"] {
@@ -1620,14 +1620,15 @@ mod tests {
     fn both_scripts_merges_separator_connected_segments() {
         use protos::engine::AnnotationTemplate::{Curly, Round, Ruby, Square};
         use protos::engine::SyllableSeparator::{Hyphen, None as SepNone, Space};
-        let both_cfg = |hanji_first: bool,
-                        sep: protos::engine::SyllableSeparator,
-                        tmpl: protos::engine::AnnotationTemplate| AppConfig {
-            syllable_separator: sep as i32,
-            annotation_template_hanji_first: tmpl as i32,
-            annotation_template_roman_first: tmpl as i32,
-            ..cfg("tl", hanji_first, true)
-        };
+        let both_cfg =
+            |hanji_first: bool,
+             sep: protos::engine::SyllableSeparator,
+             tmpl: protos::engine::AnnotationTemplate| AppConfig {
+                syllable_separator: sep as i32,
+                annotation_template_hanji_first: tmpl as i32,
+                annotation_template_roman_first: tmpl as i32,
+                ..cfg("tl", hanji_first, true)
+            };
         let seg_both = |display: &str, hanji: &str, raw: &str| NailedSegment {
             display_text: display.to_owned(),
             canonical_text: hanji.to_owned(),

@@ -1025,11 +1025,12 @@ pub fn fetch_partial_prefix_candidates_unbounded(
             lect == 0 || record_lect == 0 || record_lect == lect
         };
         let hits: Vec<(String, u32)> = if fst_key.starts_with(KeyFamily::Tps.prefix()) {
-            ctx.prefix_index.lookup_prefix_shortest_first_tps_readings_accepting(
-                fst_key,
-                PARTIAL_PREFIX_SCAN_CAP,
-                &in_lect,
-            )
+            ctx.prefix_index
+                .lookup_prefix_shortest_first_tps_readings_accepting(
+                    fst_key,
+                    PARTIAL_PREFIX_SCAN_CAP,
+                    &in_lect,
+                )
         } else {
             ctx.prefix_index
                 .lookup_prefix_shortest_first_accepting(fst_key, PARTIAL_PREFIX_SCAN_CAP, &in_lect)

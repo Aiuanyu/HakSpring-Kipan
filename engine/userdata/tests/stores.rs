@@ -321,9 +321,7 @@ fn keystroke_rows_two_phase_query_prefers_prefix_and_longer_infix_words() {
     store
         .upsert(&CustomDictionaryRow::new("kiàn", "建"))
         .unwrap();
-    store
-        .upsert(&CustomDictionaryRow::new("an", "安"))
-        .unwrap();
+    store.upsert(&CustomDictionaryRow::new("an", "安")).unwrap();
 
     // Query key "xxtankiantiongyy": none of them are prefixes; all 3 are infixes.
     // Length-descending order puts 陳建中 (12) first, then 建 (4), then 安 (2).
@@ -886,8 +884,12 @@ fn forced_separator_phrase_supersedes_prior_separator_variants() {
     store.learn_phrase("美臺", "Mí=Tǒi");
     let rows = store.all_rows().unwrap();
     assert_eq!(rows.len(), 2);
-    assert!(rows.iter().any(|r| r.hanji == "美臺" && r.canonical_tl == "Mí=Tǒi"));
-    assert!(!rows.iter().any(|r| r.hanji == "美臺" && r.canonical_tl == "Mí-Tǒi"));
+    assert!(rows
+        .iter()
+        .any(|r| r.hanji == "美臺" && r.canonical_tl == "Mí=Tǒi"));
+    assert!(!rows
+        .iter()
+        .any(|r| r.hanji == "美臺" && r.canonical_tl == "Mí-Tǒi"));
 }
 
 #[test]

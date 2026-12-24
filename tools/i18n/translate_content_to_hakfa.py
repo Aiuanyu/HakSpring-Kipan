@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Translates in-app content (i18n/content/features.json and i18n/content/faq.json)
-'hanji' field to Hakfa (Hakka), and syncs to Android and iOS bundle locations.
+'hanji' field to Hakfa, and syncs to Android and iOS bundle locations.
 """
 
 import json

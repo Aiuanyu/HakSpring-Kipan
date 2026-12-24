@@ -55,7 +55,7 @@ class LayoutExportImportTest {
 
     @Test
     fun suggestFileName_cleansSpecialCharacters() {
-        assertEquals("kipan-layout-Hakka_Standard.json", LayoutExportImport.suggestFileName("Hakka Standard"))
+        assertEquals("kipan-layout-Hakfa_Standard.json", LayoutExportImport.suggestFileName("Hakfa Standard"))
         assertEquals("kipan-layout-客語鍵盤_V1.json", LayoutExportImport.suggestFileName("客語鍵盤:V1"))
         assertEquals("kipan-layout-layout.json", LayoutExportImport.suggestFileName("   "))
     }

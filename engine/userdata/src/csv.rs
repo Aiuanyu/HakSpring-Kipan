@@ -100,15 +100,29 @@ impl CustomDictionaryCSV {
                             4 => ngiaupin = &r.roman,
                             5 => zhioon = &r.roman,
                             0 => {
-                                if xiien.is_empty() { xiien = &r.roman; }
-                                if namxiian.is_empty() { namxiian = &r.roman; }
-                                if hoiliug.is_empty() { hoiliug = &r.roman; }
-                                if taibu.is_empty() { taibu = &r.roman; }
-                                if ngiaupin.is_empty() { ngiaupin = &r.roman; }
-                                if zhioon.is_empty() { zhioon = &r.roman; }
+                                if xiien.is_empty() {
+                                    xiien = &r.roman;
+                                }
+                                if namxiian.is_empty() {
+                                    namxiian = &r.roman;
+                                }
+                                if hoiliug.is_empty() {
+                                    hoiliug = &r.roman;
+                                }
+                                if taibu.is_empty() {
+                                    taibu = &r.roman;
+                                }
+                                if ngiaupin.is_empty() {
+                                    ngiaupin = &r.roman;
+                                }
+                                if zhioon.is_empty() {
+                                    zhioon = &r.roman;
+                                }
                             }
                             _ => {
-                                if xiien.is_empty() { xiien = &r.roman; }
+                                if xiien.is_empty() {
+                                    xiien = &r.roman;
+                                }
                             }
                         }
                     }
@@ -156,6 +170,9 @@ impl CustomDictionaryCSV {
         let mut rows = Vec::new();
         let mut is_header = true;
         let mut col_map: Option<Vec<Option<u32>>> = None;
+        // Excel / Numbers "CSV UTF-8" saves lead with a BOM, which `trim` keeps and which
+        // would hide the header row (its columns then import as junk rows).
+        let csv = csv.strip_prefix('\u{feff}').unwrap_or(csv);
 
         for line in csv.lines() {
             let trimmed = line.trim();
@@ -170,7 +187,10 @@ impl CustomDictionaryCSV {
 
             if is_header {
                 is_header = false;
-                let first_lower = columns.first().map(|s| s.to_ascii_lowercase()).unwrap_or_default();
+                let first_lower = columns
+                    .first()
+                    .map(|s| s.to_ascii_lowercase())
+                    .unwrap_or_default();
                 if first_lower == "hanzi" || first_lower == "hanji" || first_lower == "諸夏字" {
                     let mut map = Vec::new();
                     map.push(None); // column 0 is hanzi
@@ -206,7 +226,11 @@ impl CustomDictionaryCSV {
                 for (idx, lect_opt) in map.iter().enumerate().skip(1) {
                     if idx < columns.len() && !columns[idx].is_empty() {
                         if let Some(lect) = *lect_opt {
-                            rows.push(CustomDictionaryRow::new_with_lect(&columns[idx], &hanzi, lect));
+                            rows.push(CustomDictionaryRow::new_with_lect(
+                                &columns[idx],
+                                &hanzi,
+                                lect,
+                            ));
                         }
                     }
                 }
@@ -214,10 +238,18 @@ impl CustomDictionaryCSV {
                 if columns.len() >= 3 {
                     let lect = columns[2].parse::<u32>().unwrap_or(1);
                     if !columns[0].is_empty() {
-                        rows.push(CustomDictionaryRow::new_with_lect(&columns[0], &columns[1], lect));
+                        rows.push(CustomDictionaryRow::new_with_lect(
+                            &columns[0],
+                            &columns[1],
+                            lect,
+                        ));
                     }
                 } else if columns.len() >= 2 && !columns[0].is_empty() {
-                    rows.push(CustomDictionaryRow::new_with_lect(&columns[0], &columns[1], 1));
+                    rows.push(CustomDictionaryRow::new_with_lect(
+                        &columns[0],
+                        &columns[1],
+                        1,
+                    ));
                 }
             }
         }
@@ -279,6 +311,18 @@ mod tests {
             UserDataCSV::parse_line("\"unbalanced,rest"),
             ["unbalanced,rest"]
         );
+    }
+
+    #[test]
+    fn decode_reads_the_header_behind_a_utf8_bom() {
+        let decoded =
+            CustomDictionaryCSV::decode("\u{feff}hanzi,xiien,hoiliug\n客,hag,hag\n", LIMIT)
+                .unwrap();
+        let rows: Vec<(&str, &str, u32)> = decoded
+            .iter()
+            .map(|r| (r.hanji.as_str(), r.roman.as_str(), r.lect))
+            .collect();
+        assert_eq!(rows, [("客", "hag", 1), ("客", "hag", 2)]);
     }
 
     #[test]

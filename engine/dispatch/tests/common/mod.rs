@@ -41,6 +41,8 @@ pub fn user_data(method: user_data_request::Method) -> Response {
 
 /// Opens the engine's user data in `directory`, rollback-journaled as on
 /// iOS, and asserts it answered.
+// Not every suite in this directory stores user data.
+#[allow(dead_code)]
 pub fn open_user_data(directory: &std::path::Path) {
     let opened = user_data(user_data_request::Method::Open(OpenUserData {
         directory: directory.display().to_string(),
@@ -53,24 +55,36 @@ pub fn open_user_data(directory: &std::path::Path) {
     );
 }
 
-/// Installs the production lexicon (`assets/dictionaries/`) once per test process;
+/// Installs the shipped Hakfa lexicon (`assets/dictionaries/`) once per test process;
 /// `false` (callers soft-skip) when the artifacts are absent — run `make dict`.
 // Not every suite in this directory needs the lexicon.
 #[allow(dead_code)]
 pub fn production_lexicon_ready() -> bool {
     static READY: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *READY.get_or_init(|| {
-        let Some(artifacts) = test_support::ProductionArtifacts::locate() else {
-            return false;
-        };
-        let paths = lexicon::LexiconPaths::validated(
-            &artifacts.dictionary_fst,
-            &artifacts.dictionary_bin,
-            &artifacts.association_bin,
-            &artifacts.syllables_fst,
-            0,
-        )
-        .expect("validate production LexiconPaths");
-        lexicon::EngineHandle::install(paths).is_ok()
+        test_support::ProductionArtifacts::locate().is_some_and(|found| install_artifacts(&found))
     })
+}
+
+/// Installs the Taigi fixture once per test process, for the upstream suites that
+/// type Taigi: the shipped lexicon holds none of their words. A process uses this
+/// or [`production_lexicon_ready`], never both.
+// Not every suite in this directory needs the lexicon.
+#[allow(dead_code)]
+pub fn taigi_lexicon_ready() -> bool {
+    static READY: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *READY.get_or_init(|| install_artifacts(&test_support::ProductionArtifacts::taigi_fixture()))
+}
+
+#[allow(dead_code)]
+fn install_artifacts(artifacts: &test_support::ProductionArtifacts) -> bool {
+    let paths = lexicon::LexiconPaths::validated(
+        &artifacts.dictionary_fst,
+        &artifacts.dictionary_bin,
+        &artifacts.association_bin,
+        &artifacts.syllables_fst,
+        0,
+    )
+    .expect("validate LexiconPaths");
+    lexicon::EngineHandle::install(paths).is_ok()
 }

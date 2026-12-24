@@ -33,8 +33,7 @@ data class DiagnosticInfo(
             |Device: $deviceModel
         """.trimMargin().trim()
 
-    fun formatted(): String =
-        formattedDeviceInfo() + if (recentCrashes.isEmpty()) "" else "\n\nRecent crashes:\n$recentCrashes"
+    fun formatted(): String = formattedDeviceInfo() + if (recentCrashes.isEmpty()) "" else "\n\nRecent crashes:\n$recentCrashes"
 }
 
 // Gathers local diagnostic information on demand.

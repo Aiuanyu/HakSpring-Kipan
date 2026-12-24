@@ -4,7 +4,7 @@
 //! silently reopen the cut. Hermetic layer tests:
 //! `continuous_one_syllable_segment.rs`.
 
-use crate::common::{fetch_hanji, production_lexicon_ready, Fetch};
+use crate::common::{fetch_hanji, taigi_lexicon_ready, Fetch};
 
 fn tl_hanji(raw: &str) -> Vec<String> {
     fetch_hanji(raw, "tl", Fetch::default())
@@ -12,8 +12,7 @@ fn tl_hanji(raw: &str) -> Vec<String> {
 
 #[test]
 fn a_one_syllable_segment_offers_no_inner_cut() {
-    if !production_lexicon_ready() {
-        eprintln!("production artifacts absent — run `make dict`; skipping.");
+    if !taigi_lexicon_ready() {
         return;
     }
     // trace (candidate_dump, before the fix): `siam-tioh` → 寫 siá / 匙仔
@@ -46,7 +45,7 @@ fn a_one_syllable_segment_offers_no_inner_cut() {
 
 #[test]
 fn controls_keep_their_inner_cuts() {
-    if !production_lexicon_ready() {
+    if !taigi_lexicon_ready() {
         return;
     }
     // No hyphen: `sia|m|tioh` is a genuine reading. `taigi` is no single

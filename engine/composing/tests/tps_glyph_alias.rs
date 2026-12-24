@@ -10,8 +10,8 @@ use protos::engine::composing_request::Method;
 use protos::engine::{CandidateMessage, TpsKey};
 
 use crate::common::{
-    config, config_converting, converted_words, fetch_at_pos_response, production_lexicon_ready,
-    req, Fetch,
+    config, config_converting, converted_words, fetch_at_pos_response, req, taigi_lexicon_ready,
+    Fetch,
 };
 
 /// Whole candidate messages, not `common::fetch_cells`: parity covers spans,
@@ -25,8 +25,7 @@ fn candidates(raw: &str) -> Vec<CandidateMessage> {
 
 #[test]
 fn either_glyph_fetches_the_same_candidates() {
-    if !production_lexicon_ready() {
-        eprintln!("production artifacts absent — run `make dict`; skipping.");
+    if !taigi_lexicon_ready() {
         return;
     }
     // trace (candidate_dump, DUMP_MODE=tps): bare ㆪ → 23 (the §35 bare-glyph
@@ -53,7 +52,7 @@ fn either_glyph_fetches_the_same_candidates() {
 
 #[test]
 fn the_preedit_keeps_the_typed_glyph_while_palatalization_sees_through_it() {
-    if !production_lexicon_ready() {
+    if !taigi_lexicon_ready() {
         return;
     }
     // trace: tps_adjust palatalization — ㄙ before ㄧ / ㆪ turns ㄒ; ㆳ folds to
@@ -72,7 +71,7 @@ fn the_preedit_keeps_the_typed_glyph_while_palatalization_sees_through_it() {
 
 #[test]
 fn the_hanji_conversion_reads_either_glyph() {
-    if !production_lexicon_ready() {
+    if !taigi_lexicon_ready() {
         return;
     }
     // trace: tps_hanji_conversion_prod — ㄊㆪ␣ㄎㄧ˪ closes as 天氣, one edge

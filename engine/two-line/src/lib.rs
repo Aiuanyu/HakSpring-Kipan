@@ -546,8 +546,17 @@ fn score_is_han_outside(tokens: &[RawToken]) -> Option<bool> {
     }
 }
 
+/// Longest initial / final in the tables above; a longer span can never be one syllable.
+static HAKFA_MAX_INITIAL_LEN: Lazy<usize> =
+    Lazy::new(|| HAKFA_INITIALS.iter().map(|s| s.len()).max().unwrap_or(0));
+static HAKFA_MAX_SYLLABLE_LEN: Lazy<usize> =
+    Lazy::new(|| *HAKFA_MAX_INITIAL_LEN + HAKFA_FINALS.iter().map(|s| s.len()).max().unwrap_or(0));
+
 fn is_valid_hakfa_syllable_ascii(lower_ascii: &str) -> bool {
-    for i in 0..=lower_ascii.len() {
+    if lower_ascii.len() > *HAKFA_MAX_SYLLABLE_LEN {
+        return false;
+    }
+    for i in 0..=lower_ascii.len().min(*HAKFA_MAX_INITIAL_LEN) {
         if !lower_ascii.is_char_boundary(i) {
             continue;
         }
@@ -570,7 +579,9 @@ fn can_segment_hakfa_ascii(s: &str) -> bool {
     let mut dp = vec![false; n + 1];
     dp[0] = true;
     for i in 1..=n {
-        for j in 0..i {
+        // Only the last `HAKFA_MAX_SYLLABLE_LEN` bytes can form the final syllable; scanning
+        // every `j` made a long unspaced token (a pasted hash, `aaaa…`) super-polynomial.
+        for j in i.saturating_sub(*HAKFA_MAX_SYLLABLE_LEN)..i {
             if dp[j] && is_valid_hakfa_syllable_ascii(&s[j..i]) {
                 dp[i] = true;
                 break;
@@ -871,8 +882,7 @@ fn emit_neutral_segment(seg: &str, han_line: &mut String, rom_line: &mut String)
             let start = i;
             let mut prev_was_close = is_close_punct_char(chars[i]);
             i += 1;
-            while i < chars.len() && is_punct_char(chars[i]) && !is_token_part_punct(&chars, i)
-            {
+            while i < chars.len() && is_punct_char(chars[i]) && !is_token_part_punct(&chars, i) {
                 if prev_was_close && is_open_punct_char(chars[i]) {
                     break;
                 }
@@ -1003,11 +1013,7 @@ fn strip_spaces_around_double_hyphen(s: &str) -> String {
 }
 
 /// Parses a single line of inline dual-script Kipan text.
-pub fn parse_kipan_line(
-    raw_line: &str,
-    auto_space_romance: bool,
-    force_order: &str,
-) -> ParsedLine {
+pub fn parse_kipan_line(raw_line: &str, auto_space_romance: bool, force_order: &str) -> ParsedLine {
     parse_kipan_line_with_default(raw_line, auto_space_romance, force_order, true)
 }
 
@@ -1322,7 +1328,8 @@ pub fn convert_kipan_text(
             continue;
         }
 
-        let res = parse_kipan_line_with_default(line, auto_space_romance, force_order, doc_han_outside);
+        let res =
+            parse_kipan_line_with_default(line, auto_space_romance, force_order, doc_han_outside);
         if !first_non_empty_seen {
             detected_order = res.order.clone();
             first_non_empty_seen = true;
@@ -1358,9 +1365,14 @@ pub fn extract_convertible_target(text_before_cursor: &str) -> Option<TargetSlic
     if text_before_cursor.is_empty() {
         return None;
     }
-    let last_newline = text_before_cursor.rfind(['\n', '\r', '\u{2028}', '\u{2029}']);
+    // U+2028 / U+2029 are 3 bytes: slice after the whole separator, not `idx + 1`.
+    let last_newline = text_before_cursor
+        .char_indices()
+        .rev()
+        .find(|&(_, c)| matches!(c, '\n' | '\r' | '\u{2028}' | '\u{2029}'))
+        .map(|(idx, c)| idx + c.len_utf8());
     let current_paragraph = match last_newline {
-        Some(idx) => &text_before_cursor[idx + 1..],
+        Some(start) => &text_before_cursor[start..],
         None => text_before_cursor,
     };
     if !current_paragraph.is_empty()
@@ -1482,13 +1494,11 @@ mod tests {
             "～／＼＋＝＆％＃＠＊＿｜＄＾"
         );
 
-        let input = "《客話 (Hakfa)》 ～ 〈四縣 (Sixian)〉 — 試驗 (Cii-ngiàm)／對照 (Dui-zàu)·註 (Zi)";
+        let input =
+            "《客話 (Hakfa)》 ～ 〈四縣 (Sixian)〉 — 試驗 (Cii-ngiàm)／對照 (Dui-zàu)·註 (Zi)";
         let res = convert_kipan_text(input, false, "auto");
         assert_eq!(res.top_text, "《客話》～〈四縣〉—試驗／對照·註");
-        assert_eq!(
-            res.bottom_text,
-            "\"Hakfa\"~'Sixian'-Cii-ngiàm/Dui-zàu. Zi"
-        );
+        assert_eq!(res.bottom_text, "\"Hakfa\"~'Sixian'-Cii-ngiàm/Dui-zàu. Zi");
     }
 
     #[test]
@@ -1595,10 +1605,7 @@ mod tests {
             hakfa_multi.top_text,
             "Ngǎi mǒ gì oi ziin cǐifi túi do v0.0.5 ě"
         );
-        assert_eq!(
-            hakfa_multi.bottom_text,
-            "𠊎無幾愛證辭彙推到 v0.0.5 吔"
-        );
+        assert_eq!(hakfa_multi.bottom_text, "𠊎無幾愛證辭彙推到 v0.0.5 吔");
     }
 
     #[test]
@@ -1637,7 +1644,10 @@ mod tests {
         let trailing_nl = "𠊎 (Ngǎi) 講 (gòng) 客 (Hàg)\n";
         let target2 = extract_convertible_target(trailing_nl).expect("should fallback");
         assert_eq!(target2.text, trailing_nl);
-        assert_eq!(target2.delete_before_utf16_len, trailing_nl.encode_utf16().count());
+        assert_eq!(
+            target2.delete_before_utf16_len,
+            trailing_nl.encode_utf16().count()
+        );
 
         assert!(extract_convertible_target("").is_none());
         assert!(extract_convertible_target("純粹漢字無標註").is_none());
@@ -1660,9 +1670,21 @@ ngai dǒ shi zǒded rhàuciáng ngi zedchǐ zhónvōn háugó~";
         for sep in ["\n", "\r\n", "\r", "\u{2028}", "\u{2029}"] {
             let input = input_lf.replace('\n', sep);
             let res = convert_kipan_text(&input, false, "auto");
-            assert_eq!(res.top_text, expected_top, "top_text failed for sep {:?}", sep);
-            assert_eq!(res.bottom_text, expected_bottom, "bottom_text failed for sep {:?}", sep);
-            assert_eq!(res.combined_text, expected_combined, "combined_text failed for sep {:?}", sep);
+            assert_eq!(
+                res.top_text, expected_top,
+                "top_text failed for sep {:?}",
+                sep
+            );
+            assert_eq!(
+                res.bottom_text, expected_bottom,
+                "bottom_text failed for sep {:?}",
+                sep
+            );
+            assert_eq!(
+                res.combined_text, expected_combined,
+                "combined_text failed for sep {:?}",
+                sep
+            );
         }
     }
 
@@ -1926,7 +1948,10 @@ ngai dǒ shi zǒded rhàuciáng ngi zedchǐ zhónvōn háugó~";
             "auto",
         );
         assert_eq!(year_month.top_text, "2026 年 12 月");
-        assert_eq!(year_month.bottom_text, "ngi-lǎng-ngi-liùg ngiǎn siib-ngi ngièd");
+        assert_eq!(
+            year_month.bottom_text,
+            "ngi-lǎng-ngi-liùg ngiǎn siib-ngi ngièd"
+        );
 
         // 6. Neutral prefixes, parenthetical notes, and `--` before Arabic-digit entries
         let py = convert_kipan_text("Python 1 [ìd] 個 [ge]", false, "auto");
@@ -1969,7 +1994,8 @@ ngai dǒ shi zǒded rhàuciáng ngi zedchǐ zhónvōn háugó~";
         assert_eq!(prefixed_rom.top_text, "試驗: ìd-bàd");
         assert_eq!(prefixed_rom.bottom_text, "試驗：18");
 
-        let multiline = convert_kipan_text("Ngǎi (𠊎)。\n1 [ìd] 8 [bàd] 5 [ǹg] 9 [giù]", false, "auto");
+        let multiline =
+            convert_kipan_text("Ngǎi (𠊎)。\n1 [ìd] 8 [bàd] 5 [ǹg] 9 [giù]", false, "auto");
         assert_eq!(multiline.top_lines, vec!["Ngǎi.", "1859"]);
         assert_eq!(multiline.bottom_lines, vec!["𠊎。", "ìd-bàd-ǹg-giù"]);
     }
@@ -1985,7 +2011,10 @@ ngai dǒ shi zǒded rhàuciáng ngi zedchǐ zhónvōn háugó~";
         ] {
             let res = convert_kipan_text(input, false, "auto");
             assert_eq!(res.detected_order, "rom-top", "input: {input}");
-            assert_eq!(res.top_text, "Fàblí-Gian'guèd-Pai me iú Hàgngǐn 😀", "input: {input}");
+            assert_eq!(
+                res.top_text, "Fàblí-Gian'guèd-Pai me iú Hàgngǐn 😀",
+                "input: {input}"
+            );
             assert_eq!(res.bottom_text, "法理建國派乜有客人 😀", "input: {input}");
         }
 
@@ -1996,7 +2025,10 @@ ngai dǒ shi zǒded rhàuciáng ngi zedchǐ zhónvōn háugó~";
             let res = convert_kipan_text(input, false, "auto");
             assert_eq!(res.detected_order, "han-top", "input: {input}");
             assert_eq!(res.top_text, "法理建國派乜有客人 😀", "input: {input}");
-            assert_eq!(res.bottom_text, "Fàblí-Gian'guèd-Pai me iú Hàgngǐn 😀", "input: {input}");
+            assert_eq!(
+                res.bottom_text, "Fàblí-Gian'guèd-Pai me iú Hàgngǐn 😀",
+                "input: {input}"
+            );
         }
 
         // 2. Negative controls: standalone ` - `, ` --- `, and neutral-tone `--kèr` remain intact
@@ -2004,7 +2036,8 @@ ngai dǒ shi zǒded rhàuciáng ngi zedchǐ zhónvōn háugó~";
         assert_eq!(standalone_dash.top_text, "Fàblí - Gian'guèd");
         assert_eq!(standalone_dash.bottom_text, "法理 - 建國");
 
-        let standalone_ann = convert_kipan_text("Fàblí (法理) - (—) Gian'guèd (建國)", false, "auto");
+        let standalone_ann =
+            convert_kipan_text("Fàblí (法理) - (—) Gian'guèd (建國)", false, "auto");
         assert_eq!(standalone_ann.top_text, "Fàblí - Gian'guèd");
         assert_eq!(standalone_ann.bottom_text, "法理—建國");
 
@@ -2022,7 +2055,10 @@ ngai dǒ shi zǒded rhàuciáng ngi zedchǐ zhónvōn háugó~";
             false,
             "auto",
         );
-        assert_eq!(no_space_mid.top_text, "Fàblí-Gian'guèd-Pai me iú Hàgngǐn 😀 hò");
+        assert_eq!(
+            no_space_mid.top_text,
+            "Fàblí-Gian'guèd-Pai me iú Hàgngǐn 😀 hò"
+        );
         assert_eq!(no_space_mid.bottom_text, "法理建國派乜有客人 😀 好");
 
         let emoji_full_comma = convert_kipan_text(
@@ -2030,15 +2066,30 @@ ngai dǒ shi zǒded rhàuciáng ngi zedchǐ zhónvōn háugó~";
             false,
             "auto",
         );
-        assert_eq!(emoji_full_comma.top_text, "Fàblí-Gian'guèd-Pai me iú Hàgngǐn 😀, hò");
+        assert_eq!(
+            emoji_full_comma.top_text,
+            "Fàblí-Gian'guèd-Pai me iú Hàgngǐn 😀, hò"
+        );
         assert_eq!(emoji_full_comma.bottom_text, "法理建國派乜有客人 😀，好");
 
         for (input, exp_top, exp_bottom) in [
             ("Hàgngǐn (客人) 😀,hò (好)", "Hàgngǐn 😀, hò", "客人 😀，好"),
-            ("Hàgngǐn (客人) 😀。hò (好)", "Hàgngǐn 😀. hò", "客人 😀。好"),
-            ("Hàgngǐn (客人) 😀！hò (好)", "Hàgngǐn 😀! hò", "客人 😀！好"),
+            (
+                "Hàgngǐn (客人) 😀。hò (好)",
+                "Hàgngǐn 😀. hò",
+                "客人 😀。好",
+            ),
+            (
+                "Hàgngǐn (客人) 😀！hò (好)",
+                "Hàgngǐn 😀! hò",
+                "客人 😀！好",
+            ),
             ("😀hò (好)", "😀 hò", "😀 好"),
-            ("Hàgngǐn (客人) 😀，-Gian'guèd (建國)", "Hàgngǐn 😀, -Gian'guèd", "客人 😀，建國"),
+            (
+                "Hàgngǐn (客人) 😀，-Gian'guèd (建國)",
+                "Hàgngǐn 😀, -Gian'guèd",
+                "客人 😀，建國",
+            ),
             ("me (乜) 👍🏽hò (好)", "me 👍🏽 hò", "乜 👍🏽 好"),
             ("me (乜) ❤️hò (好)", "me ❤️ hò", "乜 ❤️ 好"),
             ("me (乜) 🇹🇼hò (好)", "me 🇹🇼 hò", "乜 🇹🇼 好"),
@@ -2055,5 +2106,56 @@ ngai dǒ shi zǒded rhàuciáng ngi zedchǐ zhónvōn háugó~";
         assert_eq!(ascii_tok.detected_order, "rom-top");
         assert_eq!(ascii_tok.top_text, "5G hò 3C hò v0.0.5 hò");
         assert_eq!(ascii_tok.bottom_text, "5G 好 3C 好 v0.0.5 好");
+    }
+
+    #[test]
+    fn extract_target_after_unicode_line_separators_does_not_panic() {
+        for sep in ['\u{2028}', '\u{2029}'] {
+            let text = format!("前一段{sep}我 (ngai)");
+            let target = extract_convertible_target(&text).expect("annotated paragraph");
+            assert_eq!(target.text, "我 (ngai)");
+            assert_eq!(
+                target.delete_before_utf16_len,
+                "我 (ngai)".encode_utf16().count()
+            );
+            // Ending on the separator itself leaves an empty paragraph, also without a panic.
+            let _ = extract_convertible_target(&format!("我 (ngai){sep}"));
+        }
+    }
+
+    #[test]
+    fn long_unspaced_ascii_token_converts_in_linear_time() {
+        // Was super-polynomial: 800 letters took seconds, enough to freeze the keyboard.
+        let input = format!("{} ngai (我)", "a".repeat(4000));
+        let started = std::time::Instant::now();
+        let _ = convert_kipan_text(&input, false, "auto");
+        assert!(
+            started.elapsed() < std::time::Duration::from_secs(2),
+            "took {:?}",
+            started.elapsed()
+        );
+    }
+
+    #[test]
+    fn syllable_segmentation_unchanged_by_length_bound() {
+        assert!(can_segment_hakfa_ascii("ngai"));
+        assert!(can_segment_hakfa_ascii("hagngin"));
+        assert!(can_segment_hakfa_ascii("ngiongbboi"));
+        assert!(!can_segment_hakfa_ascii("xyzq"));
+        assert!(!can_segment_hakfa_ascii(""));
+    }
+    #[test]
+    fn combined_text_separates_multi_line_blocks_with_a_blank_line() {
+        let single = convert_kipan_text("我 (ngai)", false, "auto");
+        assert_eq!(
+            single.combined_text,
+            format!("{}\n{}", single.top_text, single.bottom_text)
+        );
+        let multi = convert_kipan_text("我 (ngai)\n你 (ngi)", false, "auto");
+        assert_eq!(multi.top_lines.len(), 2);
+        assert_eq!(
+            multi.combined_text,
+            format!("{}\n\n{}", multi.top_text, multi.bottom_text)
+        );
     }
 }

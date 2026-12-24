@@ -1,5 +1,6 @@
 //! The production artifacts: the four lexicon files under `assets/dictionaries/`
-//! and the pipeline's `dictionary/output/dictionary.csv`.
+//! and the pipeline's `dictionary/output/dictionary.csv` — and the small Taigi
+//! dictionary the upstream suites type against.
 
 use std::path::PathBuf;
 use std::sync::OnceLock;
@@ -21,27 +22,45 @@ pub fn production_artifact(name: &str) -> PathBuf {
     repo_root().join("assets").join("dictionaries").join(name)
 }
 
+/// One file of the Taigi fixture `dictionary/tools/build_taigi_fixture.py`
+/// builds. Hakfa fork: the shipped dictionary holds no Taigi word, so the
+/// suites that type Taigi run on this one; the `hakfa_*` suites run on
+/// [`production_artifact`].
+pub fn taigi_fixture_artifact(name: &str) -> PathBuf {
+    repo_root()
+        .join("desktop/fixtures/taigi-dictionaries")
+        .join(name)
+}
+
 impl ProductionArtifacts {
     /// `None` (callers soft-skip) when `association.bin` is absent — run
     /// `make dict`.
     pub fn locate() -> Option<Self> {
+        if !production_artifact("association.bin").exists() {
+            eprintln!("production artifacts absent — run `make dict`; skipping.");
+            return None;
+        }
+        Some(Self::from_files(production_artifact))
+    }
+
+    /// The committed Taigi fixture, in the same four files.
+    pub fn taigi_fixture() -> Self {
+        Self::from_files(taigi_fixture_artifact)
+    }
+
+    fn from_files(path_of: fn(&str) -> PathBuf) -> Self {
         let artifact = |name: &str| {
-            production_artifact(name)
+            path_of(name)
                 .to_str()
                 .expect("artifact path UTF-8")
                 .to_owned()
         };
-        let association_bin = artifact("association.bin");
-        if !std::path::Path::new(&association_bin).exists() {
-            eprintln!("production artifacts absent — run `make dict`; skipping.");
-            return None;
-        }
-        Some(Self {
+        Self {
             dictionary_fst: artifact("dictionary.fst"),
             dictionary_bin: artifact("dictionary.bin"),
-            association_bin,
+            association_bin: artifact("association.bin"),
             syllables_fst: artifact("syllables.fst"),
-        })
+        }
     }
 }
 
@@ -71,6 +90,16 @@ pub fn dictionary_csv() -> Option<&'static DictionaryCsv> {
         })
     })
     .as_ref()
+}
+
+/// The Taigi fixture's one-syllable words, in `dictionary.csv` columns. Panics
+/// when absent: the fixture is committed.
+pub fn taigi_fixture_one_syllable_words() -> DictionaryCsv {
+    let path = taigi_fixture_artifact("one_syllable_words.csv");
+    DictionaryCsv {
+        text: std::fs::read_to_string(&path)
+            .unwrap_or_else(|e| panic!("read {}: {e}", path.display())),
+    }
 }
 
 /// [`dictionary_csv`] for a parity suite that soft-skips in a lean checkout:

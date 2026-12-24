@@ -26,7 +26,16 @@ TRACE_MARKER = "TAIGI_E2E_TRACE_V1"
 
 STEP_TYPES = {"text", "key", "pick"}
 # Platform-neutral key names; each driver translates them to its own keys.
-KEY_NAMES = {"enter", "space", "backspace", "escape", "capslock", *"0123456789"}
+KEY_NAMES = {
+    "enter", "space", "backspace", "escape", "capslock", *"0123456789",
+    # Hakfa fork: a tone is typed with Ctrl + digit; the bare digit picks a candidate.
+    *(f"ctrl+{digit}" for digit in "1234567"),
+}
+# Hakfa fork: the dictionary a scenario types against — the shipped Hakfa one, or the
+# Taigi fixture, which holds the words upstream's scenarios type.
+SHIPPED_DICTIONARY = "shipped"
+TAIGI_DICTIONARY = "taigi"
+DICTIONARIES = {SHIPPED_DICTIONARY, TAIGI_DICTIONARY}
 EXPECT_KEYS = {"committed", "first_hanji_candidate"}
 
 # A p95 counts as a regression only past both bounds, so tiny ops' noise and
@@ -73,6 +82,8 @@ def load_scenarios(scenarios_dir: Path) -> dict[str, dict]:
         problems = []
         if scenario.get("id") != path.stem:
             problems.append(f"id {scenario.get('id')!r} must equal the file name {path.stem!r}")
+        if scenario.get("dictionary", SHIPPED_DICTIONARY) not in DICTIONARIES:
+            problems.append(f"unknown dictionary {scenario['dictionary']!r}")
         problems += [f"unknown step type {s.get('type')!r}" for s in scenario.get("steps", []) if s.get("type") not in STEP_TYPES]
         problems += [
             f"unknown key {s.get('value')!r}"

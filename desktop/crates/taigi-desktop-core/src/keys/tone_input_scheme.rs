@@ -113,11 +113,11 @@ pub fn resolve_scale_tone(lect: Lect, scale_input: &str, is_checked: bool) -> Op
             _ => None,
         },
         Lect::Taibu => match scale_input {
-            "33" => Some('7'),          // 陰平 (ā)
-            "11" | "113" => Some('6'),  // 陽平 (ǎ)
-            "31" => Some('5'),          // 上聲 (â)
-            "53" => Some('3'),          // 去聲 (à)
-            "35" => Some('2'),          // 超陰平 (á)
+            "33" => Some('7'),         // 陰平 (ā)
+            "11" | "113" => Some('6'), // 陽平 (ǎ)
+            "31" => Some('5'),         // 上聲 (â)
+            "53" => Some('3'),         // 去聲 (à)
+            "35" => Some('2'),         // 超陰平 (á)
             _ => None,
         },
         Lect::Ngiaupin => match scale_input {
@@ -220,8 +220,14 @@ mod tests {
         for scheme in ToneInputScheme::ALL {
             assert_eq!(ToneInputScheme::from_raw(scheme.raw()), Some(*scheme));
         }
-        assert_eq!(ToneInputScheme::from_raw("symbol"), Some(ToneInputScheme::Standard));
-        assert_eq!(ToneInputScheme::from_raw("contour"), Some(ToneInputScheme::Scale));
+        assert_eq!(
+            ToneInputScheme::from_raw("symbol"),
+            Some(ToneInputScheme::Standard)
+        );
+        assert_eq!(
+            ToneInputScheme::from_raw("contour"),
+            Some(ToneInputScheme::Scale)
+        );
         assert_eq!(ToneInputScheme::from_raw("bareKeys"), None);
     }
 

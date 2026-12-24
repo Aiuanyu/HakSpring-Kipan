@@ -3,8 +3,7 @@
 //! Skips when the generated file is absent (it is a build output, not checked in).
 
 use lexicon::dictionary_reader::{
-    DictionaryReader, Filter, WIRE_LECT_SHIFT, WIRE_MEINONG_BIT, WIRE_TAOYUAN_BIT,
-    WIRE_ZHUOLAN_BIT,
+    DictionaryReader, Filter, WIRE_LECT_SHIFT, WIRE_MEINONG_BIT, WIRE_TAOYUAN_BIT, WIRE_ZHUOLAN_BIT,
 };
 
 fn merged_dictionary() -> Option<DictionaryReader> {
@@ -50,7 +49,9 @@ fn count_passing(reader: &DictionaryReader, filter: &Filter) -> u32 {
 
 #[test]
 fn each_lect_sees_only_its_own_rows_and_lect_zero_sees_all() {
-    let Some(reader) = merged_dictionary() else { return };
+    let Some(reader) = merged_dictionary() else {
+        return;
+    };
     let total = reader.record_count();
     let sixian = count_passing(&reader, &filter_for(1));
     let south_sixian = count_passing(&reader, &filter_for(6));
@@ -67,16 +68,29 @@ fn each_lect_sees_only_its_own_rows_and_lect_zero_sees_all() {
         total,
         "every row belongs to exactly one lect"
     );
-    assert_eq!(count_passing(&reader, &filter_for(0)), total, "lect 0 = every lect");
-    assert_eq!(count_passing(&reader, &filter_for(7)), 0, "lect 7 is unused");
+    assert_eq!(
+        count_passing(&reader, &filter_for(0)),
+        total,
+        "lect 0 = every lect"
+    );
+    assert_eq!(
+        count_passing(&reader, &filter_for(7)),
+        0,
+        "lect 7 is unused"
+    );
 }
 
 #[test]
 fn meinong_readings_are_south_sixian_rows_hidden_until_the_switch_is_on() {
-    let Some(reader) = merged_dictionary() else { return };
+    let Some(reader) = merged_dictionary() else {
+        return;
+    };
     let with = count_passing(&reader, &filter_for(6));
     let without = count_passing(&reader, &filter_without_meinong(6));
-    assert!(with > without, "there are Meinong rows in South Sixian: {with} vs {without}");
+    assert!(
+        with > without,
+        "there are Meinong rows in South Sixian: {with} vs {without}"
+    );
     // no other lect has any
     for lect in [1, 2, 3, 4, 5] {
         assert_eq!(
@@ -88,7 +102,9 @@ fn meinong_readings_are_south_sixian_rows_hidden_until_the_switch_is_on() {
 
 #[test]
 fn raoping_sub_dialect_readings_are_hidden_until_zhuolan_or_taoyuan_switch_is_on() {
-    let Some(reader) = merged_dictionary() else { return };
+    let Some(reader) = merged_dictionary() else {
+        return;
+    };
     let with = count_passing(&reader, &filter_for(4));
     let without = count_passing(&reader, &filter_without_raoping_variants(4));
     assert!(

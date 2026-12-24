@@ -240,8 +240,9 @@ fn poj_family_isolates_divergent_canonicals_from_tl() {
     }
 }
 
-/// v3.5.9 B-1 production-artifact sentinel — open the checked-in
-/// `assets/dictionaries/syllables.fst` and probe one `tl:*` + one
+/// v3.5.9 B-1 production-artifact sentinel — open the checked-in upstream
+/// `syllables.fst` (Hakfa fork: the Taigi fixture's; the shipped one has its own
+/// sentinel below) and probe one `tl:*` + one
 /// `poj:*` membership, plus a cross-family negative. Codex post-impl
 /// B-1 finding #2: `SyllableInventory::open` only validates FST parse,
 /// so loading an unprefixed pre-B asset would succeed but every
@@ -251,17 +252,7 @@ fn poj_family_isolates_divergent_canonicals_from_tl() {
 /// loud here instead of degrading runtime continuous input.
 #[test]
 fn production_syllables_fst_carries_both_tl_and_poj_families() {
-    let path = test_support::production_artifact("syllables.fst");
-    if !path.exists() {
-        // Dev / CI environments that strip the data artifact run
-        // every other test in this file unchanged; skip with a
-        // diagnostic so the absence is visible.
-        eprintln!(
-            "[sentinel] {} missing — production asset not bundled here; skipping",
-            path.display()
-        );
-        return;
-    }
+    let path = test_support::taigi_fixture_artifact("syllables.fst");
     let inv = SyllableInventory::open(&path).expect("open production syllables.fst");
     assert!(
         inv.contains_in(InputMode::Tl, "tsua"),
@@ -284,6 +275,27 @@ fn production_syllables_fst_carries_both_tl_and_poj_families() {
         !inv.contains_in(InputMode::Poj, "tsiah"),
         "TL-shape `tsiah` unexpectedly under poj: family — family routing broken"
     );
+}
+
+/// Hakfa fork: the same sentinel over the inventory Kipan ships — `tl:` keys
+/// holding HagPinPlus syllables of the lects (客 `hag` 四縣, 食 `shid` 海陸, 話 `fa`),
+/// and none of upstream's Taigi ones.
+#[test]
+fn shipped_syllables_fst_carries_hakfa_syllables_under_the_tl_family() {
+    let path = test_support::production_artifact("syllables.fst");
+    let inv = SyllableInventory::open(&path).expect("open the shipped syllables.fst");
+    for syllable in ["hag", "fa", "siid", "shid", "ngai"] {
+        assert!(
+            inv.contains_in(InputMode::Tl, syllable),
+            "`{syllable}` missing"
+        );
+    }
+    for syllable in ["tsua", "tsiah"] {
+        assert!(
+            !inv.contains_in(InputMode::Tl, syllable),
+            "Taigi `{syllable}` shipped"
+        );
+    }
 }
 
 /// Build a `SyllableInventory` from canonical `(toneless, tone)` pairs by
@@ -354,29 +366,64 @@ fn test_deployed_syllables_fst() {
     let fst_path = repo_root.join("assets/dictionaries/syllables.fst");
     let inv = SyllableInventory::open(&fst_path).expect("open deployed syllables.fst");
     println!("Deployed syllables.fst entry count = {}", inv.entry_count());
-    println!("contains tl:ngai = {}", inv.contains_in(InputMode::Tl, "ngai"));
-    println!("contains tl:ngai1 = {}", inv.contains_in(InputMode::Tl, "ngai1"));
-    println!("contains tl:ngai2 = {}", inv.contains_in(InputMode::Tl, "ngai2"));
-    println!("contains tl:fad = {}", inv.contains_in(InputMode::Tl, "fad"));
-    println!("contains tl:seu = {}", inv.contains_in(InputMode::Tl, "seu"));
+    println!(
+        "contains tl:ngai = {}",
+        inv.contains_in(InputMode::Tl, "ngai")
+    );
+    println!(
+        "contains tl:ngai1 = {}",
+        inv.contains_in(InputMode::Tl, "ngai1")
+    );
+    println!(
+        "contains tl:ngai2 = {}",
+        inv.contains_in(InputMode::Tl, "ngai2")
+    );
+    println!(
+        "contains tl:fad = {}",
+        inv.contains_in(InputMode::Tl, "fad")
+    );
+    println!(
+        "contains tl:seu = {}",
+        inv.contains_in(InputMode::Tl, "seu")
+    );
 
     let fst_path = repo_root.join("assets/dictionaries/dictionary.fst");
     let bin_path = repo_root.join("assets/dictionaries/dictionary.bin");
     let prefix_index = lexicon::prefix_index::PrefixIndex::open(&fst_path).expect("open dict fst");
-    let dict = lexicon::dictionary_reader::DictionaryReader::open(&bin_path).expect("open dict bin");
+    let dict =
+        lexicon::dictionary_reader::DictionaryReader::open(&bin_path).expect("open dict bin");
     let rowids = prefix_index.lookup_exact("tl:ngai");
     println!("lookup_exact('tl:ngai') count = {}", rowids.len());
     for rowid in rowids {
         if let Some(record) = dict.record(rowid) {
-            println!("  rowid {}: hanji={:?}, tl={:?}, bitmask={}, subtag={:#x}", rowid, record.hanji, record.tl, record.bitmask, record.kautian_subtag);
-            println!("    tl_toneless_face={:?}", phonetics::KeyFamily::Tl.toneless_face(&record.tl));
+            println!(
+                "  rowid {}: hanji={:?}, tl={:?}, bitmask={}, subtag={:#x}",
+                rowid, record.hanji, record.tl, record.bitmask, record.kautian_subtag
+            );
+            println!(
+                "    tl_toneless_face={:?}",
+                phonetics::KeyFamily::Tl.toneless_face(&record.tl)
+            );
             // Default filter from wire with subcollections active:
             let default_mask = (1 << 0) | (1 << 13) | ((1 << 0) << 14); // kautian on, subcoll active, main enabled
             let filter = lexicon::dictionary_reader::Filter::from_enabled_bitmask(default_mask);
-            println!("    passes_filter with default subcoll: {}", lexicon::dictionary_reader::DictionaryReader::passes_filter(record.bitmask, record.kautian_subtag, &filter));
+            println!(
+                "    passes_filter with default subcoll: {}",
+                lexicon::dictionary_reader::DictionaryReader::passes_filter(
+                    record.bitmask,
+                    record.kautian_subtag,
+                    &filter
+                )
+            );
             let all_on_filter = lexicon::dictionary_reader::Filter::from_enabled_bitmask(u32::MAX);
-            println!("    passes_filter with u32::MAX: {}", lexicon::dictionary_reader::DictionaryReader::passes_filter(record.bitmask, record.kautian_subtag, &all_on_filter));
+            println!(
+                "    passes_filter with u32::MAX: {}",
+                lexicon::dictionary_reader::DictionaryReader::passes_filter(
+                    record.bitmask,
+                    record.kautian_subtag,
+                    &all_on_filter
+                )
+            );
         }
     }
 }
-

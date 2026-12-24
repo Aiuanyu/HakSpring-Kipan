@@ -82,8 +82,9 @@ pub fn derive_abbrev(roman: &str) -> String {
 
 /// ASCII whitespace + hyphen + apostrophe + forced separators (`+`, `=`),
 /// the syllable delimiters of the abbreviation face.
-const SYLLABLE_DELIMITERS: [char; 10] =
-    [' ', '\t', '\n', '\u{0B}', '\u{0C}', '\r', '-', '\'', '+', '='];
+const SYLLABLE_DELIMITERS: [char; 10] = [
+    ' ', '\t', '\n', '\u{0B}', '\u{0C}', '\r', '-', '\'', '+', '=',
+];
 
 /// TL and POJ initials, longest first so a prefix scan takes `tsh` before
 /// `ts` before `t`, `chh` before `ch`, `ng` before `n`
@@ -92,8 +93,8 @@ const SYLLABLE_DELIMITERS: [char; 10] =
 /// starts a TL syllable, and a traditional-POJ `ts…` spelling reads as the
 /// same `ts` unit it would in TL, so the union changes no verdict.
 const ABBREV_INITIALS: &[&str] = &[
-    "tsh", "chh", "zh", "ch", "sh", "rh", "bb", "ts", "ph", "th", "kh", "ng",
-    "p", "m", "b", "t", "n", "l", "k", "g", "s", "j", "h", "f", "v", "z", "c", "q", "x",
+    "tsh", "chh", "zh", "ch", "sh", "rh", "bb", "ts", "ph", "th", "kh", "ng", "p", "m", "b", "t",
+    "n", "l", "k", "g", "s", "j", "h", "f", "v", "z", "c", "q", "x",
 ];
 
 /// The leading spelling unit of one bare (lowercased, diacritic-stripped)

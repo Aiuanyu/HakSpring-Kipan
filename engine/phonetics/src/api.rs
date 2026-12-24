@@ -494,7 +494,7 @@ pub fn tl_display_to_poj_display(text: &str) -> String {
 /// a TPS / English buffer).
 /// Shared helper for rewriting syllable separators in `roman` at typed
 /// boundaries aligned via `typed_syllable_walk`.
-fn rewrite_typed_boundaries<'a>(
+fn rewrite_typed_boundaries(
     mode: InputMode,
     typed: &str,
     reading: &str,
@@ -554,8 +554,7 @@ pub fn render_typed_separators(
 ) -> Option<String> {
     rewrite_typed_boundaries(mode, typed, reading, roman, |at, stored| {
         let &(_, run) = runs.iter().find(|&&(pos, _)| pos == at)?;
-        (stored.len() != run || stored.bytes().any(|b| b != b'-'))
-            .then(|| "-".repeat(run))
+        (stored.len() != run || stored.bytes().any(|b| b != b'-')).then(|| "-".repeat(run))
     })
 }
 
@@ -571,8 +570,7 @@ pub fn apply_forced_separators(
 ) -> Option<String> {
     rewrite_typed_boundaries(mode, typed, reading, roman, |at, stored| {
         let &(_, marker) = markers.iter().find(|&&(pos, _)| pos == at)?;
-        (stored.len() != 1 || stored.chars().next() != Some(marker))
-            .then(|| marker.to_string())
+        (stored.len() != 1 || !stored.starts_with(marker)).then(|| marker.to_string())
     })
 }
 

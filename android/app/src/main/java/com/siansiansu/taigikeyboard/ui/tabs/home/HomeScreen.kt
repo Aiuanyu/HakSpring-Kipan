@@ -35,17 +35,17 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.siansiansu.taigikeyboard.R
+import com.siansiansu.taigikeyboard.content.ContentType
+import com.siansiansu.taigikeyboard.content.FeatureContent
+import com.siansiansu.taigikeyboard.content.FeatureContentLoader
 import com.siansiansu.taigikeyboard.engine.ActiveLect
 import com.siansiansu.taigikeyboard.engine.HakfaLects
 import com.siansiansu.taigikeyboard.engine.LexiconVersion
 import com.siansiansu.taigikeyboard.engine.ReleaseNotesBannerState
 import com.siansiansu.taigikeyboard.engine.ReleaseNotesStore
-import com.siansiansu.taigikeyboard.ime.settings.PrefHelper
-import com.siansiansu.taigikeyboard.content.ContentType
-import com.siansiansu.taigikeyboard.content.FeatureContent
-import com.siansiansu.taigikeyboard.content.FeatureContentLoader
 import com.siansiansu.taigikeyboard.i18n.LocalDisplayLanguage
 import com.siansiansu.taigikeyboard.i18n.generated.L10n
+import com.siansiansu.taigikeyboard.ime.settings.PrefHelper
 import com.siansiansu.taigikeyboard.ui.components.NavigationRow
 import com.siansiansu.taigikeyboard.ui.components.SettingsCard
 import com.siansiansu.taigikeyboard.ui.components.SettingsDivider
@@ -215,7 +215,7 @@ fun HomeScreen(
                         )
                     },
                 )
-                */
+                 */
                 SettingsDivider(Modifier.padding(horizontal = 16.dp))
                 NavigationRow(
                     icon = painterResource(R.drawable.ic_document),

@@ -63,11 +63,12 @@ regex = '''[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.(?:com|net|org|t
 keywords = ["@"]
 
   # Public project addresses and placeholders. Whole-match anchored, per the rule
-  # at the top of this file.
+  # at the top of this file. The gmail address is Kipan's feedback address, shown in
+  # the settings page (`EMAIL_URL`, desktop presentation.rs) — that one address only.
   [[rules.allowlists]]
   description = "public project addresses and placeholders"
   regexTarget = "match"
-  regexes = ['''^(?:info@taigikeyboard\.tw|git@github\.com|noreply@anthropic\.com|[A-Za-z0-9._+-]+@users\.noreply\.github\.com|[A-Za-z0-9._+-]+@example\.(?:com|org|net))$''']
+  regexes = ['''^(?:info@taigikeyboard\.tw|aiuanyu777@gmail\.com|git@github\.com|noreply@anthropic\.com|[A-Za-z0-9._+-]+@users\.noreply\.github\.com|[A-Za-z0-9._+-]+@example\.(?:com|org|net))$''']
 
   # Upstream Inno Setup translation files credit their translators by address in
   # the header, as shipped by jrsoftware; the files are vendored unchanged.

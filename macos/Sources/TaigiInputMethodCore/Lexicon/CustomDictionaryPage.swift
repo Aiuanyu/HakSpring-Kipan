@@ -14,12 +14,29 @@ struct CustomWordRow: Identifiable, Equatable {
     var ngiaupinRow: CustomDictionaryRow?
     var zhioonRow: CustomDictionaryRow?
 
-    var xiienRoman: String { xiienRow?.roman ?? "" }
-    var namxiianRoman: String { namxiianRow?.roman ?? "" }
-    var hoiliugRoman: String { hoiliugRow?.roman ?? "" }
-    var taibuRoman: String { taibuRow?.roman ?? "" }
-    var ngiaupinRoman: String { ngiaupinRow?.roman ?? "" }
-    var zhioonRoman: String { zhioonRow?.roman ?? "" }
+    var xiienRoman: String {
+        xiienRow?.roman ?? ""
+    }
+
+    var namxiianRoman: String {
+        namxiianRow?.roman ?? ""
+    }
+
+    var hoiliugRoman: String {
+        hoiliugRow?.roman ?? ""
+    }
+
+    var taibuRoman: String {
+        taibuRow?.roman ?? ""
+    }
+
+    var ngiaupinRoman: String {
+        ngiaupinRow?.roman ?? ""
+    }
+
+    var zhioonRoman: String {
+        zhioonRow?.roman ?? ""
+    }
 
     /// Hakfa fork: the readings the word has, in the project's order 四南海大平安, for the table's one
     /// readings cell (`tag` is the one-character tag, `name` the lect's name for the tooltip).
@@ -35,7 +52,7 @@ struct CustomWordRow: Identifiable, Equatable {
     }
 
     var allRows: [CustomDictionaryRow] {
-        [xiienRow, namxiianRow, hoiliugRow, taibuRow, ngiaupinRow, zhioonRow].compactMap { $0 }
+        [xiienRow, namxiianRow, hoiliugRow, taibuRow, ngiaupinRow, zhioonRow].compactMap(\.self)
     }
 
     mutating func addRow(_ row: CustomDictionaryRow) {
@@ -47,14 +64,28 @@ struct CustomWordRow: Identifiable, Equatable {
         case 4: ngiaupinRow = row
         case 5: zhioonRow = row
         case 0:
-            if xiienRow == nil { xiienRow = row }
-            if namxiianRow == nil { namxiianRow = row }
-            if hoiliugRow == nil { hoiliugRow = row }
-            if taibuRow == nil { taibuRow = row }
-            if ngiaupinRow == nil { ngiaupinRow = row }
-            if zhioonRow == nil { zhioonRow = row }
+            if xiienRow == nil {
+                xiienRow = row
+            }
+            if namxiianRow == nil {
+                namxiianRow = row
+            }
+            if hoiliugRow == nil {
+                hoiliugRow = row
+            }
+            if taibuRow == nil {
+                taibuRow = row
+            }
+            if ngiaupinRow == nil {
+                ngiaupinRow = row
+            }
+            if zhioonRow == nil {
+                zhioonRow = row
+            }
         default:
-            if xiienRow == nil { xiienRow = row }
+            if xiienRow == nil {
+                xiienRow = row
+            }
         }
     }
 }
@@ -169,7 +200,7 @@ final class CustomDictionaryPageModel {
         taibu: String,
         ngiaupin: String,
         zhioon: String,
-        original: CustomWordRow?
+        original: CustomWordRow?,
     ) async {
         let trimmedHanji = hanji.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedXiien = xiien.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -323,7 +354,7 @@ struct CustomDictionaryPage: View {
                 isHoiliugEnabled: isHoiliugEnabled,
                 isTaibuEnabled: isTaibuEnabled,
                 isNgiaupinEnabled: isNgiaupinEnabled,
-                isZhioonEnabled: isZhioonEnabled
+                isZhioonEnabled: isZhioonEnabled,
             ) { hanji, xiien, namxiian, hoiliug, taibu, ngiaupin, zhioon in
                 Task {
                     await model.saveWord(
@@ -334,7 +365,7 @@ struct CustomDictionaryPage: View {
                         taibu: taibu,
                         ngiaupin: ngiaupin,
                         zhioon: zhioon,
-                        original: word.id.isEmpty ? nil : word
+                        original: word.id.isEmpty ? nil : word,
                     )
                 }
             }
@@ -474,7 +505,7 @@ struct CustomDictionaryEntrySheet: View {
         isTaibuEnabled: Bool,
         isNgiaupinEnabled: Bool,
         isZhioonEnabled: Bool,
-        onSave: @escaping (String, String, String, String, String, String, String) -> Void
+        onSave: @escaping (String, String, String, String, String, String, String) -> Void,
     ) {
         original = word
         self.isXiienEnabled = isXiienEnabled
@@ -551,32 +582,32 @@ struct CustomDictionaryEntrySheet: View {
         let text = hanji.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
 
-        if isXiienEnabled && xiien.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        if isXiienEnabled, xiien.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             if let reading = lookupUniqueReading(hanji: text, lect: 1) {
                 xiien = reading
             }
         }
-        if isNamxiianEnabled && namxiian.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        if isNamxiianEnabled, namxiian.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             if let reading = lookupUniqueReading(hanji: text, lect: 6) {
                 namxiian = reading
             }
         }
-        if isHoiliugEnabled && hoiliug.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        if isHoiliugEnabled, hoiliug.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             if let reading = lookupUniqueReading(hanji: text, lect: 2) {
                 hoiliug = reading
             }
         }
-        if isTaibuEnabled && taibu.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        if isTaibuEnabled, taibu.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             if let reading = lookupUniqueReading(hanji: text, lect: 3) {
                 taibu = reading
             }
         }
-        if isNgiaupinEnabled && ngiaupin.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        if isNgiaupinEnabled, ngiaupin.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             if let reading = lookupUniqueReading(hanji: text, lect: 4) {
                 ngiaupin = reading
             }
         }
-        if isZhioonEnabled && zhioon.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        if isZhioonEnabled, zhioon.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             if let reading = lookupUniqueReading(hanji: text, lect: 5) {
                 zhioon = reading
             }
@@ -595,7 +626,7 @@ struct CustomDictionaryEntrySheet: View {
 
         guard case let .lexicon(filterResp)? = RustEngineBridge.roundtrip(
             payload: .lexicon(Taigi_Engine_LexiconRequest.with { $0.dictionaryFilters = filterReq }),
-            op: "dictionaryFilters"
+            op: "dictionaryFilters",
         ) else { return nil }
         guard case let .dictionaryFiltersResult(filters) = filterResp.result else { return nil }
 
@@ -606,7 +637,7 @@ struct CustomDictionaryEntrySheet: View {
 
         guard case let .lexicon(resp)? = RustEngineBridge.roundtrip(
             payload: .lexicon(Taigi_Engine_LexiconRequest.with { $0.searchByHanji = req }),
-            op: "lookupUniqueReading"
+            op: "lookupUniqueReading",
         ) else { return nil }
         guard case let .searchByHanjiResult(result) = resp.result else { return nil }
         let exactMatches = result.rows.filter { $0.hanji == hanji }

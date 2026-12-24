@@ -16,7 +16,6 @@ import com.siansiansu.taigikeyboard.engine.proto.KipanTwoLinesResult
  * Delegates to the shared Rust `two-line` engine via [RustEngineBridge].
  */
 object HakfaKipanConverter {
-
     data class Pair(
         val han: String,
         val rom: String,
@@ -39,31 +38,30 @@ object HakfaKipanConverter {
 
     internal interface Backend {
         fun convertPunctToRomance(text: String): String
+
         fun convertPunctToHan(text: String): String
+
         fun convertKipanTwoLines(
             text: String,
             autoSpaceRomance: Boolean,
             forceOrder: String,
         ): KipanTwoLinesResult?
+
         fun extractConvertibleTarget(textBeforeCursor: String): ConvertibleTargetResult?
     }
 
     private object RustBackend : Backend {
-        override fun convertPunctToRomance(text: String): String =
-            RustEngineBridge.convertPunctToRomance(text)
+        override fun convertPunctToRomance(text: String): String = RustEngineBridge.convertPunctToRomance(text)
 
-        override fun convertPunctToHan(text: String): String =
-            RustEngineBridge.convertPunctToHan(text)
+        override fun convertPunctToHan(text: String): String = RustEngineBridge.convertPunctToHan(text)
 
         override fun convertKipanTwoLines(
             text: String,
             autoSpaceRomance: Boolean,
             forceOrder: String,
-        ): KipanTwoLinesResult? =
-            RustEngineBridge.convertKipanTwoLines(text, autoSpaceRomance, forceOrder)
+        ): KipanTwoLinesResult? = RustEngineBridge.convertKipanTwoLines(text, autoSpaceRomance, forceOrder)
 
-        override fun extractConvertibleTarget(textBeforeCursor: String): ConvertibleTargetResult? =
-            RustEngineBridge.extractConvertibleTarget(textBeforeCursor)
+        override fun extractConvertibleTarget(textBeforeCursor: String): ConvertibleTargetResult? = RustEngineBridge.extractConvertibleTarget(textBeforeCursor)
     }
 
     @Volatile

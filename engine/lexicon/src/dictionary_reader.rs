@@ -266,7 +266,10 @@ impl DictionaryReader {
                     let subtag_pos = offset + 9;
                     bytes
                         .get(subtag_pos..subtag_pos + 2)
-                        .map(|b| (u16::from_le_bytes(b.try_into().expect("2 bytes")) >> KAUTIAN_SUBTAG_LECT_SHIFT) as u8)
+                        .map(|b| {
+                            (u16::from_le_bytes(b.try_into().expect("2 bytes"))
+                                >> KAUTIAN_SUBTAG_LECT_SHIFT) as u8
+                        })
                         .unwrap_or(0)
                 })
                 .collect()
@@ -544,11 +547,27 @@ mod tests {
     fn lect_gate_keeps_only_the_wanted_lect() {
         let sixian = Filter::from_enabled_bitmask(wire_lect(1));
         assert_eq!(sixian.lect, 1);
-        assert!(DictionaryReader::passes_filter(KAUTIAN_BIT, SUB_MAIN | LECT_SIXIAN, &sixian));
-        assert!(!DictionaryReader::passes_filter(KAUTIAN_BIT, SUB_MAIN | LECT_HAILU, &sixian));
+        assert!(DictionaryReader::passes_filter(
+            KAUTIAN_BIT,
+            SUB_MAIN | LECT_SIXIAN,
+            &sixian
+        ));
+        assert!(!DictionaryReader::passes_filter(
+            KAUTIAN_BIT,
+            SUB_MAIN | LECT_HAILU,
+            &sixian
+        ));
         let hailu = Filter::from_enabled_bitmask(wire_lect(2));
-        assert!(!DictionaryReader::passes_filter(KAUTIAN_BIT, SUB_MAIN | LECT_SIXIAN, &hailu));
-        assert!(DictionaryReader::passes_filter(KAUTIAN_BIT, SUB_MAIN | LECT_HAILU, &hailu));
+        assert!(!DictionaryReader::passes_filter(
+            KAUTIAN_BIT,
+            SUB_MAIN | LECT_SIXIAN,
+            &hailu
+        ));
+        assert!(DictionaryReader::passes_filter(
+            KAUTIAN_BIT,
+            SUB_MAIN | LECT_HAILU,
+            &hailu
+        ));
     }
 
     #[test]
@@ -558,13 +577,21 @@ mod tests {
         assert!(!off.meinong);
         assert!(!DictionaryReader::passes_filter(KAUTIAN_BIT, meinong, &off));
         // an ordinary South Sixian row of the same lect is unaffected
-        assert!(DictionaryReader::passes_filter(KAUTIAN_BIT, SUB_MAIN | LECT_SIXIAN, &off));
+        assert!(DictionaryReader::passes_filter(
+            KAUTIAN_BIT,
+            SUB_MAIN | LECT_SIXIAN,
+            &off
+        ));
         let on = Filter::from_enabled_bitmask(wire_lect(1) | WIRE_MEINONG_BIT);
         assert!(on.meinong);
         assert!(DictionaryReader::passes_filter(KAUTIAN_BIT, meinong, &on));
         // a record with no lect (non-Hakfa data) may use subtag bit 3 as upstream does
         let upstream_accent = SUB_MAIN | (1 << KAUTIAN_SUBTAG_MEINONG_BIT);
-        assert!(DictionaryReader::passes_filter(KAUTIAN_BIT, upstream_accent, &off));
+        assert!(DictionaryReader::passes_filter(
+            KAUTIAN_BIT,
+            upstream_accent,
+            &off
+        ));
         // the all-enabled sentinel shows them
         assert!(Filter::from_enabled_bitmask(u32::MAX).meinong);
     }
@@ -573,24 +600,50 @@ mod tests {
     fn lect_zero_in_filter_or_record_matches_everything() {
         let any = Filter::from_enabled_bitmask(wire_lect(0));
         assert_eq!(any.lect, 0);
-        assert!(DictionaryReader::passes_filter(KAUTIAN_BIT, SUB_MAIN | LECT_SIXIAN, &any));
-        assert!(DictionaryReader::passes_filter(KAUTIAN_BIT, SUB_MAIN | LECT_HAILU, &any));
+        assert!(DictionaryReader::passes_filter(
+            KAUTIAN_BIT,
+            SUB_MAIN | LECT_SIXIAN,
+            &any
+        ));
+        assert!(DictionaryReader::passes_filter(
+            KAUTIAN_BIT,
+            SUB_MAIN | LECT_HAILU,
+            &any
+        ));
         // a record with no lect (non-Hakfa data) passes a lect filter
         let hailu = Filter::from_enabled_bitmask(wire_lect(2));
-        assert!(DictionaryReader::passes_filter(KAUTIAN_BIT, SUB_MAIN, &hailu));
+        assert!(DictionaryReader::passes_filter(
+            KAUTIAN_BIT,
+            SUB_MAIN,
+            &hailu
+        ));
         // the u32::MAX sentinel means every lect
         let all = Filter::from_enabled_bitmask(u32::MAX);
         assert_eq!(all.lect, 0);
-        assert!(DictionaryReader::passes_filter(KAUTIAN_BIT, SUB_MAIN | LECT_HAILU, &all));
+        assert!(DictionaryReader::passes_filter(
+            KAUTIAN_BIT,
+            SUB_MAIN | LECT_HAILU,
+            &all
+        ));
     }
 
     #[test]
     fn lect_bits_never_reach_the_subcollection_gate() {
         // subcollection filtering on, only `name` enabled: a main-only Hailu row still drops
         // its kautian contribution, exactly as a main-only Sixian row does.
-        let f = Filter::from_enabled_bitmask(wire(SRC_KAUTIAN_DEV, true, SUB_NAME) | (2 << WIRE_LECT_SHIFT));
-        assert!(!DictionaryReader::passes_filter(KAUTIAN_BIT, SUB_MAIN | LECT_HAILU, &f));
-        assert!(DictionaryReader::passes_filter(KAUTIAN_BIT, SUB_NAME | LECT_HAILU, &f));
+        let f = Filter::from_enabled_bitmask(
+            wire(SRC_KAUTIAN_DEV, true, SUB_NAME) | (2 << WIRE_LECT_SHIFT),
+        );
+        assert!(!DictionaryReader::passes_filter(
+            KAUTIAN_BIT,
+            SUB_MAIN | LECT_HAILU,
+            &f
+        ));
+        assert!(DictionaryReader::passes_filter(
+            KAUTIAN_BIT,
+            SUB_NAME | LECT_HAILU,
+            &f
+        ));
     }
 
     #[test]

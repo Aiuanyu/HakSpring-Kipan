@@ -40,8 +40,8 @@ final class CandidateIndexLabelTests: XCTestCase {
 
     /// The horizontal page renumbers from the first slot key on every page,
     /// which is what its slot mapping resolves against. The panels draw the
-    /// shipped bare keys unless told otherwise.
-    private static let keys = CandidateSlotKeySet.bareKeyRow
+    /// digits, Kipan's keys under every scheme, unless told otherwise.
+    private static let keys = (1 ... 9).map(String.init)
 
     func testHorizontal_numbersEveryPageFromOne() {
         let panel = HorizontalCandidatePanel(

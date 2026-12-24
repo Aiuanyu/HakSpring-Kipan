@@ -194,7 +194,7 @@ final class SettingsStoreTests: XCTestCase {
     func testTps_picksWithTheKeypad_andKeepsTheStoredSwap() {
         let store = makeStore()
         store.storedIsHanjiFirst = false
-        XCTAssertEqual(store.candidateSlotKeySet, .bareKeys)
+        XCTAssertEqual(store.candidateSlotKeySet, .digits)
 
         store.switchInputMode(.pick(.tps))
 
@@ -203,7 +203,7 @@ final class SettingsStoreTests: XCTestCase {
 
         store.switchInputMode(.toggleTps)
 
-        XCTAssertEqual(store.candidateSlotKeySet, .bareKeys)
+        XCTAssertEqual(store.candidateSlotKeySet, .digits)
     }
 
     func testInputMode_writesTheRawValueOthersCanRead() {
@@ -712,7 +712,7 @@ final class SettingsStoreTests: XCTestCase {
 
         let store = makeStore()
         XCTAssertEqual(store.toneInputScheme, .standard)
-        XCTAssertEqual(store.toneInputScheme.slotKeySet, .bareKeys)
+        XCTAssertEqual(store.toneInputScheme.slotKeySet, .digits)
     }
 
     /// S33: the window ships ON, and the General pane's toggle reaches the

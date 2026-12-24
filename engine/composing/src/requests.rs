@@ -189,6 +189,7 @@ pub fn query(intent: &Intent, engine: &Engine, config: &AppConfig) -> ComposingR
 /// Under a Hanji conversion the request asks for, the list is the word
 /// before the caret's (H4): the tail from [`Engine::word_list_start`] as
 /// [`ListShape::Word`], spans shifted back into the tail's coordinates.
+#[allow(clippy::too_many_arguments)]
 fn handle_fetch_at_pos(
     engine: &Engine,
     now_ms: i64,

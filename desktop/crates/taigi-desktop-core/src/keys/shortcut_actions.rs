@@ -561,7 +561,8 @@ mod tests {
             .collect();
         names.sort();
         names.dedup();
-        assert_eq!(names.len(), 8);
+        // Kipan adds CycleLect, ToggleOutputBothScripts and CycleAnnotationTemplate.
+        assert_eq!(names.len(), ShortcutAction::ALL.len());
         assert_eq!(
             ShortcutAction::OpenLastSettingsPane.default_chord(),
             chord("s", KeyModifiers::CONTROL.with(KeyModifiers::ALT))
@@ -600,7 +601,11 @@ mod tests {
             .collect();
         defaults.sort();
         defaults.dedup();
-        assert_eq!(defaults.len(), 8, "the defaults are all different");
+        assert_eq!(
+            defaults.len(),
+            ShortcutAction::ALL.len(),
+            "the defaults are all different"
+        );
         for action in ShortcutAction::ALL {
             assert_eq!(
                 global_rejection(&action.default_chord()),

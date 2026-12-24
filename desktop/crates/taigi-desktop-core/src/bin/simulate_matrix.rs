@@ -1,21 +1,16 @@
 //! 客話企盤 (HakSpring-Kipan) 全設定打字行為矩陣自動模擬器
-//! 
+//!
 //! 本工具自動驅動真實 Rust 引擎與客話詞庫，遍歷多種設定組合與客話測試語料，
 //! 記錄每一步敲鍵的 Preedit、候選字清單、Lattice 切分與最終送字結果，
 //! 並產出結構化 JSON 與視覺化 HTML 研究報告。
 
-use std::fs;
-use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
+use std::fs;
+use std::path::Path;
 
 use taigi_desktop_core::dictionary_artifacts::DictionaryArtifacts;
 use taigi_desktop_core::engine::{self, CommitContinuousArgs, CommitScript};
-use taigi_desktop_core::platform::DesktopPlatform;
-use taigi_desktop_core::settings::{
-    CandidateDisplayMode, EngineSettings, InputMode, SyllableSeparator,
-};
-
-const PLATFORM: DesktopPlatform = DesktopPlatform::MacOS;
+use taigi_desktop_core::settings::{CandidateDisplayMode, EngineSettings, SyllableSeparator};
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 struct CandidateSnapshot {
@@ -71,7 +66,8 @@ fn create_profiles() -> Vec<SettingProfile> {
         SettingProfile {
             id: "hanji_default".into(),
             name: "1. 標準漢羅（漢字優先 + 雙軌並列 + 無分隔 None）".into(),
-            description: "客話企盤預設：首選出諸夏字，羅馬字以無分隔 HagPinPlus 連寫，候選窗雙軌並列".into(),
+            description:
+                "客話企盤預設：首選出諸夏字，羅馬字以無分隔 HagPinPlus 連寫，候選窗雙軌並列".into(),
             settings: EngineSettings {
                 is_hanji_first: true,
                 candidate_display_mode: CandidateDisplayMode::SideBySide,
@@ -83,7 +79,8 @@ fn create_profiles() -> Vec<SettingProfile> {
         SettingProfile {
             id: "roman_none".into(),
             name: "2. 拼音優先（無分隔 None，HagPinPlus 標準連寫）".into(),
-            description: "客拼正宗 HagPinPlus 風格：首選輸出客拼，音節間完全無分隔連寫（如 fàdséu）".into(),
+            description:
+                "客拼正宗 HagPinPlus 風格：首選輸出客拼，音節間完全無分隔連寫（如 fàdséu）".into(),
             settings: EngineSettings {
                 is_hanji_first: false,
                 candidate_display_mode: CandidateDisplayMode::SideBySide,
@@ -131,7 +128,8 @@ fn create_profiles() -> Vec<SettingProfile> {
         SettingProfile {
             id: "literal_first".into(),
             name: "6. 原碼字串置頂 (Show Typed Text First)".into(),
-            description: "混打外語模式：第 0 位強制保留英文原文，Space 或 Return 可直接送出英數".into(),
+            description: "混打外語模式：第 0 位強制保留英文原文，Space 或 Return 可直接送出英數"
+                .into(),
             settings: EngineSettings {
                 is_hanji_first: true,
                 candidate_display_mode: CandidateDisplayMode::SideBySide,
@@ -273,13 +271,20 @@ fn main() {
 
     let artifacts = DictionaryArtifacts::locate(&dict_dir).expect("詞庫檔案存在");
     let stats = engine::lexicon_install(&artifacts, 1).expect("詞庫成功載入引擎");
-    println!("✓ 詞庫載入成功！總詞條筆數: {} 筆", stats.dictionary_record_count);
+    println!(
+        "✓ 詞庫載入成功！總詞條筆數: {} 筆",
+        stats.dictionary_record_count
+    );
 
     let profiles = create_profiles();
     let test_cases = create_test_cases();
 
-    println!("▶ 測試矩陣規模: {} 組設定 × {} 條測試語料 = {} 場次模擬",
-        profiles.len(), test_cases.len(), profiles.len() * test_cases.len());
+    println!(
+        "▶ 測試矩陣規模: {} 組設定 × {} 條測試語料 = {} 場次模擬",
+        profiles.len(),
+        test_cases.len(),
+        profiles.len() * test_cases.len()
+    );
 
     let mut results: Vec<RunResult> = Vec::new();
     let mut gen: u64 = 5000;
@@ -291,17 +296,18 @@ fn main() {
             let mut steps = Vec::new();
 
             // 1. 逐鍵 append
-            let mut final_transition = None;
             for ch in tc.input.chars() {
                 let s = ch.to_string();
                 let tr = engine::append(&s, &prof.settings, gen).expect("append 成功");
-                
+
                 // 獲取當前候選清單
-                let fetch = engine::fetch_at_pos(&prof.settings, gen, 0)
-                    .expect("fetch 成功");
+                let fetch = engine::fetch_at_pos(&prof.settings, gen, 0).expect("fetch 成功");
                 let cands = fetch.candidates.unwrap_or_default();
-                let top: Vec<CandidateSnapshot> = cands.iter().take(5).enumerate().map(|(idx, c)| {
-                    CandidateSnapshot {
+                let top: Vec<CandidateSnapshot> = cands
+                    .iter()
+                    .take(5)
+                    .enumerate()
+                    .map(|(idx, c)| CandidateSnapshot {
                         slot: idx,
                         hanji: c.hanji.clone(),
                         roman: c.roman.clone(),
@@ -309,8 +315,8 @@ fn main() {
                         canonical_tl: c.canonical_tl.clone(),
                         consumed_bytes: c.consumed_span_end,
                         syllable_count: c.syllable_count,
-                    }
-                }).collect();
+                    })
+                    .collect();
 
                 steps.push(StepSnapshot {
                     key: s,
@@ -318,14 +324,12 @@ fn main() {
                     candidate_count: cands.len(),
                     top_candidates: top,
                 });
-
-                final_transition = Some(tr);
             }
 
             // 2. 模擬確認選字 (首選 commit)
             let fetch = engine::fetch_at_pos(&prof.settings, gen, 0).expect("fetch 成功");
             let cands = fetch.candidates.unwrap_or_default();
-            
+
             let final_output = if let Some(first) = cands.first() {
                 let commit_res = engine::commit_continuous(
                     &CommitContinuousArgs {
@@ -348,7 +352,9 @@ fn main() {
                 "(無候選字)".into()
             };
 
-            let notes = if final_output.contains(&tc.expected_meaning) || tc.expected_meaning.contains(&final_output) {
+            let notes = if final_output.contains(&tc.expected_meaning)
+                || tc.expected_meaning.contains(&final_output)
+            {
                 "命中預期".into()
             } else {
                 "非完全匹配".into()
@@ -356,7 +362,16 @@ fn main() {
 
             print!("  • {:<16} => 送出: {:<12}", tc.input, final_output);
             if !steps.is_empty() {
-                print!(" (首選候選詞: {})", steps.last().unwrap().top_candidates.first().map(|c| c.display_text.as_str()).unwrap_or("無"));
+                print!(
+                    " (首選候選詞: {})",
+                    steps
+                        .last()
+                        .unwrap()
+                        .top_candidates
+                        .first()
+                        .map(|c| c.display_text.as_str())
+                        .unwrap_or("無")
+                );
             }
             println!();
 
@@ -389,7 +404,10 @@ fn main() {
     fs::create_dir_all(&docs_dir).unwrap();
     let html_path = docs_dir.join("kipan_behavior_study.html");
     fs::write(&html_path, &html_content).unwrap();
-    println!("🎉 互動式 HTML 整體研究報告已成功生成: {}", html_path.display());
+    println!(
+        "🎉 互動式 HTML 整體研究報告已成功生成: {}",
+        html_path.display()
+    );
 }
 
 fn generate_html_report(
@@ -400,7 +418,8 @@ fn generate_html_report(
     let mut rows_html = String::new();
 
     for tc in test_cases {
-        rows_html.push_str(&format!(r#"
+        rows_html.push_str(&format!(
+            r#"
         <tr class="corpus-row">
             <td class="corpus-header" colspan="{}">
                 <div class="corpus-title">
@@ -410,12 +429,19 @@ fn generate_html_report(
                 </div>
             </td>
         </tr>
-        "#, profiles.len() + 1, tc.name, tc.input, tc.expected_meaning));
+        "#,
+            profiles.len() + 1,
+            tc.name,
+            tc.input,
+            tc.expected_meaning
+        ));
 
         rows_html.push_str("<tr>\n");
         rows_html.push_str(r#"<td class="cell-label">首位送出結果 (Commit Output)</td>"#);
         for prof in profiles {
-            let res = results.iter().find(|r| r.test_id == tc.id && r.setting_id == prof.id);
+            let res = results
+                .iter()
+                .find(|r| r.test_id == tc.id && r.setting_id == prof.id);
             let out = res.map(|r| r.final_output.as_str()).unwrap_or("-");
             rows_html.push_str(&format!(
                 r#"<td class="cell-result"><span class="output-pill">{}</span></td>"#,
@@ -427,7 +453,9 @@ fn generate_html_report(
         rows_html.push_str("<tr>\n");
         rows_html.push_str(r#"<td class="cell-label">最終候選字清單 (Top 3 Candidates)</td>"#);
         for prof in profiles {
-            let res = results.iter().find(|r| r.test_id == tc.id && r.setting_id == prof.id);
+            let res = results
+                .iter()
+                .find(|r| r.test_id == tc.id && r.setting_id == prof.id);
             let cands_html = if let Some(r) = res {
                 if let Some(last_step) = r.steps.last() {
                     let mut list = String::new();
@@ -458,7 +486,8 @@ fn generate_html_report(
         ));
     }
 
-    format!(r#"<!DOCTYPE html>
+    format!(
+        r#"<!DOCTYPE html>
 <html lang="zh-TW">
 <head>
     <meta charset="UTF-8">

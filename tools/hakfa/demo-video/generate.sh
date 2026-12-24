@@ -78,7 +78,8 @@ if [[ "$PLATFORM" == "android" || "$PLATFORM" == "both" ]]; then
   encode_platform "android" "$SCRIPT_DIR/render_android.swift" 540
 fi
 
-OBS_KIPAN="/Users/gjrobert/NAS/Obsidian/Main/Hak/Kipan"
+# Optional maintainer sync target; override with KIPAN_OBS_DIR.
+OBS_KIPAN="${KIPAN_OBS_DIR:-$HOME/NAS/Obsidian/Main/Hak/Kipan}"
 if [[ -d "$OBS_KIPAN" ]]; then
   OBS_OUT="$OBS_KIPAN/out/$NAME"
   mkdir -p "$OBS_OUT"

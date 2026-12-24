@@ -9,7 +9,7 @@ mod common;
 
 use std::time::{Duration, Instant};
 
-use common::{open_user_data, production_lexicon_ready};
+use common::{open_user_data, taigi_lexicon_ready};
 use protos::engine::{
     composing_request, request, response, AppConfig, CommitAsShown, CommitContinuous,
     CommitOutcome, CommitScript, ComposingRequest, ComposingResponse, FetchAtPos, HanjiConversion,
@@ -59,8 +59,7 @@ fn compose(raw: &str) -> String {
 // user weight leads the edge's pick.
 #[test]
 fn a_picked_word_ranks_the_walks_after_it() {
-    if !production_lexicon_ready() {
-        eprintln!("production artifacts absent — run `make dict`; skipping.");
+    if !taigi_lexicon_ready() {
         return;
     }
     let directory = tempfile::tempdir().unwrap();

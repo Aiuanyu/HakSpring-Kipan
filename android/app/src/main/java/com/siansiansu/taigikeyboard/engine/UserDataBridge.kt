@@ -255,16 +255,30 @@ fun RustEngineBridge.learningRecordSetCount(
         ?.learningRecordSaved
 }
 
-fun RustEngineBridge.learningRecordDelete(record: LearningRecord, lect: Int = 0): LearningRecordDeleted? {
-    val delete = DeleteLearningRecord.newBuilder().setRecord(record).setLect(lect).build()
+fun RustEngineBridge.learningRecordDelete(
+    record: LearningRecord,
+    lect: Int = 0,
+): LearningRecordDeleted? {
+    val delete = DeleteLearningRecord
+        .newBuilder()
+        .setRecord(record)
+        .setLect(lect)
+        .build()
     return userData("learningRecordDelete") { setDeleteLearningRecord(delete) }
         ?.takeIf { it.hasLearningRecordDeleted() }
         ?.learningRecordDeleted
 }
 
 /** Adds the listed row's word to the custom dictionary (a learned phrase is then forgotten, a frequency row kept); a refusal keeps the row. */
-fun RustEngineBridge.learningRecordAddToCustomDictionary(record: LearningRecord, lect: Int = 0): LearningRecordAddedToCustomDictionary? {
-    val add = AddLearningRecordToCustomDictionary.newBuilder().setRecord(record).setLect(lect).build()
+fun RustEngineBridge.learningRecordAddToCustomDictionary(
+    record: LearningRecord,
+    lect: Int = 0,
+): LearningRecordAddedToCustomDictionary? {
+    val add = AddLearningRecordToCustomDictionary
+        .newBuilder()
+        .setRecord(record)
+        .setLect(lect)
+        .build()
     return userData("learningRecordAddToCustomDictionary") { setAddLearningRecordToCustomDictionary(add) }
         ?.takeIf { it.hasLearningRecordAddedToCustomDictionary() }
         ?.learningRecordAddedToCustomDictionary

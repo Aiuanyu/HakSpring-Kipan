@@ -339,8 +339,7 @@ fn separator_layers(canonical: &str, mode: InputMode) -> SeparatorLayers {
         if !barriers.contains(&projected) {
             barriers.push(projected);
         }
-        if matches!(marker, '+' | '=')
-            && !forced_separators.iter().any(|&(at, _)| at == projected)
+        if matches!(marker, '+' | '=') && !forced_separators.iter().any(|&(at, _)| at == projected)
         {
             forced_separators.push((projected, marker));
         }
@@ -357,13 +356,13 @@ fn separator_layers(canonical: &str, mode: InputMode) -> SeparatorLayers {
     }
 }
 
+/// `(shadow, hyphen_runs, forced_separators)` of one raw buffer.
+type RawSeparators = (String, Vec<(usize, usize)>, Vec<(usize, char)>);
+
 /// Extract `(shadow, hyphen_runs, forced_separators)` for `raw` without
 /// needing a `SyllableInventory`, used when learning a single-segment phrase
 /// with typed `-` / `+` / `=` markers.
-pub(crate) fn separators_for_raw(
-    raw: &str,
-    mode: InputMode,
-) -> (String, Vec<(usize, usize)>, Vec<(usize, char)>) {
+pub(crate) fn separators_for_raw(raw: &str, mode: InputMode) -> RawSeparators {
     let lower = lookup_form(raw);
     let (canonical, _) = canonicalize_poj_shadow(&lower, mode);
     let layers = separator_layers(&canonical, mode);
@@ -651,7 +650,7 @@ pub(crate) fn left_anchored_keys_and_restrictions(
             && remainder_has_closed_syllable(shadow, end, mode, barriers)
     };
     let survives_as_phrase = |end: usize| has_phrase_reading(end) && !is_closed_dead_end(end);
-    // hakfa: TL mode too. Hakka entering-tone codas `b d g` are also onsets,
+    // hakfa: TL mode too. Hakfa entering-tone codas `b d g` are also onsets,
     // so `hed|ui` vs `he|dui` straddles constantly; without this `he` is
     // unreachable once `hed` parses (docs/hakfa/candidates.md).
     let is_straddled_prefix = |end: usize| {
@@ -668,8 +667,10 @@ pub(crate) fn left_anchored_keys_and_restrictions(
         mode == InputMode::Tl
             && max_single_end.is_some_and(|max_end| {
                 matches!(lowered.get(end..max_end), Some("m" | "n" | "ng"))
-                    && valid_span_endings_lowered_with_barriers(&lowered, end, inv, mode, 1, barriers)
-                        .contains(&max_end)
+                    && valid_span_endings_lowered_with_barriers(
+                        &lowered, end, inv, mode, 1, barriers,
+                    )
+                    .contains(&max_end)
             })
     };
 
@@ -1377,9 +1378,7 @@ fn fused_shadow_with_barriers(
 pub(crate) fn custom_toneless_key(roman: &str, mode: InputMode) -> Option<String> {
     let reading = match mode {
         InputMode::Tps => roman.to_owned(),
-        InputMode::Tl | InputMode::Poj | InputMode::English => {
-            roman.replace([' ', '+', '='], "-")
-        }
+        InputMode::Tl | InputMode::Poj | InputMode::English => roman.replace([' ', '+', '='], "-"),
     };
     let toneless = strip_tones_for_mode(&fused_shadow(&reading, mode), mode);
     if toneless.is_empty() {

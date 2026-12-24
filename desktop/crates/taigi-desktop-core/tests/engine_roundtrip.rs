@@ -1,5 +1,4 @@
-//! End-to-end round trips against the REAL dictionary artefacts
-//! (the repo-root `assets/dictionaries`, the files the installer ships), so
+//! End-to-end round trips against real dictionary artefacts (`common`), so
 //! the envelope, the install path and the composing/continuous ops are
 //! proven on the host before a Windows machine ever runs them.
 //!
@@ -7,33 +6,14 @@
 //! same lock and its own generation: two tests interleaving `Append`s under
 //! different generations would reset each other mid-composition.
 
-use std::path::PathBuf;
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Mutex, OnceLock};
+mod common;
 
+use std::sync::atomic::{AtomicU64, Ordering};
+
+use common::{engine_lock as engine, hakfa_engine_lock as hakfa_engine};
 use protos::engine::CommitOutcome;
-use taigi_desktop_core::dictionary_artifacts::DictionaryArtifacts;
 use taigi_desktop_core::engine::{self, CommitContinuousArgs, Effect};
 use taigi_desktop_core::settings::{EngineSettings, InputMode};
-
-fn dictionaries_dir() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../assets/dictionaries")
-}
-
-/// Installs the lexicon once per test process and hands out the engine lock.
-fn engine() -> std::sync::MutexGuard<'static, ()> {
-    static LOCK: Mutex<()> = Mutex::new(());
-    static INSTALLED: OnceLock<engine::LexiconInstallStats> = OnceLock::new();
-    let guard = LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-    INSTALLED.get_or_init(|| {
-        let artifacts =
-            DictionaryArtifacts::locate(&dictionaries_dir()).expect("repo dictionaries present");
-        let stats = engine::lexicon_install(&artifacts, 1).expect("lexicon installs");
-        assert!(stats.dictionary_record_count > 20_000, "{stats:?}");
-        stats
-    });
-    guard
-}
 
 /// Fresh generation per test, from 1000 like the macOS `TestFixtures`, so a
 /// composition left behind by one test is dropped by the next.
@@ -189,10 +169,9 @@ fn tl_display_to_tps_spells_a_reading_in_tps() {
     );
 }
 
-
 #[test]
 fn hakfa_fetch_candidates_for_ngai_and_fadseu() {
-    let _engine = engine();
+    let _engine = hakfa_engine();
     let settings = EngineSettings::default();
     let generation = fresh_generation();
     let transition = compose("ngai", &settings, generation);
@@ -204,7 +183,10 @@ fn hakfa_fetch_candidates_for_ngai_and_fadseu() {
         .expect("continuous phase answers with a list");
     println!(
         "candidates for ngai: {:?}",
-        candidates.iter().map(|c| (&c.display_text, &c.hanji, &c.canonical_tl)).collect::<Vec<_>>()
+        candidates
+            .iter()
+            .map(|c| (&c.display_text, &c.hanji, &c.canonical_tl))
+            .collect::<Vec<_>>()
     );
     engine::reset(generation);
 
@@ -217,7 +199,10 @@ fn hakfa_fetch_candidates_for_ngai_and_fadseu() {
         .expect("continuous phase answers with a list");
     println!(
         "candidates for fadseu: {:?}",
-        candidates.iter().map(|c| (&c.display_text, &c.hanji, &c.canonical_tl)).collect::<Vec<_>>()
+        candidates
+            .iter()
+            .map(|c| (&c.display_text, &c.hanji, &c.canonical_tl))
+            .collect::<Vec<_>>()
     );
     engine::reset(generation);
 }
@@ -237,7 +222,7 @@ fn hakfa_candidates(input: &str, settings: &EngineSettings) -> Vec<String> {
 /// single-character entry in MOE or certification data are typed as one syllable.
 #[test]
 fn hakfa_supp_dict_single_chars_reachable() {
-    let _engine = engine();
+    let _engine = hakfa_engine();
     let settings = EngineSettings::default();
     for (input, hanji) in [
         ("lam", "藍"),
@@ -259,7 +244,7 @@ fn hakfa_supp_dict_single_chars_reachable() {
 /// The supplement is its own source: with bit 6 off at the engine, its characters are gone.
 #[test]
 fn hakfa_supp_dict_is_its_own_source() {
-    let _engine = engine();
+    let _engine = hakfa_engine();
     let mut settings = EngineSettings::default();
     settings.dictionary_sources.kungge = false;
     let candidates = hakfa_candidates("lam", &settings);
@@ -273,7 +258,7 @@ fn hakfa_supp_dict_is_its_own_source() {
 /// 護理師 is only in the certification lists, so it follows bit 1 alone.
 #[test]
 fn hakfa_cert_is_its_own_source() {
-    let _engine = engine();
+    let _engine = hakfa_engine();
     let mut settings = EngineSettings::default();
     settings.dictionary_sources.kautian = false;
     let candidates = hakfa_candidates("fulisii", &settings);
@@ -572,7 +557,10 @@ fn default_toggles_resolve_their_badge_sources() {
 
 #[test]
 fn hakfa_slot_keys_are_digits_and_letters_remain_inputs() {
-    use taigi_desktop_core::keys::{CandidateSlotKeySet, ComposingKeyBindings, ComposingKeyIntent, KeyEventSnapshot, KeyModifiers};
+    use taigi_desktop_core::keys::{
+        CandidateSlotKeySet, ComposingKeyBindings, ComposingKeyIntent, KeyEventSnapshot,
+        KeyModifiers,
+    };
     use taigi_desktop_core::platform::DesktopPlatform;
     const PLATFORM: DesktopPlatform = DesktopPlatform::MacOS;
     let bindings = ComposingKeyBindings::default();
@@ -582,12 +570,18 @@ fn hakfa_slot_keys_are_digits_and_letters_remain_inputs() {
     let key1 = KeyEventSnapshot::text("1", KeyModifiers::NONE);
     assert_eq!(
         ComposingKeyIntent::intent(&key1, true, true, &bindings, PLATFORM),
-        ComposingKeyIntent::SelectCandidateSlot { slot: 0, flip: false }
+        ComposingKeyIntent::SelectCandidateSlot {
+            slot: 0,
+            flip: false
+        }
     );
     let key2 = KeyEventSnapshot::text("2", KeyModifiers::NONE);
     assert_eq!(
         ComposingKeyIntent::intent(&key2, true, true, &bindings, PLATFORM),
-        ComposingKeyIntent::SelectCandidateSlot { slot: 1, flip: false }
+        ComposingKeyIntent::SelectCandidateSlot {
+            slot: 1,
+            flip: false
+        }
     );
 
     // 候選窗開啟時：字母 f, d, q, z, x, v 保持為輸入字母，絕不誤觸選字
@@ -602,11 +596,11 @@ fn hakfa_slot_keys_are_digits_and_letters_remain_inputs() {
 }
 
 /// A shorter syllable stays listed when the next syllable starts with the longer
-/// one's coda: `he|dui` beside `hed`. Hakka `b d g` are codas and onsets both
+/// one's coda: `he|dui` beside `hed`. Hakfa `b d g` are codas and onsets both
 /// (docs/hakfa/candidates.md).
 #[test]
 fn hakfa_shorter_syllable_listed_when_coda_is_next_onset() {
-    let _engine = engine();
+    let _engine = hakfa_engine();
     let settings = EngineSettings::default();
     let candidates = hakfa_candidates("heduioigefibo", &settings);
     assert!(
@@ -629,7 +623,7 @@ fn hakfa_shorter_syllable_listed_when_coda_is_next_onset() {
 /// where the joined form would be misread (docs/hakfa/hpp-apostrophe.md).
 #[test]
 fn hakfa_none_separator_writes_hpp_apostrophe() {
-    let _engine = engine();
+    let _engine = hakfa_engine();
     let settings = EngineSettings::default();
     let generation = fresh_generation();
     compose("iien", &settings, generation);
@@ -650,7 +644,7 @@ fn hakfa_none_separator_writes_hpp_apostrophe() {
 
 #[test]
 fn siih_partial_prefix_qualifies_for_whole_input_sentence_on_punctuation() {
-    let _engine = engine();
+    let _engine = hakfa_engine();
     let settings = EngineSettings::default();
     let generation = fresh_generation();
     compose("siih", &settings, generation);

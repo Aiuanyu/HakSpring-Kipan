@@ -637,22 +637,31 @@ pub fn cell_with_hanji<'a>(cells: &'a [Cell], hanji: &str) -> &'a Cell {
         .unwrap_or_else(|| panic!("no candidate with hanji {hanji}; got {cells:?}"))
 }
 
-/// Installs the production lexicon (`assets/dictionaries/`) once per test process;
+/// Installs the shipped Hakfa lexicon (`assets/dictionaries/`) once per test process;
 /// `false` (callers soft-skip) when the artifacts are absent — run `make dict`.
 pub fn production_lexicon_ready() -> bool {
     static READY: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *READY.get_or_init(|| {
-        let Some(artifacts) = test_support::ProductionArtifacts::locate() else {
-            return false;
-        };
-        let paths = lexicon::LexiconPaths::validated(
-            &artifacts.dictionary_fst,
-            &artifacts.dictionary_bin,
-            &artifacts.association_bin,
-            &artifacts.syllables_fst,
-            0,
-        )
-        .expect("validate production LexiconPaths");
-        lexicon::EngineHandle::install(paths).is_ok()
+        test_support::ProductionArtifacts::locate().is_some_and(|found| install_artifacts(&found))
     })
+}
+
+/// Installs the Taigi fixture once per test process, for the upstream suites that
+/// type Taigi: the shipped lexicon holds none of their words. A process uses this
+/// or [`production_lexicon_ready`], never both.
+pub fn taigi_lexicon_ready() -> bool {
+    static READY: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *READY.get_or_init(|| install_artifacts(&test_support::ProductionArtifacts::taigi_fixture()))
+}
+
+fn install_artifacts(artifacts: &test_support::ProductionArtifacts) -> bool {
+    let paths = lexicon::LexiconPaths::validated(
+        &artifacts.dictionary_fst,
+        &artifacts.dictionary_bin,
+        &artifacts.association_bin,
+        &artifacts.syllables_fst,
+        0,
+    )
+    .expect("validate LexiconPaths");
+    lexicon::EngineHandle::install(paths).is_ok()
 }

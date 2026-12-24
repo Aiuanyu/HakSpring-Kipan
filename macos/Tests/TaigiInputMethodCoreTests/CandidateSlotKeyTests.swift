@@ -1,5 +1,5 @@
-// The keys that pick a candidate out of the nine slots: the bare letters
-// under Standard, the bare digits under Telex.
+// The keys that pick a candidate out of the nine slots: the bare digits,
+// under every tone scheme.
 
 import AppKit
 import Carbon.HIToolbox
@@ -28,8 +28,8 @@ final class CandidateSlotKeyTests: XCTestCase {
     }
 
     /// The set is the shipped one: a store with nothing recorded reads it.
-    func testTheBareKeys_areTheShippedSet() throws {
-        XCTAssertEqual(try makeScratchSettingsStore().toneInputScheme.slotKeySet, .bareKeys)
+    func testTheDigits_areTheShippedSet() throws {
+        XCTAssertEqual(try makeScratchSettingsStore().toneInputScheme.slotKeySet, .digits)
     }
 
     /// The labels the window draws are the keys the core picks with: the

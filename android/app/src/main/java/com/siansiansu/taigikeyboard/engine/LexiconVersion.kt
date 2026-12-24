@@ -13,7 +13,9 @@ data class LexiconVersionInfo(
 ) {
     fun displaySummary(): String =
         if (recordCount > 0) {
-            val formatted = java.text.NumberFormat.getIntegerInstance().format(recordCount)
+            val formatted = java.text.NumberFormat
+                .getIntegerInstance()
+                .format(recordCount)
             "$version（$formatted 條詞）"
         } else {
             version

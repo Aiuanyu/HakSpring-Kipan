@@ -18,10 +18,8 @@ pub(crate) static HAKFA_INITIALS: Lazy<HashSet<&'static str>> = Lazy::new(|| {
         // 四縣核心聲母
         "b", "p", "m", "f", "v", "d", "t", "n", "l", "g", "k", "ng", "h", "z", "c", "s",
         // 細音聲母 (GIP / HagPinPlus 正式分工)
-        "j", "q", "x",
-        // 他腔擴充聲母
-        "zh", "ch", "sh", "rh", "bb",
-        // 零聲母
+        "j", "q", "x", // 他腔擴充聲母
+        "zh", "ch", "sh", "rh", "bb", // 零聲母
         "",
     ]
     .into_iter()
@@ -43,8 +41,7 @@ pub(crate) static HAKFA_FINALS: Lazy<HashSet<&'static str>> = Lazy::new(|| {
         // 單元音與特殊元音
         "a", "e", "i", "o", "u", "ii", "er", "oo", "ee",
         // 複元音 (二合與三合元音)
-        "ai", "au", "eu", "ia", "ie", "io", "iu", "oi", "ua", "ue", "ui",
-        "iau", "ieu", "uai",
+        "ai", "au", "eu", "ia", "ie", "io", "iu", "oi", "ua", "ue", "ui", "iau", "ieu", "uai",
         // 陽聲韻
         "am", "an", "ang", "em", "en", "eng", "im", "in", "ing", "on", "ong", "um", "un", "ung",
         "iam", "ian", "ien", "iang", "iong", "iun", "uan", "uang", "uen",
@@ -64,8 +61,8 @@ pub(crate) static HAKFA_FINALS: Lazy<HashSet<&'static str>> = Lazy::new(|| {
 /// 客話簡拼縮寫子音 (長度優先排序以確保多字母聲母如 zh/ch/sh/rh/ng 先行匹配)
 #[allow(dead_code)]
 pub(crate) static HAKFA_ABBREV_INITIALS: &[&str] = &[
-    "zh", "ch", "sh", "rh", "ng", "bb",
-    "b", "p", "m", "f", "v", "d", "t", "n", "l", "g", "k", "h", "z", "c", "s", "j", "q", "x",
+    "zh", "ch", "sh", "rh", "ng", "bb", "b", "p", "m", "f", "v", "d", "t", "n", "l", "g", "k", "h",
+    "z", "c", "s", "j", "q", "x",
 ];
 
 /// 客話四縣調號與變音符號 (HagPinPlus)
@@ -95,17 +92,18 @@ pub(crate) static HAKFA_TONE_NUM_TO_COMBINING: Lazy<HashMap<&'static str, &'stat
     });
 
 /// 結合符號轉客話調號
-pub(crate) static HAKFA_COMBINING_TO_TONE_NUM: Lazy<HashMap<char, &'static str>> = Lazy::new(|| {
-    [
-        ('\u{0301}', "1"), // 銳音 -> 陰平 24
-        ('\u{0300}', "2"), // 重音 -> 上聲 31 (或陰入 4)
-        ('\u{030c}', "5"), // 抑揚 -> 陽平 11
-        ('\u{0304}', "7"), // 長音 -> 陽去
-        ('\u{0306}', "9"), // 短音
-    ]
-    .into_iter()
-    .collect()
-});
+pub(crate) static HAKFA_COMBINING_TO_TONE_NUM: Lazy<HashMap<char, &'static str>> =
+    Lazy::new(|| {
+        [
+            ('\u{0301}', "1"), // 銳音 -> 陰平 24
+            ('\u{0300}', "2"), // 重音 -> 上聲 31 (或陰入 4)
+            ('\u{030c}', "5"), // 抑揚 -> 陽平 11
+            ('\u{0304}', "7"), // 長音 -> 陽去
+            ('\u{0306}', "9"), // 短音
+        ]
+        .into_iter()
+        .collect()
+    });
 
 /// 切分客話音節為 (聲母, 韻母)
 pub(crate) fn split_hakfa_initial_final(text: &str) -> Option<(&str, &str)> {
@@ -158,8 +156,13 @@ pub fn strip_hakfa_tone_mark(text: &str) -> (String, String) {
     // 入聲判斷：若為重音符號且結尾是塞音 (b, d, g, p, t, k)，四縣為陰入 (4)
     if tone_num == "2" {
         if let Some((_, fin)) = split_hakfa_initial_final(&nfc_bare) {
-            if fin.ends_with('b') || fin.ends_with('d') || fin.ends_with('g')
-                || fin.ends_with('p') || fin.ends_with('t') || fin.ends_with('k') {
+            if fin.ends_with('b')
+                || fin.ends_with('d')
+                || fin.ends_with('g')
+                || fin.ends_with('p')
+                || fin.ends_with('t')
+                || fin.ends_with('k')
+            {
                 tone_num = "4".to_string();
             }
         }

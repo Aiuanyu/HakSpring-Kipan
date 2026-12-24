@@ -47,10 +47,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.TextStyle
-import com.siansiansu.taigikeyboard.ime.text.candidates.CANDIDATE_LINE_HEIGHT_FACTOR
-import com.siansiansu.taigikeyboard.ime.text.candidates.CandidateLineHeightStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -64,6 +62,8 @@ import com.siansiansu.taigikeyboard.i18n.stringRes
 import com.siansiansu.taigikeyboard.ime.dictionary.TaigiWord
 import com.siansiansu.taigikeyboard.ime.settings.BracketAnnotation
 import com.siansiansu.taigikeyboard.ime.settings.CandidateDisplayMode
+import com.siansiansu.taigikeyboard.ime.text.candidates.CANDIDATE_LINE_HEIGHT_FACTOR
+import com.siansiansu.taigikeyboard.ime.text.candidates.CandidateLineHeightStyle
 import com.siansiansu.taigikeyboard.ime.text.candidates.CandidateRowLayout
 import com.siansiansu.taigikeyboard.ime.text.candidates.candidateCellBackground
 import com.siansiansu.taigikeyboard.ime.text.candidates.candidateCellText

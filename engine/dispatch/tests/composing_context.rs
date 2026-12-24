@@ -115,7 +115,7 @@ fn commit(text: &str, roman: &str, now_ms: i64) {
 // One process, one test: the composing and next-word singletons are shared.
 #[test]
 fn the_previous_word_reranks_the_candidates() {
-    if !common::production_lexicon_ready() {
+    if !common::taigi_lexicon_ready() {
         return;
     }
     user_data_open();

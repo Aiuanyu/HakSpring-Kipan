@@ -98,11 +98,9 @@ pub(crate) fn run_build(output_path: &str) -> Result<BuildStats, String> {
 pub(crate) fn run_build_set(output_path: &str) -> Result<usize, String> {
     let stdin = io::stdin();
     let mut keys: Vec<String> = Vec::new();
-    let mut line_no: usize = 0;
 
-    for line_res in stdin.lock().lines() {
-        line_no += 1;
-        let line = line_res.map_err(|e| format!("line {}: read error: {}", line_no, e))?;
+    for (index, line_res) in stdin.lock().lines().enumerate() {
+        let line = line_res.map_err(|e| format!("line {}: read error: {}", index + 1, e))?;
         let trimmed = line.trim();
         if !trimmed.is_empty() {
             keys.push(trimmed.to_string());

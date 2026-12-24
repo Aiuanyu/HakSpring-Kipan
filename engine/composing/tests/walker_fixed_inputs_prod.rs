@@ -5,9 +5,7 @@
 //! (狗岫 picked for the edge before P5a); the rest pin what the walker already
 //! got right.
 
-use crate::common::{
-    config, default_sources_bitmask, fetch_cells, production_lexicon_ready, Fetch,
-};
+use crate::common::{config, default_sources_bitmask, fetch_cells, taigi_lexicon_ready, Fetch};
 
 /// A fresh install's sources, no literal roman row.
 fn fresh_install_fetch() -> Fetch {
@@ -20,8 +18,7 @@ fn fresh_install_fetch() -> Fetch {
 
 #[test]
 fn fixed_inputs_put_the_intended_word_at_slot_0() {
-    if !production_lexicon_ready() {
-        eprintln!("production artifacts absent — run `make dict`; skipping.");
+    if !taigi_lexicon_ready() {
         return;
     }
     // trace (candidate_dump, default sources, E1 P3 walker_cost):
@@ -57,8 +54,7 @@ fn fixed_inputs_put_the_intended_word_at_slot_0() {
 
 #[test]
 fn list_orders_the_words_after_slot_0_by_corpus_count() {
-    if !production_lexicon_ready() {
-        eprintln!("production artifacts absent — run `make dict`; skipping.");
+    if !taigi_lexicon_ready() {
         return;
     }
     // E1 P5b — the list shares slot 0's corpus scale. trace (word_unigrams,
@@ -77,8 +73,7 @@ fn list_orders_the_words_after_slot_0_by_corpus_count() {
 
 #[test]
 fn tps_typed_marks_and_spaces_pin_the_reading() {
-    if !production_lexicon_ready() {
-        eprintln!("production artifacts absent — run `make dict`; skipping.");
+    if !taigi_lexicon_ready() {
         return;
     }
     // §17 case 4 (2026-10-10 TPS real-text sim). trace (candidate_dump,

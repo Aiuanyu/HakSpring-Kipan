@@ -13,6 +13,12 @@ pub extern "C" fn alloc(len: usize) -> *mut u8 {
     ptr
 }
 
+/// Frees a buffer [`alloc`] or a converter returned.
+///
+/// # Safety
+///
+/// `ptr` must come from [`alloc`] or a packed converter result with this same
+/// `len`, and must not be used or freed again.
 #[no_mangle]
 pub unsafe extern "C" fn dealloc(ptr: *mut u8, len: usize) {
     if !ptr.is_null() && len > 0 {
@@ -37,6 +43,11 @@ unsafe fn read_utf8(ptr: *const u8, len: usize) -> String {
     String::from_utf8_lossy(slice).into_owned()
 }
 
+/// Converts Kipan text; the packed result is UTF-8 JSON.
+///
+/// # Safety
+///
+/// Each pointer must be null or valid for reads of its paired length.
 #[no_mangle]
 pub unsafe extern "C" fn convert_kipan_text_json(
     text_ptr: *const u8,
@@ -57,6 +68,11 @@ pub unsafe extern "C" fn convert_kipan_text_json(
     pack_output(json)
 }
 
+/// Rewrites punctuation to its half-width form; the packed result is UTF-8.
+///
+/// # Safety
+///
+/// `ptr` must be null or valid for reads of `len` bytes.
 #[no_mangle]
 pub unsafe extern "C" fn convert_punct_to_romance_utf8(ptr: *const u8, len: usize) -> u64 {
     let input = read_utf8(ptr, len);
@@ -64,6 +80,11 @@ pub unsafe extern "C" fn convert_punct_to_romance_utf8(ptr: *const u8, len: usiz
     pack_output(out.into_bytes())
 }
 
+/// Rewrites punctuation to its full-width form; the packed result is UTF-8.
+///
+/// # Safety
+///
+/// `ptr` must be null or valid for reads of `len` bytes.
 #[no_mangle]
 pub unsafe extern "C" fn convert_punct_to_han_utf8(ptr: *const u8, len: usize) -> u64 {
     let input = read_utf8(ptr, len);

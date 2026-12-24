@@ -1,0 +1,11 @@
+{
+  "id": "hakfa-tone-da",
+  "source": "docs/hakfa/tone-input.md §1: `da` + Ctrl+3 → `dà`; 教典 and the 115 basic list: 打, Sixian `dà` (da31).",
+  "settings": { "output": "roman" },
+  "steps": [
+    { "type": "text", "value": "da" },
+    { "type": "key", "value": "ctrl+3" },
+    { "type": "pick", "hanji": "打", "tl": "dà" }
+  ],
+  "expect": { "first_hanji_candidate": { "hanji": "打", "tl": "dà" }, "committed": "dà" }
+}

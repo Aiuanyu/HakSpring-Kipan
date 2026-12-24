@@ -305,6 +305,9 @@ def effects_of(paths: Iterable[str], graph: EngineGraph) -> Effects:
         elif top == "desktop":
             effects.platforms |= {"desktop", "windows", "linux", "macos-rust", "macos"}
             effects.macos_archive = True
+            if path.startswith("desktop/fixtures/taigi-dictionaries/"):
+                # The engine's Taigi suites type against it too.
+                effects.engine_leaf_crates |= {"composing", "lexicon", "dispatch"}
         elif top == "e2e":
             effects.python.add("e2e")
         elif top == "emoji":

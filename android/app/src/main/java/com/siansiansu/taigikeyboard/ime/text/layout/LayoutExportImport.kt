@@ -96,22 +96,23 @@ object LayoutExportImport {
             }
 
             val currentNames = existingLayouts.map { it.name }.toMutableList()
-            rawLayoutObjects.mapNotNull { obj ->
-                val decoded = CustomLayout.fromJson(obj, tables) ?: return@mapNotNull null
-                if (!tables.isValid(decoded)) return@mapNotNull null
+            rawLayoutObjects
+                .mapNotNull { obj ->
+                    val decoded = CustomLayout.fromJson(obj, tables) ?: return@mapNotNull null
+                    if (!tables.isValid(decoded)) return@mapNotNull null
 
-                val newId = UUID.randomUUID().toString()
-                val originalName = decoded.name.ifBlank { "Imported Layout" }
-                val finalName = resolveUniqueName(originalName, currentNames)
-                currentNames.add(finalName)
+                    val newId = UUID.randomUUID().toString()
+                    val originalName = decoded.name.ifBlank { "Imported Layout" }
+                    val finalName = resolveUniqueName(originalName, currentNames)
+                    currentNames.add(finalName)
 
-                decoded.copy(
-                    id = newId,
-                    name = finalName,
-                )
-            }.also {
-                if (it.isEmpty()) throw IllegalArgumentException("Failed to decode any valid custom layouts")
-            }
+                    decoded.copy(
+                        id = newId,
+                        name = finalName,
+                    )
+                }.also {
+                    if (it.isEmpty()) throw IllegalArgumentException("Failed to decode any valid custom layouts")
+                }
         }
 
     /** Convenience method to import a single custom layout. */

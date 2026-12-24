@@ -114,7 +114,7 @@ final class RetiredSettingsCleanupTests: XCTestCase {
         XCTAssertNil(userDefaults.object(forKey: "candidateSlotModifier"))
         XCTAssertEqual(
             SettingsStore(userDefaults: userDefaults).toneInputScheme.slotKeySet,
-            .bareKeys,
+            .digits,
         )
     }
 

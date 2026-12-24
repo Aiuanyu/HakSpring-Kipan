@@ -63,9 +63,29 @@ fn rust_cjk_ranges_equal_the_pipeline_table() {
 /// to `search_by_hanji`, which finds its `dictionary.csv` row.
 #[test]
 fn shipped_characters_beyond_extension_e_reach_the_hanji_search() {
+    // trace: dictionary.csv rows — 𰣻 U+308FB (Ext G) / ko, 丸 U+2F801
+    // (Compatibility Supplement) / huân, 嗀 U+FA0D (Compatibility) / khak.
+    assert_hanji_search_finds(
+        &ProductionArtifacts::taigi_fixture(),
+        &[
+            ("\u{308FB}", "ko"),
+            ("\u{2F801}", "huân"),
+            ("\u{FA0D}", "khak"),
+        ],
+    );
+}
+
+/// Hakfa fork: the shipped dictionary writes everyday words with characters
+/// beyond the BMP — 𠊎 U+2028E / ngǎi, 𢯭 U+22BED / ten.
+#[test]
+fn shipped_hakfa_characters_beyond_the_bmp_reach_the_hanji_search() {
     let Some(artifacts) = ProductionArtifacts::locate() else {
         return;
     };
+    assert_hanji_search_finds(&artifacts, &[("\u{2028E}", "ngǎi"), ("\u{22BED}", "ten")]);
+}
+
+fn assert_hanji_search_finds(artifacts: &ProductionArtifacts, rows: &[(&str, &str)]) {
     let _lock = engine_install_lock();
     let paths = LexiconPaths::validated(
         &artifacts.dictionary_fst,
@@ -77,13 +97,7 @@ fn shipped_characters_beyond_extension_e_reach_the_hanji_search() {
     .expect("production artifacts validate");
     EngineHandle::install(paths).expect("production artifacts install");
 
-    // trace: dictionary.csv rows — 𰣻 U+308FB (Ext G) / ko, 丸 U+2F801
-    // (Compatibility Supplement) / huân, 嗀 U+FA0D (Compatibility) / khak.
-    for (query, tl) in [
-        ("\u{308FB}", "ko"),
-        ("\u{2F801}", "huân"),
-        ("\u{FA0D}", "khak"),
-    ] {
+    for &(query, tl) in rows {
         assert!(is_hanji(query), "{query:?} is Hanji");
         let rows = lexicon::api::search_by_hanji(protos::engine::SearchByHanjiRequest {
             query: query.to_owned(),

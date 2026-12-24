@@ -1,7 +1,17 @@
-// Hakfa fork: SQLite repository for querying gloss.db across six Hakka lects.
+// Hakfa fork: SQLite repository for querying gloss.db across six Hakfa lects.
 
 import Foundation
 import SQLite3
+
+/// SQLite copies a `SQLITE_TRANSIENT` binding; `nil` (`SQLITE_STATIC`) would keep a pointer
+/// into a temporary Swift string bridge that is gone before `sqlite3_step` reads it.
+private let glossSQLiteTransient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
+
+/// A NULL text column reads as "" instead of trapping in `String(cString:)`.
+private func glossColumnText(_ statement: OpaquePointer?, _ index: Int32) -> String {
+    guard let text = sqlite3_column_text(statement, index) else { return "" }
+    return String(cString: text)
+}
 
 public struct GlossEntry: Equatable, Sendable {
     public let id: Int64
@@ -27,7 +37,7 @@ public struct GlossEntry: Equatable, Sendable {
         source: String,
         dialectTags: String,
         isSynonymHit: Bool = false,
-        matchedKeyword: String? = nil
+        matchedKeyword: String? = nil,
     ) {
         self.id = id
         self.word = word
@@ -53,7 +63,7 @@ public final class GlossRepository: @unchecked Sendable {
         if let path, FileManager.default.fileExists(atPath: path) {
             var dbPointer: OpaquePointer?
             if sqlite3_open_v2(path, &dbPointer, SQLITE_OPEN_READONLY, nil) == SQLITE_OK {
-                self.db = dbPointer
+                db = dbPointer
             }
         }
     }
@@ -74,7 +84,7 @@ public final class GlossRepository: @unchecked Sendable {
             "assets/dictionaries/gloss.db",
             "../assets/dictionaries/gloss.db",
             "../../assets/dictionaries/gloss.db",
-            "../../../assets/dictionaries/gloss.db"
+            "../../../assets/dictionaries/gloss.db",
         ]
         for relPath in candidatePaths {
             let fullPath = (FileManager.default.currentDirectoryPath as NSString).appendingPathComponent(relPath)
@@ -94,9 +104,8 @@ public final class GlossRepository: @unchecked Sendable {
         var results: [GlossEntry] = []
         var seenKeys = Set<String>()
 
-        let lectOrderClause: String
-        if let filter = lectFilter {
-            lectOrderClause = """
+        let lectOrderClause: String = if let filter = lectFilter {
+            """
             CASE e.lect_id
                 WHEN '\(filter)' THEN 0
                 WHEN 'xiien' THEN 1
@@ -109,7 +118,7 @@ public final class GlossRepository: @unchecked Sendable {
             END
             """
         } else {
-            lectOrderClause = """
+            """
             CASE e.lect_id
                 WHEN 'xiien' THEN 1
                 WHEN 'namxiian' THEN 2
@@ -152,7 +161,7 @@ public final class GlossRepository: @unchecked Sendable {
         }
 
         // 3. 前綴查詢備案 (Prefix match fallback)
-        if results.count < 5 && trimmed.count >= 2 {
+        if results.count < 5, trimmed.count >= 2 {
             let prefixSql = """
             SELECT e.id, e.word, e.lect_id, e.lect_name, e.reading, e.gloss, e.synonyms, e.source, e.dialect_tags
             FROM entries e
@@ -176,24 +185,24 @@ public final class GlossRepository: @unchecked Sendable {
         param: String,
         isSynonym: Bool,
         matchedKeyword: String?,
-        emit: (GlossEntry) -> Void
+        emit: (GlossEntry) -> Void,
     ) {
         guard let db else { return }
         var statement: OpaquePointer?
         guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK else { return }
         defer { sqlite3_finalize(statement) }
 
-        sqlite3_bind_text(statement, 1, (param as NSString).utf8String, -1, nil)
+        sqlite3_bind_text(statement, 1, param, -1, glossSQLiteTransient)
 
         while sqlite3_step(statement) == SQLITE_ROW {
             let id = sqlite3_column_int64(statement, 0)
-            let word = String(cString: sqlite3_column_text(statement, 1))
-            let lectId = String(cString: sqlite3_column_text(statement, 2))
-            let lectName = String(cString: sqlite3_column_text(statement, 3))
-            let reading = String(cString: sqlite3_column_text(statement, 4))
-            let gloss = String(cString: sqlite3_column_text(statement, 5))
+            let word = glossColumnText(statement, 1)
+            let lectId = glossColumnText(statement, 2)
+            let lectName = glossColumnText(statement, 3)
+            let reading = glossColumnText(statement, 4)
+            let gloss = glossColumnText(statement, 5)
             let synsStr = sqlite3_column_text(statement, 6).map { String(cString: $0) } ?? ""
-            let source = String(cString: sqlite3_column_text(statement, 7))
+            let source = glossColumnText(statement, 7)
             let dialectTags = sqlite3_column_text(statement, 8).map { String(cString: $0) } ?? ""
             let syns = synsStr.isEmpty ? [] : synsStr.components(separatedBy: ",")
 
@@ -208,7 +217,7 @@ public final class GlossRepository: @unchecked Sendable {
                 source: source,
                 dialectTags: dialectTags,
                 isSynonymHit: isSynonym,
-                matchedKeyword: matchedKeyword
+                matchedKeyword: matchedKeyword,
             )
             emit(entry)
         }
@@ -217,26 +226,26 @@ public final class GlossRepository: @unchecked Sendable {
     private func querySynonymRows(
         sql: String,
         param: String,
-        emit: (GlossEntry) -> Void
+        emit: (GlossEntry) -> Void,
     ) {
         guard let db else { return }
         var statement: OpaquePointer?
         guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK else { return }
         defer { sqlite3_finalize(statement) }
 
-        sqlite3_bind_text(statement, 1, (param as NSString).utf8String, -1, nil)
+        sqlite3_bind_text(statement, 1, param, -1, glossSQLiteTransient)
 
         while sqlite3_step(statement) == SQLITE_ROW {
             let id = sqlite3_column_int64(statement, 0)
-            let word = String(cString: sqlite3_column_text(statement, 1))
-            let lectId = String(cString: sqlite3_column_text(statement, 2))
-            let lectName = String(cString: sqlite3_column_text(statement, 3))
-            let reading = String(cString: sqlite3_column_text(statement, 4))
-            let gloss = String(cString: sqlite3_column_text(statement, 5))
+            let word = glossColumnText(statement, 1)
+            let lectId = glossColumnText(statement, 2)
+            let lectName = glossColumnText(statement, 3)
+            let reading = glossColumnText(statement, 4)
+            let gloss = glossColumnText(statement, 5)
             let synsStr = sqlite3_column_text(statement, 6).map { String(cString: $0) } ?? ""
-            let source = String(cString: sqlite3_column_text(statement, 7))
+            let source = glossColumnText(statement, 7)
             let dialectTags = sqlite3_column_text(statement, 8).map { String(cString: $0) } ?? ""
-            let keyword = String(cString: sqlite3_column_text(statement, 9))
+            let keyword = glossColumnText(statement, 9)
             let syns = synsStr.isEmpty ? [] : synsStr.components(separatedBy: ",")
 
             let entry = GlossEntry(
@@ -250,7 +259,7 @@ public final class GlossRepository: @unchecked Sendable {
                 source: source,
                 dialectTags: dialectTags,
                 isSynonymHit: true,
-                matchedKeyword: keyword
+                matchedKeyword: keyword,
             )
             emit(entry)
         }
@@ -260,25 +269,25 @@ public final class GlossRepository: @unchecked Sendable {
         sql: String,
         prefix: String,
         exclude: String,
-        emit: (GlossEntry) -> Void
+        emit: (GlossEntry) -> Void,
     ) {
         guard let db else { return }
         var statement: OpaquePointer?
         guard sqlite3_prepare_v2(db, sql, -1, &statement, nil) == SQLITE_OK else { return }
         defer { sqlite3_finalize(statement) }
 
-        sqlite3_bind_text(statement, 1, (prefix as NSString).utf8String, -1, nil)
-        sqlite3_bind_text(statement, 2, (exclude as NSString).utf8String, -1, nil)
+        sqlite3_bind_text(statement, 1, prefix, -1, glossSQLiteTransient)
+        sqlite3_bind_text(statement, 2, exclude, -1, glossSQLiteTransient)
 
         while sqlite3_step(statement) == SQLITE_ROW {
             let id = sqlite3_column_int64(statement, 0)
-            let word = String(cString: sqlite3_column_text(statement, 1))
-            let lectId = String(cString: sqlite3_column_text(statement, 2))
-            let lectName = String(cString: sqlite3_column_text(statement, 3))
-            let reading = String(cString: sqlite3_column_text(statement, 4))
-            let gloss = String(cString: sqlite3_column_text(statement, 5))
+            let word = glossColumnText(statement, 1)
+            let lectId = glossColumnText(statement, 2)
+            let lectName = glossColumnText(statement, 3)
+            let reading = glossColumnText(statement, 4)
+            let gloss = glossColumnText(statement, 5)
             let synsStr = sqlite3_column_text(statement, 6).map { String(cString: $0) } ?? ""
-            let source = String(cString: sqlite3_column_text(statement, 7))
+            let source = glossColumnText(statement, 7)
             let dialectTags = sqlite3_column_text(statement, 8).map { String(cString: $0) } ?? ""
             let syns = synsStr.isEmpty ? [] : synsStr.components(separatedBy: ",")
 
@@ -293,7 +302,7 @@ public final class GlossRepository: @unchecked Sendable {
                 source: source,
                 dialectTags: dialectTags,
                 isSynonymHit: false,
-                matchedKeyword: nil
+                matchedKeyword: nil,
             )
             emit(entry)
         }

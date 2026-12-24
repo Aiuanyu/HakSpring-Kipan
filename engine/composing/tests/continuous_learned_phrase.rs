@@ -213,10 +213,7 @@ fn bu_sii_dien_learning_investigation() {
     // 使用者明確打了 hyphen: bu-sii-dien -> 學成連寫的 bù-sii-dièn
     let res = learn(
         "bu-sii-dien",
-        &[
-            (Some("補"), "bù", 2, 1),
-            (Some("字典"), "sii-dièn", 9, 2),
-        ],
+        &[(Some("補"), "bù", 2, 1), (Some("字典"), "sii-dièn", 9, 2)],
     );
     assert_eq!(res, phrase("補字典", "bù-sii-dièn"));
 }
@@ -226,10 +223,7 @@ fn bu_sii_dien_learning_without_hyphen() {
     // 使用者沒打 hyphen: busiidien -> 維持跨詞分寫 bù sii-dièn，不強行黏成單詞（維護者指示）
     let res = learn(
         "busiidien",
-        &[
-            (Some("補"), "bù", 2, 1),
-            (Some("字典"), "sii-dièn", 7, 2),
-        ],
+        &[(Some("補"), "bù", 2, 1), (Some("字典"), "sii-dièn", 7, 2)],
     );
     assert_eq!(res, phrase("補字典", "bù sii-dièn"));
 }
@@ -537,10 +531,17 @@ fn learned_hyphenated_reading_wins_over_space_separated_reading() {
     // 去重必定以連詞勝出，確保使用者明確加了 `-` 的連寫記憶不會被舊的帶空格記憶吞噬。
     let _lock = engine_install_lock();
     install(&fixture_rows(), FIXTURE_SYLLABLES);
-    let rows = vec![learned("補字典", "bù sii-dièn"), learned("補字典", "bù-sii-dièn")];
+    let rows = vec![
+        learned("補字典", "bù sii-dièn"),
+        learned("補字典", "bù-sii-dièn"),
+    ];
     let cells = fetch_cells(&config_tl(), "busiidien", with_learned(rows));
     let readings = readings_for(&cells, "補字典");
-    assert_eq!(readings, vec!["bù-sii-dièn"], "連字符構詞必須勝過帶空格記憶");
+    assert_eq!(
+        readings,
+        vec!["bù-sii-dièn"],
+        "連字符構詞必須勝過帶空格記憶"
+    );
 }
 
 #[test]
@@ -998,10 +999,7 @@ fn single_segment_with_separator_learns_immediately_mid_commit_and_at_final() {
     assert!(first.learned.is_none());
     let fin = e.apply_learning(pick((Some("起來"), "khí-lâi", 7, 2)), &config_tl());
     assert_eq!(fin.learned, phrase("來起來", "lâi khí=lâi"));
-    assert_eq!(
-        fin.extra_learned,
-        vec![learned("起來", "khí=lâi")]
-    );
+    assert_eq!(fin.extra_learned, vec![learned("起來", "khí=lâi")]);
 
     // 3. Single-segment `-` typed alone also learns (unlike bare `khilai`).
     assert_eq!(

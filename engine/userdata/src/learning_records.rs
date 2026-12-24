@@ -467,8 +467,16 @@ mod tests {
         assert!(remove(&stores, &word));
         assert!(remove(&stores, &phrase));
         let pair = |a: &str, b: &str| (a.to_owned(), b.to_owned());
-        assert!(stores.frequency.blocked_pairs().unwrap().contains(&pair("台灣", "tâi-uân")));
-        assert!(stores.learned_phrases.blocked_pairs().unwrap().contains(&pair("食飯", "tsia̍h-pn̄g")));
+        assert!(stores
+            .frequency
+            .blocked_pairs()
+            .unwrap()
+            .contains(&pair("台灣", "tâi-uân")));
+        assert!(stores
+            .learned_phrases
+            .blocked_pairs()
+            .unwrap()
+            .contains(&pair("食飯", "tsia̍h-pn̄g")));
 
         record_times(&stores, "台灣", "tâi-uân", 1);
         stores.learned_phrases.learn_phrase("食飯", "tsia̍h-pn̄g");

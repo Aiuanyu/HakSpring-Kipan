@@ -778,7 +778,12 @@ class SmartbarManager(
         // 3. Fallback: convert clipboard text and commit at cursor
         val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE)
             as? android.content.ClipboardManager
-        val clipText = clipboard?.primaryClip?.getItemAt(0)?.coerceToText(context)?.toString().orEmpty()
+        val clipText = clipboard
+            ?.primaryClip
+            ?.getItemAt(0)
+            ?.coerceToText(context)
+            ?.toString()
+            .orEmpty()
         if (clipText.isNotEmpty()) {
             val res = HakfaKipanConverter.convertKipanText(clipText)
             if (res.pairs.isNotEmpty() && res.combinedText != clipText) {
@@ -795,6 +800,8 @@ class SmartbarManager(
         context: android.content.Context,
         @androidx.annotation.StringRes resId: Int,
     ) {
-        android.widget.Toast.makeText(context, resId, android.widget.Toast.LENGTH_SHORT).show()
+        android.widget.Toast
+            .makeText(context, resId, android.widget.Toast.LENGTH_SHORT)
+            .show()
     }
 }

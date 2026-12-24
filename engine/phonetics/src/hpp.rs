@@ -187,7 +187,10 @@ mod meinong_tone_tests {
         assert_eq!(tone24_to_33("gién-ngiá"), "giēn-ngiā");
         assert_eq!(tone24_to_33("lí-sú-é-ó-á"), "lī-sū-ē-ō-ā");
         // other tones and the unmarked stay
-        assert_eq!(tone24_to_33("gǐ-giòg-lò-kiǎn-gî-mo"), "gǐ-giòg-lò-kiǎn-gî-mo");
+        assert_eq!(
+            tone24_to_33("gǐ-giòg-lò-kiǎn-gî-mo"),
+            "gǐ-giòg-lò-kiǎn-gî-mo"
+        );
         // syllabic nasals and capitals
         assert_eq!(tone24_to_33("ḿ-ńg Gién"), "m\u{304}-n\u{304}g Giēn");
     }

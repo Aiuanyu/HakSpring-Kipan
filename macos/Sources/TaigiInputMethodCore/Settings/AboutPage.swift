@@ -59,7 +59,7 @@ struct AboutPage: View {
                             didCopyDiagnostic
                                 ? language.string(.commonDiagnosticCopiedNotice)
                                 : language.string(.commonDiagnosticCopyNotice),
-                            systemImage: didCopyDiagnostic ? "checkmark" : "doc.on.doc"
+                            systemImage: didCopyDiagnostic ? "checkmark" : "doc.on.doc",
                         )
                     }
 
@@ -116,56 +116,56 @@ struct AboutPage: View {
                     subtitle: "© 2025-2026 蘇民弦（Soo Bîn-hiân）",
                     license: "Apache-2.0",
                     licenseURL: "https://www.apache.org/licenses/LICENSE-2.0",
-                    websiteURL: "https://github.com/taigikeyboard/taigikeyboard"
+                    websiteURL: "https://github.com/taigikeyboard/taigikeyboard",
                 )
                 LicenseRow(
                     title: language.string(.commonMoeDict),
                     subtitle: "© 中華民國教育部",
                     license: "CC BY-ND 3.0 TW",
                     licenseURL: "https://creativecommons.org/licenses/by-nd/3.0/tw/",
-                    websiteURL: "https://hakkadict.moe.edu.tw/"
+                    websiteURL: "https://hakkadict.moe.edu.tw/",
                 )
                 LicenseRow(
                     title: language.string(.commonNewwordDict),
                     subtitle: "© 客家委員會",
                     license: "OGDL-Taiwan-1.0",
                     licenseURL: "https://spdx.org/licenses/OGDL-Taiwan-1.0.html",
-                    websiteURL: "https://elearning.hakka.gov.tw/hakka/download-files"
+                    websiteURL: "https://elearning.hakka.gov.tw/hakka/download-files",
                 )
                 LicenseRow(
                     title: language.string(.commonFontMarukoGothic),
                     subtitle: "© The Maruko Gothic Authors (syimyuz) / Carlito © Google Inc.",
                     license: "SIL OFL 1.1",
                     licenseURL: "https://openfontlicense.org/",
-                    websiteURL: "https://github.com/syimyuz/maruko-gothic"
+                    websiteURL: "https://github.com/syimyuz/maruko-gothic",
                 )
                 LicenseRow(
                     title: language.string(.commonFontIansui),
                     subtitle: "© ButTaiwan (But Ko / Fontworks Inc.)",
                     license: "SIL OFL 1.1",
                     licenseURL: "https://openfontlicense.org/",
-                    websiteURL: "https://github.com/ButTaiwan/iansui"
+                    websiteURL: "https://github.com/ButTaiwan/iansui",
                 )
                 LicenseRow(
                     title: language.string(.commonFontOpenHuninn),
                     subtitle: "© justfont",
                     license: "SIL OFL 1.1",
                     licenseURL: "https://openfontlicense.org/",
-                    websiteURL: "https://justfont.com/huninn/"
+                    websiteURL: "https://justfont.com/huninn/",
                 )
                 LicenseRow(
                     title: language.string(.commonFontGenYoMin),
                     subtitle: "© ButTaiwan (Source Han Serif)",
                     license: "SIL OFL 1.1",
                     licenseURL: "https://openfontlicense.org/",
-                    websiteURL: "https://github.com/ButTaiwan/genyo-font"
+                    websiteURL: "https://github.com/ButTaiwan/genyo-font",
                 )
                 LicenseRow(
                     title: language.string(.commonFontGenYoGothic),
                     subtitle: "© ButTaiwan (Source Han Sans)",
                     license: "SIL OFL 1.1",
                     licenseURL: "https://openfontlicense.org/",
-                    websiteURL: "https://github.com/ButTaiwan/genyog-font"
+                    websiteURL: "https://github.com/ButTaiwan/genyog-font",
                 )
             } header: {
                 Text("致謝摎授權條款")

@@ -7,35 +7,25 @@
 //! Same singleton discipline as `engine_roundtrip.rs`: one lock, one fresh
 //! generation block per test.
 
-use std::path::PathBuf;
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
+mod common;
 
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
+
+use common::{engine_lock, hakfa_engine_lock};
 use taigi_desktop_core::composing::{
     CandidateCommitOutcome, CandidateFetchOutcome, CandidateScript, Clock, ComposingEffectExecutor,
     ComposingManager, ComposingSessionCoordinator, ContextToken, NextWordPort, TpsKeyOutcome,
 };
-use taigi_desktop_core::dictionary_artifacts::DictionaryArtifacts;
-use taigi_desktop_core::engine::{self, ContinuousCandidate, Effect};
+use taigi_desktop_core::engine::{ContinuousCandidate, Effect};
 use taigi_desktop_core::keys::CaretDirection;
 use taigi_desktop_core::settings::{
     keys, CandidateDisplayMode, EngineSettings, InputMode, SettingsDocument, SettingsProvider,
+    SyllableSeparator,
 };
 use taigi_desktop_core::symbols::SymbolTable;
 
 // MARK: - Fixtures
-
-fn engine_lock() -> MutexGuard<'static, ()> {
-    static LOCK: Mutex<()> = Mutex::new(());
-    static INSTALLED: OnceLock<()> = OnceLock::new();
-    let guard = LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-    INSTALLED.get_or_init(|| {
-        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../assets/dictionaries");
-        let artifacts = DictionaryArtifacts::locate(&dir).expect("repo dictionaries present");
-        engine::lexicon_install(&artifacts, 1).expect("lexicon installs");
-    });
-    guard
-}
 
 /// Blocks of 100 so a manager's own `start_new_session` bumps never reach
 /// the next test's block.
@@ -712,8 +702,11 @@ fn commit_candidate_consuming_the_whole_buffer_writes_the_document_and_ends() {
 fn commit_candidate_roman_output_writes_the_romanization_and_alternate_writes_the_other() {
     let _lock = engine_lock();
     let mut rig = rig();
-    rig.settings
-        .edit(|doc| doc.set_bool(&keys::IS_HANJI_FIRST, false));
+    rig.settings.edit(|doc| {
+        doc.set_bool(&keys::IS_HANJI_FIRST, false);
+        // Kipan ships with no separator (HagPinPlus); TL is written with one.
+        doc.set_choice(&keys::SYLLABLE_SEPARATOR, SyllableSeparator::Hyphen);
+    });
     rig.type_text("taigi");
     let taigi = rig.candidate("台語");
     let (outcome, committed) = rig.commit(&taigi, CandidateScript::Primary);
@@ -1111,6 +1104,8 @@ fn e5_a_mark_that_is_alphabetic_keeps_the_character_from_next_word() {
 /// E5 on picked symbols: every symbol of the shipped table reaches the
 /// next-word context under the per-scalar gate, as every one did under the
 /// Mac's per-grapheme one before P11e — the change never reached the picker.
+/// Kipan's full-width space is the one exception: the gate forwards no
+/// whitespace, whatever its width.
 #[test]
 fn e5_every_bundled_symbol_reaches_next_word() {
     let rig = rig();
@@ -1119,7 +1114,11 @@ fn e5_every_bundled_symbol_reaches_next_word() {
     for symbol in &symbols {
         rig.manager.note_character_typed_outside_composition(symbol);
     }
-    assert_eq!(rig.memory.reported(), symbols);
+    let marks: Vec<&str> = symbols
+        .into_iter()
+        .filter(|symbol| *symbol != "\u{3000}")
+        .collect();
+    assert_eq!(rig.memory.reported(), marks);
 }
 
 /// Roadmap E4, settled P11d: a format character is document text, so the
@@ -1309,7 +1308,7 @@ fn hakfa_tone_digit_scheme_standard_and_scale() {
     use taigi_desktop_core::keys::ToneInputScheme;
     use taigi_desktop_core::settings::Lect;
 
-    let _lock = engine_lock();
+    let _lock = hakfa_engine_lock();
     let mut rig = rig();
 
     // 1. 方案 3：符號編號（Standard）
@@ -1326,14 +1325,20 @@ fn hakfa_tone_digit_scheme_standard_and_scale() {
     rig.manager.apply_tone_digit('3', &mut rig.recorder);
     assert_eq!(rig.manager.raw_input(), "da3");
     assert_eq!(rig.manager.display_text(), "dà");
-    assert!(rig.candidates().iter().any(|c| c.hanji.as_deref() == Some("打")));
+    assert!(rig
+        .candidates()
+        .iter()
+        .any(|c| c.hanji.as_deref() == Some("打")));
 
     rig.manager.cancel_composition(&mut rig.recorder);
     rig.type_text("dan");
     rig.manager.apply_tone_digit('2', &mut rig.recorder);
     assert_eq!(rig.manager.raw_input(), "dan2");
     assert_eq!(rig.manager.display_text(), "dán");
-    assert!(rig.candidates().iter().any(|c| c.hanji.as_deref() == Some("單")));
+    assert!(rig
+        .candidates()
+        .iter()
+        .any(|c| c.hanji.as_deref() == Some("單")));
 
     rig.manager.cancel_composition(&mut rig.recorder);
 
@@ -1344,7 +1349,10 @@ fn hakfa_tone_digit_scheme_standard_and_scale() {
     assert_eq!(rig.manager.display_text(), "dam");
     let unmarked = rig.candidates();
     assert!(unmarked.iter().any(|c| c.hanji.as_deref() == Some("擔")));
-    assert!(!unmarked.iter().any(|c| c.hanji.as_deref() == Some("膽")), "膽 is dàm / dám, not unmarked");
+    assert!(
+        !unmarked.iter().any(|c| c.hanji.as_deref() == Some("膽")),
+        "膽 is dàm / dám, not unmarked"
+    );
     rig.manager.cancel_composition(&mut rig.recorder);
     rig.type_text("fad");
     rig.manager.apply_tone_digit('1', &mut rig.recorder); // 入聲音節：1 也換成 4
@@ -1393,7 +1401,10 @@ fn hakfa_tone_digit_scheme_standard_and_scale() {
     rig.manager.apply_tone_digit('3', &mut rig.recorder);
     assert_eq!(rig.manager.raw_input(), "sii7");
     assert_eq!(rig.manager.display_text(), "sīi");
-    assert!(rig.candidates().iter().any(|c| c.hanji.as_deref() == Some("事")));
+    assert!(rig
+        .candidates()
+        .iter()
+        .any(|c| c.hanji.as_deref() == Some("事")));
 
     // 4. 測試海陸打 sin3（方案 3 符號編號）：候選字必須包含「新（sìn）」，且絕無「si」音節（細、死等）鬧場
     rig.settings.edit(|doc| {
@@ -1408,7 +1419,9 @@ fn hakfa_tone_digit_scheme_standard_and_scale() {
     let cands_sin3 = rig.candidates();
     assert!(cands_sin3.iter().any(|c| c.hanji.as_deref() == Some("新")));
     // 嚴格斷言：絕對不能出現 si 的字（細、死、四、西等）
-    assert!(!cands_sin3.iter().any(|c| c.hanji.as_deref() == Some("細") || c.hanji.as_deref() == Some("死")));
+    assert!(!cands_sin3
+        .iter()
+        .any(|c| c.hanji.as_deref() == Some("細") || c.hanji.as_deref() == Some("死")));
 
     // 復原環境，避免污染其他測試
     rig.settings.edit(|doc| {
@@ -1421,7 +1434,7 @@ fn hakfa_tone_digit_scheme_standard_and_scale() {
 fn hakfa_continuous_composition_and_stepwise_picks() {
     use taigi_desktop_core::settings::Lect;
 
-    let _lock = engine_lock();
+    let _lock = hakfa_engine_lock();
     let mut rig = rig();
     rig.settings.edit(|doc| {
         doc.set_choice(&keys::LECT, Lect::Xiien);
@@ -1431,36 +1444,66 @@ fn hakfa_continuous_composition_and_stepwise_picks() {
     rig.manager.cancel_composition(&mut rig.recorder);
     rig.type_text("idngixiqid");
     let cands = rig.candidates();
-    assert!(cands.iter().any(|c| c.hanji.as_deref() == Some("一你細七") && c.consumed_span_end == 10));
-    assert!(cands.iter().any(|c| c.hanji.as_deref() == Some("一") && c.consumed_span_end == 2));
+    assert!(cands
+        .iter()
+        .any(|c| c.hanji.as_deref() == Some("一你細七") && c.consumed_span_end == 10));
+    assert!(cands
+        .iter()
+        .any(|c| c.hanji.as_deref() == Some("一") && c.consumed_span_end == 2));
 
-    let id_cand = cands.iter().find(|c| c.hanji.as_deref() == Some("一") && c.consumed_span_end == 2).unwrap();
+    let id_cand = cands
+        .iter()
+        .find(|c| c.hanji.as_deref() == Some("一") && c.consumed_span_end == 2)
+        .unwrap();
     let (outcome, committed) = rig.commit(id_cand, CandidateScript::Primary);
-    assert!(matches!(outcome, CandidateCommitOutcome::Nailed { refetch: true }));
+    assert!(matches!(
+        outcome,
+        CandidateCommitOutcome::Nailed { refetch: true }
+    ));
     assert_eq!(committed, None);
     assert_eq!(rig.manager.display_text(), "一ngixiqid");
 
     let cands_step2 = rig.candidates();
-    assert!(cands_step2.iter().any(|c| c.hanji.as_deref() == Some("二") && c.consumed_span_end == 3));
+    assert!(cands_step2
+        .iter()
+        .any(|c| c.hanji.as_deref() == Some("二") && c.consumed_span_end == 3));
 
     // 2. 驗證 bu-sii-dien 可分段 nail 選「補」再選「字典」完成送出「補字典」
     rig.manager.cancel_composition(&mut rig.recorder);
     rig.type_text("bu-sii-dien");
     let cands_bu = rig.candidates();
-    assert!(cands_bu.iter().any(|c| c.hanji.as_deref() == Some("補字典") && c.consumed_span_end == 11));
-    assert!(cands_bu.iter().any(|c| c.hanji.as_deref() == Some("補") && c.consumed_span_end == 2));
+    assert!(cands_bu
+        .iter()
+        .any(|c| c.hanji.as_deref() == Some("補字典") && c.consumed_span_end == 11));
+    assert!(cands_bu
+        .iter()
+        .any(|c| c.hanji.as_deref() == Some("補") && c.consumed_span_end == 2));
 
-    let bu_cand = cands_bu.iter().find(|c| c.hanji.as_deref() == Some("補") && c.consumed_span_end == 2).unwrap();
+    let bu_cand = cands_bu
+        .iter()
+        .find(|c| c.hanji.as_deref() == Some("補") && c.consumed_span_end == 2)
+        .unwrap();
     let (outcome_bu, committed_bu) = rig.commit(bu_cand, CandidateScript::Primary);
-    assert!(matches!(outcome_bu, CandidateCommitOutcome::Nailed { refetch: true }));
+    assert!(matches!(
+        outcome_bu,
+        CandidateCommitOutcome::Nailed { refetch: true }
+    ));
     assert_eq!(committed_bu, None);
     assert_eq!(rig.manager.display_text(), "補-sii-dien");
 
     let cands_step2_bu = rig.candidates();
-    assert!(cands_step2_bu.iter().any(|c| c.hanji.as_deref() == Some("字典")));
-    let dien_cand = cands_step2_bu.iter().find(|c| c.hanji.as_deref() == Some("字典")).unwrap();
+    assert!(cands_step2_bu
+        .iter()
+        .any(|c| c.hanji.as_deref() == Some("字典")));
+    let dien_cand = cands_step2_bu
+        .iter()
+        .find(|c| c.hanji.as_deref() == Some("字典"))
+        .unwrap();
     let (outcome_dien, committed_dien) = rig.commit(dien_cand, CandidateScript::Primary);
-    assert!(matches!(outcome_dien, CandidateCommitOutcome::Finalized { .. }));
+    assert!(matches!(
+        outcome_dien,
+        CandidateCommitOutcome::Finalized { .. }
+    ));
     assert_eq!(committed_dien, Some("補字典".to_string()));
 
     // 復原環境，避免污染其他測試
@@ -1473,50 +1516,66 @@ fn hakfa_continuous_composition_and_stepwise_picks() {
 fn hakfa_six_lects_curated_words_and_raoping_sub_toggles() {
     use taigi_desktop_core::settings::Lect;
 
-    let _lock = engine_lock();
+    let _lock = hakfa_engine_lock();
     let mut rig = rig();
 
     // 1. 愛灣語加詞（curated）：四縣／南四縣 `喺 --he`（打 he）、海陸 `喺 hē`（打 he）、大埔 `哶 mē`（打 me）、饒平 `喺 --he`（打 he）
-    rig.settings.edit(|doc| doc.set_choice(&keys::LECT, Lect::Xiien));
+    rig.settings
+        .edit(|doc| doc.set_choice(&keys::LECT, Lect::Xiien));
     rig.manager.cancel_composition(&mut rig.recorder);
     rig.type_text("he");
     let xiien_he = rig.candidates();
     assert!(
-        xiien_he.iter().any(|c| c.hanji.as_deref() == Some("喺") && c.canonical_tl == "--he"),
+        xiien_he
+            .iter()
+            .any(|c| c.hanji.as_deref() == Some("喺") && c.canonical_tl == "--he"),
         "四縣 curated 喺 (--he) must be reachable by typing he"
     );
     // 擬音 `喺 hì` 已由人工加詞優先蓋掉
     assert!(
-        !xiien_he.iter().any(|c| c.hanji.as_deref() == Some("喺") && c.canonical_tl == "hì"),
+        !xiien_he
+            .iter()
+            .any(|c| c.hanji.as_deref() == Some("喺") && c.canonical_tl == "hì"),
         "四縣擬音 喺 (hì) must not appear"
     );
 
-    rig.settings.edit(|doc| doc.set_choice(&keys::LECT, Lect::Namxiian));
+    rig.settings
+        .edit(|doc| doc.set_choice(&keys::LECT, Lect::Namxiian));
     rig.manager.cancel_composition(&mut rig.recorder);
     rig.type_text("he");
     let namxiian_he = rig.candidates();
     assert!(
-        namxiian_he.iter().any(|c| c.hanji.as_deref() == Some("喺") && c.canonical_tl == "--he"),
+        namxiian_he
+            .iter()
+            .any(|c| c.hanji.as_deref() == Some("喺") && c.canonical_tl == "--he"),
         "南四縣 curated 喺 (--he) must be reachable by typing he"
     );
     assert!(
-        !namxiian_he.iter().any(|c| c.hanji.as_deref() == Some("喺") && c.canonical_tl == "hì"),
+        !namxiian_he
+            .iter()
+            .any(|c| c.hanji.as_deref() == Some("喺") && c.canonical_tl == "hì"),
         "南四縣擬音 喺 (hì) must not appear"
     );
 
-    rig.settings.edit(|doc| doc.set_choice(&keys::LECT, Lect::Hoiliug));
+    rig.settings
+        .edit(|doc| doc.set_choice(&keys::LECT, Lect::Hoiliug));
     rig.manager.cancel_composition(&mut rig.recorder);
     rig.type_text("he");
     assert!(
-        rig.candidates().iter().any(|c| c.hanji.as_deref() == Some("喺") && c.canonical_tl == "hē"),
+        rig.candidates()
+            .iter()
+            .any(|c| c.hanji.as_deref() == Some("喺") && c.canonical_tl == "hē"),
         "海陸 curated 喺 (hē) must be reachable"
     );
 
-    rig.settings.edit(|doc| doc.set_choice(&keys::LECT, Lect::Taibu));
+    rig.settings
+        .edit(|doc| doc.set_choice(&keys::LECT, Lect::Taibu));
     rig.manager.cancel_composition(&mut rig.recorder);
     rig.type_text("me");
     assert!(
-        rig.candidates().iter().any(|c| c.hanji.as_deref() == Some("哶") && c.canonical_tl == "mē"),
+        rig.candidates()
+            .iter()
+            .any(|c| c.hanji.as_deref() == Some("哶") && c.canonical_tl == "mē"),
         "大埔 curated 哶 (mē) must be reachable"
     );
 
@@ -1530,18 +1589,35 @@ fn hakfa_six_lects_curated_words_and_raoping_sub_toggles() {
     rig.type_text("nguaima");
     let rp_on = rig.candidates();
     let zhuolan_cand = rp_on.iter().find(|c| c.hanji.as_deref() == Some("外嬤"));
-    assert!(zhuolan_cand.is_some(), "饒平開啟卓蘭音時，打 nguaima 應出現『外嬤』");
-    assert_eq!(zhuolan_cand.unwrap().variant, 2, "卓蘭音 variant 應為 2 (卓)");
+    assert!(
+        zhuolan_cand.is_some(),
+        "饒平開啟卓蘭音時，打 nguaima 應出現『外嬤』"
+    );
+    assert_eq!(
+        zhuolan_cand.unwrap().variant,
+        2,
+        "卓蘭音 variant 應為 2 (卓)"
+    );
 
     rig.manager.cancel_composition(&mut rig.recorder);
     rig.type_text("ziapo");
     let rp_tao_on = rig.candidates();
-    let taoyuan_cand = rp_tao_on.iter().find(|c| c.hanji.as_deref() == Some("姐婆"));
-    assert!(taoyuan_cand.is_some(), "饒平開啟桃園音時，打 ziapo 應出現『姐婆』");
-    assert_eq!(taoyuan_cand.unwrap().variant, 3, "桃園音 variant 應為 3 (桃)");
+    let taoyuan_cand = rp_tao_on
+        .iter()
+        .find(|c| c.hanji.as_deref() == Some("姐婆"));
+    assert!(
+        taoyuan_cand.is_some(),
+        "饒平開啟桃園音時，打 ziapo 應出現『姐婆』"
+    );
+    assert_eq!(
+        taoyuan_cand.unwrap().variant,
+        3,
+        "桃園音 variant 應為 3 (桃)"
+    );
 
     // 關閉卓蘭音後，卓蘭專屬詞『外嬤』不應出現
-    rig.settings.edit(|doc| doc.set_bool(&keys::IS_ZHUOLAN_ENABLED, false));
+    rig.settings
+        .edit(|doc| doc.set_bool(&keys::IS_ZHUOLAN_ENABLED, false));
     rig.manager.cancel_composition(&mut rig.recorder);
     rig.type_text("nguaima");
     let rp_off = rig.candidates();
@@ -1558,7 +1634,9 @@ fn hakfa_six_lects_curated_words_and_raoping_sub_toggles() {
     rig.manager.cancel_composition(&mut rig.recorder);
     rig.type_text("bbu");
     assert!(
-        rig.candidates().iter().any(|c| c.hanji.as_deref() == Some("屋") && c.canonical_tl == "bbú"),
+        rig.candidates()
+            .iter()
+            .any(|c| c.hanji.as_deref() == Some("屋") && c.canonical_tl == "bbú"),
         "詔安打 bbu 應出現『屋 (bbú)』"
     );
 

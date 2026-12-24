@@ -17,18 +17,20 @@ import org.junit.Test
  * and macOS `KipanConverterTests.swift`.
  */
 class HakfaKipanConverterTest {
-
     @After
     fun restoreBackend() {
         // Ensure default backend isn't left mutated across tests.
         HakfaKipanConverter.backend = object : HakfaKipanConverter.Backend {
             override fun convertPunctToRomance(text: String) = text
+
             override fun convertPunctToHan(text: String) = text
+
             override fun convertKipanTwoLines(
                 text: String,
                 autoSpaceRomance: Boolean,
                 forceOrder: String,
             ): KipanTwoLinesResult? = null
+
             override fun extractConvertibleTarget(textBeforeCursor: String): ConvertibleTargetResult? = null
         }
     }
@@ -37,21 +39,24 @@ class HakfaKipanConverterTest {
     fun mapsProtoResultToConversionResult() {
         HakfaKipanConverter.backend = object : HakfaKipanConverter.Backend {
             override fun convertPunctToRomance(text: String) = "rom:$text"
+
             override fun convertPunctToHan(text: String) = "han:$text"
+
             override fun convertKipanTwoLines(
                 text: String,
                 autoSpaceRomance: Boolean,
                 forceOrder: String,
-            ): KipanTwoLinesResult = KipanTwoLinesResult
-                .newBuilder()
-                .setTopText("Python 係𠊎用 Rust")
-                .setBottomText("Python he Ngǎi iung Rust")
-                .setCombinedText("Python 係𠊎用 Rust\nPython he Ngǎi iung Rust")
-                .addTopLines("Python 係𠊎用 Rust")
-                .addBottomLines("Python he Ngǎi iung Rust")
-                .addPairs(KipanPair.newBuilder().setHan("係").setRom("he"))
-                .setDetectedOrder(if (forceOrder == "auto") "han-top" else forceOrder)
-                .build()
+            ): KipanTwoLinesResult =
+                KipanTwoLinesResult
+                    .newBuilder()
+                    .setTopText("Python 係𠊎用 Rust")
+                    .setBottomText("Python he Ngǎi iung Rust")
+                    .setCombinedText("Python 係𠊎用 Rust\nPython he Ngǎi iung Rust")
+                    .addTopLines("Python 係𠊎用 Rust")
+                    .addBottomLines("Python he Ngǎi iung Rust")
+                    .addPairs(KipanPair.newBuilder().setHan("係").setRom("he"))
+                    .setDetectedOrder(if (forceOrder == "auto") "han-top" else forceOrder)
+                    .build()
 
             override fun extractConvertibleTarget(textBeforeCursor: String): ConvertibleTargetResult =
                 ConvertibleTargetResult
@@ -80,14 +85,16 @@ class HakfaKipanConverterTest {
     fun emptyAndNotFoundShortCircuit() {
         HakfaKipanConverter.backend = object : HakfaKipanConverter.Backend {
             override fun convertPunctToRomance(text: String) = error("should not be called")
+
             override fun convertPunctToHan(text: String) = error("should not be called")
+
             override fun convertKipanTwoLines(
                 text: String,
                 autoSpaceRomance: Boolean,
                 forceOrder: String,
             ): KipanTwoLinesResult? = error("should not be called")
-            override fun extractConvertibleTarget(textBeforeCursor: String): ConvertibleTargetResult =
-                ConvertibleTargetResult.newBuilder().setFound(false).build()
+
+            override fun extractConvertibleTarget(textBeforeCursor: String): ConvertibleTargetResult = ConvertibleTargetResult.newBuilder().setFound(false).build()
         }
 
         assertEquals("", HakfaKipanConverter.convertPunctToRomance(""))

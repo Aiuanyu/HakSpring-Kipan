@@ -53,7 +53,13 @@ open class StubUserDataClient : UserDataClient {
         lect: Int,
     ): LearningRecord? = error("unused")
 
-    override suspend fun deleteLearningRecord(record: LearningRecord, lect: Int): Boolean = error("unused")
+    override suspend fun deleteLearningRecord(
+        record: LearningRecord,
+        lect: Int,
+    ): Boolean = error("unused")
 
-    override suspend fun addLearningRecordToCustomDictionary(record: LearningRecord, lect: Int): Unit = error("unused")
+    override suspend fun addLearningRecordToCustomDictionary(
+        record: LearningRecord,
+        lect: Int,
+    ): Unit = error("unused")
 }

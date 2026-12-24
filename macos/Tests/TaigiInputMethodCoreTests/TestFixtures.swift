@@ -10,10 +10,10 @@ import XCTest
 /// relative to the running bundle; only the tests, which run outside any bundle,
 /// need to know where the repository keeps its copies.
 enum TestFixtures {
-    /// `<repo>/assets/dictionaries` — the shared artifact directory `bundle-app.sh`
-    /// copies into the assembled `.app`.
+    /// The Taigi words these suites type. Kipan ships a Hakfa dictionary, which holds none of
+    /// them, so they come from `dictionary/tools/build_taigi_fixture.py`.
     static let dictionaryDirectory = repositoryRoot
-        .appendingPathComponent("assets/dictionaries")
+        .appendingPathComponent("desktop/fixtures/taigi-dictionaries")
 
     /// The candidate-window metrics a fresh install renders at — what any
     /// suite exercising a cell or its measurement should use, unless the case

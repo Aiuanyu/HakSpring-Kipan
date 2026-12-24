@@ -43,4 +43,4 @@ Open `<run>/report.md`. Order of attention:
 
 ## 4. Add a scenario
 
-`e2e/scenarios/<id>.json` — `id` = file name, a `source`, intent-level `settings`, `steps` (`text` / `key` with neutral names `enter` `space` `backspace` `escape` `capslock` `0`–`9` / `pick` by `tl` [+ `hanji`]), `expect` (`committed`, `first_hanji_candidate` `{tl[, hanji]}` — name a hanji only when the source does). Take sentences from `corpus/README.md` (the `/dogfood` skill greps it). `python3 -m unittest analyze_test` in `e2e/analyzer/` validates every scenario file.
+`e2e/scenarios/<id>.json` — `id` = file name, a `source`, `"dictionary": "taigi"` for a Taigi sentence (omitted = the shipped Hakfa dictionary), intent-level `settings`, `steps` (`text` / `key` with neutral names `enter` `space` `backspace` `escape` `capslock` `0`–`9` `ctrl+1`–`ctrl+7` (tone) / `pick` by `tl` [+ `hanji`]), `expect` (`committed`, `first_hanji_candidate` `{tl[, hanji]}` — name a hanji only when the source does). Take sentences from `corpus/README.md` (the `/dogfood` skill greps it). `python3 -m unittest analyze_test` in `e2e/analyzer/` validates every scenario file.

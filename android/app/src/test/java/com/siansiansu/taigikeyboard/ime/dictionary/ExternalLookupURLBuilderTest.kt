@@ -4,7 +4,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class ExternalLookupURLBuilderTest {
-
     @Test
     fun hakspringURL_generatesExpectedQueryParameters() {
         val urlSi = ExternalLookupURLBuilder.hakspringURL("便當", "xiien")

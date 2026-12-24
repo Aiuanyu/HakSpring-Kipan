@@ -2,7 +2,7 @@
 //! only): temp files, the `dictionary.fst` / `dictionary.bin` /
 //! `association.bin` fixture serializers, the per-binary install lock, and
 //! the production artifacts (`assets/dictionaries/`, `dictionary/output/
-//! dictionary.csv`).
+//! dictionary.csv`) with the Taigi fixture that stands in for them.
 //!
 //! Only crate-neutral helpers live here. Anything that needs an engine type
 //! (`lexicon::LexiconPaths`, composing requests) stays in that crate's
@@ -19,7 +19,8 @@ mod tkdb;
 pub use files::{fst_entry, write_fst_set, write_temp};
 pub use production::{
     dictionary_cjk_py_path, dictionary_csv, dictionary_csv_or_skip, dictionary_csv_path,
-    production_artifact, DictionaryCsv, ProductionArtifacts,
+    production_artifact, taigi_fixture_artifact, taigi_fixture_one_syllable_words, DictionaryCsv,
+    ProductionArtifacts,
 };
 pub use registration::assert_every_test_file_is_declared;
 pub use tkdb::{build_tkdb, build_tkwa, walker_cost_from_fixture_frequency, TkdbRow, TkwaEntry};

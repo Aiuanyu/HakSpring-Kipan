@@ -54,7 +54,6 @@ import com.siansiansu.taigikeyboard.ime.theme.UserThemeSeed
 import com.siansiansu.taigikeyboard.ime.theme.UserThemeStore
 import com.siansiansu.taigikeyboard.ime.theme.themeBackground
 import com.siansiansu.taigikeyboard.settings.ThemeEditorActivity
-import com.siansiansu.taigikeyboard.ui.components.FileUpload
 import com.siansiansu.taigikeyboard.ui.components.GalleryCard
 import com.siansiansu.taigikeyboard.ui.components.GalleryCardAction
 import com.siansiansu.taigikeyboard.ui.components.GalleryCardMenu

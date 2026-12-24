@@ -1,7 +1,6 @@
 package com.siansiansu.taigikeyboard.engine
 
 import android.content.Context
-import android.content.SharedPreferences
 import org.json.JSONObject
 
 /**
@@ -74,15 +73,17 @@ object ReleaseNotesStore {
     }
 
     /** Strips SemVer build metadata (`+dev-...`) so `0.0.7+dev-20261130` matches `0.0.7`. */
-    fun baseVersion(version: String): String =
-        version.substringBefore('+').trim()
+    fun baseVersion(version: String): String = version.substringBefore('+').trim()
 }
 
 object ReleaseNotesBannerState {
     private const val PREFS_NAME = "kipan_release_notes"
     const val KEY_LAST_SEEN_VERSION = "lastSeenChangelogVersion"
 
-    fun shouldShowBanner(context: Context, installedVersion: String): Boolean {
+    fun shouldShowBanner(
+        context: Context,
+        installedVersion: String,
+    ): Boolean {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         return shouldShowBanner(
             installedVersion = installedVersion,
@@ -91,7 +92,10 @@ object ReleaseNotesBannerState {
         )
     }
 
-    fun markSeen(context: Context, installedVersion: String) {
+    fun markSeen(
+        context: Context,
+        installedVersion: String,
+    ) {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val base = ReleaseNotesStore.baseVersion(installedVersion)
         if (base.isNotEmpty()) {

@@ -376,7 +376,8 @@ pub(super) fn learned_entry_to_candidate(
     // Hakfa fork: for abbreviation lookup (COVERAGE_KIND_ABBREV), a learned phrase with explicit
     // hyphen is promoted with preference_class = 1 (inline custom entry), so it is not crowded out
     // by dictionary words under the output cap. Full reading stays neutral per §50.
-    let is_compound_learned = coverage_kind == COVERAGE_KIND_ABBREV && entry.canonical_tl.contains('-');
+    let is_compound_learned =
+        coverage_kind == COVERAGE_KIND_ABBREV && entry.canonical_tl.contains('-');
     let mut cand = record_to_candidate(
         DictionaryRecord {
             bitmask: 0,
@@ -516,7 +517,11 @@ mod record_to_candidate_carrier_tests {
         };
         let south = 6 << KAUTIAN_SUBTAG_LECT_SHIFT;
         let meinong = 1 << KAUTIAN_SUBTAG_MEINONG_BIT;
-        assert_eq!(variant_of(south | 1 | meinong), 1, "South Sixian + Meinong bit");
+        assert_eq!(
+            variant_of(south | 1 | meinong),
+            1,
+            "South Sixian + Meinong bit"
+        );
         assert_eq!(variant_of(south | 1), 0, "an ordinary South Sixian reading");
         // upstream data uses subtag bit 3 as an accent slot and has no lect: never a variant
         assert_eq!(variant_of(1 | meinong), 0);

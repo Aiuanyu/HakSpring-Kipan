@@ -64,7 +64,7 @@ final class ShortcutActionsTests: XCTestCase {
         XCTAssertEqual(Lect.xiien.next(among: [.xiien]), .xiien)
         XCTAssertEqual(
             Lect.allCases.map(\.rawValue),
-            ["xiien", "namxiian", "hoiliug", "taibu", "ngiaupin", "zhioon"]
+            ["xiien", "namxiian", "hoiliug", "taibu", "ngiaupin", "zhioon"],
         )
         XCTAssertEqual(
             Lect.allCases.map(\.displayName),
@@ -75,7 +75,7 @@ final class ShortcutActionsTests: XCTestCase {
                 "大埔 (Tàibū)",
                 "饒平 (Ngiaupin)",
                 "詔安 (Zhiô'ǒn)",
-            ]
+            ],
         )
         XCTAssertEqual(SettingsStore.Keys.lect.name, "lect")
         XCTAssertEqual(SettingsStore.Keys.lect.defaultValue, .xiien)
@@ -113,8 +113,8 @@ final class ShortcutActionsTests: XCTestCase {
         XCTAssertEqual(
             labels(.hakha),
             [
-                "切換腔頭", "切換客拼/白話字", "切換方音符號", "切換漢字/羅馬字", "切換雙書寫標註", "切換雙書寫標註樣板", "切換候選詞顯示", "客源翠隨身查詞", "企盤雙行文字重組", "打開符號選單", "打開 Telex 說明",
-                "打開方音符號企盤", "打開設定選單",
+                "切換腔頭", "切換客拼/白話字", "切換方音符號", "切換漢字/羅馬字", "切換雙書寫標註", "切換雙書寫標註樣板", "切換候選詞顯示", "客源翠隨身查詞", "雙書寫排做雙行", "打開符號擇單", "打開 Telex 說明",
+                "打開方音符號企盤", "打開設定擇單",
             ],
         )
         XCTAssertEqual(
