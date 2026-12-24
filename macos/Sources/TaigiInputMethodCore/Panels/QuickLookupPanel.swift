@@ -8,11 +8,16 @@ import SwiftUI
 private final class KeyInterceptingPanel: NSPanel {
     var onEscape: (() -> Void)?
 
-    override var canBecomeKey: Bool { true }
-    override var canBecomeMain: Bool { true }
+    override var canBecomeKey: Bool {
+        true
+    }
+
+    override var canBecomeMain: Bool {
+        true
+    }
 
     override func sendEvent(_ event: NSEvent) {
-        if event.type == .keyDown && event.keyCode == 53 { // Escape
+        if event.type == .keyDown, event.keyCode == 53 { // Escape
             onEscape?()
             return
         }
@@ -42,7 +47,7 @@ public final class QuickLookupPanel: NSObject {
     public func show(targetApp: NSRunningApplication? = nil) {
         self.targetApp = targetApp ?? NSWorkspace.shared.frontmostApplication
         let p = panel ?? makePanel()
-        self.panel = p
+        panel = p
 
         // Position panel at top center of active screen
         if let screen = NSScreen.main {
@@ -94,7 +99,7 @@ public final class QuickLookupPanel: NSObject {
             contentRect: NSRect(x: 0, y: 0, width: 560, height: 460),
             styleMask: [.titled, .fullSizeContentView, .hudWindow],
             backing: .buffered,
-            defer: false
+            defer: false,
         )
         p.titleVisibility = .hidden
         p.titlebarAppearsTransparent = true
@@ -110,8 +115,8 @@ public final class QuickLookupPanel: NSObject {
         let hosting = NSHostingController(
             rootView: QuickLookupView(
                 onCommit: { [weak self] text in self?.commit(text: text) },
-                onDismiss: { [weak self] in self?.hide() }
-            )
+                onDismiss: { [weak self] in self?.hide() },
+            ),
         )
         p.contentViewController = hosting
         return p
@@ -140,7 +145,9 @@ private struct QuickLookupView: View {
 
     private var results: [GlossEntry] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.isEmpty { return [] }
+        if trimmed.isEmpty {
+            return []
+        }
         return GlossRepository.shared.search(query: trimmed, lectFilter: selectedLect)
     }
 
@@ -157,7 +164,7 @@ private struct QuickLookupView: View {
                     .font(.system(size: 16))
                     .onSubmit {
                         if !results.isEmpty {
-                            let idx = selectedIndex.clamped(to: 0..<(results.count))
+                            let idx = selectedIndex.clamped(to: 0 ..< (results.count))
                             onCommit(results[idx].word)
                         }
                     }
@@ -203,7 +210,7 @@ private struct QuickLookupView: View {
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 4)
                                 .background(
-                                    Capsule().fill(isSelected ? Color.accentColor : Color.secondary.opacity(0.12))
+                                    Capsule().fill(isSelected ? Color.accentColor : Color.secondary.opacity(0.12)),
                                 )
                                 .foregroundColor(isSelected ? .white : .primary)
                         }
@@ -263,13 +270,13 @@ private struct QuickLookupView: View {
                             isSelected: isSelected,
                             onCommitWord: { onCommit(entry.word) },
                             onCommitReading: { onCommit(entry.reading) },
-                            onCommitBoth: { onCommit("\(entry.word) [\(entry.reading)]") }
+                            onCommitBoth: { onCommit("\(entry.word) [\(entry.reading)]") },
                         )
                         .id(idx)
                         .listRowInsets(EdgeInsets(top: 4, leading: 10, bottom: 4, trailing: 10))
                         .listRowBackground(
                             RoundedRectangle(cornerRadius: 8)
-                                .fill(isSelected ? Color.accentColor.opacity(0.15) : Color.clear)
+                                .fill(isSelected ? Color.accentColor.opacity(0.15) : Color.clear),
                         )
                         .onTapGesture {
                             selectedIndex = idx
@@ -382,15 +389,14 @@ private struct ResultRowView: View {
     }
 
     private func openHakSpringWeb(word: String, lectId: String) {
-        let kiongParam: String
-        switch lectId {
-        case "xiien": kiongParam = "si"
-        case "namxiian": kiongParam = "na"
-        case "hoiliug": kiongParam = "ha"
-        case "taibu": kiongParam = "da"
-        case "ngiaupin": kiongParam = "rh"
-        case "zhioon": kiongParam = "zh"
-        default: kiongParam = "si"
+        let kiongParam: String = switch lectId {
+        case "xiien": "si"
+        case "namxiian": "na"
+        case "hoiliug": "ha"
+        case "taibu": "da"
+        case "ngiaupin": "rh"
+        case "zhioon": "zh"
+        default: "si"
         }
         let encoded = word.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? word
         let urlString = "https://hakspring.pages.dev/?musiid=hak&ca=\(encoded)&kiong=\(kiongParam)"

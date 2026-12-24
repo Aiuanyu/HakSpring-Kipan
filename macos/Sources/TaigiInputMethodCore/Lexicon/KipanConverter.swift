@@ -7,7 +7,6 @@
 import Foundation
 
 public enum KipanConverter {
-
     public struct Pair: Equatable, Sendable {
         public let han: String
         public let rom: String
@@ -34,7 +33,7 @@ public enum KipanConverter {
             topLines: [String],
             bottomLines: [String],
             pairs: [Pair],
-            detectedOrder: String
+            detectedOrder: String,
         ) {
             self.topText = topText
             self.bottomText = bottomText
@@ -48,13 +47,17 @@ public enum KipanConverter {
 
     /// 中文全形標點轉羅馬字半形標點
     public static func convertPunctToRomance(_ p: String) -> String {
-        if p.isEmpty { return "" }
+        if p.isEmpty {
+            return ""
+        }
         return RustEngineBridge.convertPunctToRomance(p)
     }
 
     /// 羅馬字半形標點轉中文全形標點
     public static func convertPunctToHan(_ p: String) -> String {
-        if p.isEmpty { return "" }
+        if p.isEmpty {
+            return ""
+        }
         return RustEngineBridge.convertPunctToHan(p)
     }
 
@@ -62,7 +65,7 @@ public enum KipanConverter {
     public static func convertKipanText(
         _ text: String,
         autoSpaceRomance: Bool = false,
-        forceOrder: String = "auto"
+        forceOrder: String = "auto",
     ) -> ConversionResult {
         guard !text.isEmpty else {
             return ConversionResult(
@@ -72,13 +75,13 @@ public enum KipanConverter {
                 topLines: [],
                 bottomLines: [],
                 pairs: [],
-                detectedOrder: "han-top"
+                detectedOrder: "han-top",
             )
         }
         guard let res = RustEngineBridge.convertKipanTwoLines(
             text: text,
             autoSpaceRomance: autoSpaceRomance,
-            forceOrder: forceOrder
+            forceOrder: forceOrder,
         ) else {
             return ConversionResult(
                 topText: text,
@@ -87,7 +90,7 @@ public enum KipanConverter {
                 topLines: text.components(separatedBy: .newlines),
                 bottomLines: text.components(separatedBy: .newlines),
                 pairs: [],
-                detectedOrder: "han-top"
+                detectedOrder: "han-top",
             )
         }
         return ConversionResult(
@@ -97,7 +100,7 @@ public enum KipanConverter {
             topLines: res.topLines,
             bottomLines: res.bottomLines,
             pairs: res.pairs.map { Pair(han: $0.han, rom: $0.rom) },
-            detectedOrder: res.detectedOrder
+            detectedOrder: res.detectedOrder,
         )
     }
 }
