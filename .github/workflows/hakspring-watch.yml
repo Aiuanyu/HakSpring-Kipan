@@ -1,0 +1,192 @@
+name: HakSpring data watch
+
+# Daily check whether HakSpring's main carries a newer data_version than the shipped
+# dictionary. If it does, rebuild the dictionary from it and propose the result as a
+# draft PR; a maintainer reviews and merges. Rule: docs/hakfa/new-words.md.
+#
+# Two jobs on purpose: `rebuild` runs code from the other repository and can only read;
+# `propose` can write, and only handles the files `rebuild` hands over.
+#
+# On a pull request the rebuild runs as a rehearsal and `propose` is skipped. When the
+# two versions are equal the rebuild has to reproduce the committed files byte for byte,
+# which is what makes a rebuild on a runner as good as one on the maintainer's machine.
+on:
+  schedule:
+    - cron: '30 1 * * *'
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/hakspring-watch.yml'
+      - 'dictionary/sources/official/hakspring/*.js'
+      - 'tools/hakfa/coverage.py'
+      - 'tools/hakfa/coverage-exceptions.json'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hakspring-watch-${{ github.event.pull_request.number || 'main' }}
+  cancel-in-progress: false
+
+env:
+  # Same pin as engine.yml: engine/protos/build.rs shells out to protoc.
+  PROTOC_VERSION: 36.1
+  PROTOC_SHA256: c4bc672d9d49214dc8cafdceadf4df92182d6ca8e3ec65a56b2d7de5602669b4
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      newer: ${{ steps.versions.outputs.newer }}
+      version: ${{ steps.versions.outputs.version }}
+      commit: ${{ steps.versions.outputs.commit }}
+    env:
+      RUSTUP_TOOLCHAIN: stable
+      HAKSPRING_ROOT: ${{ github.workspace }}/hakspring
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: kipan
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Aiuanyu/HakSpring
+          ref: main
+          path: hakspring
+          persist-credentials: false
+
+      - name: Compare data versions
+        id: versions
+        working-directory: kipan
+        run: |
+          set -euo pipefail
+          theirs=$(jq -r .version "$HAKSPRING_ROOT/data/data_version.json")
+          ours=$(jq -r .hakspring_data_version assets/dictionaries/data_version.json)
+          # The version names a branch below, so accept digits only (YYYYMMDDNN).
+          [[ "$theirs" =~ ^[0-9]{10}$ && "$ours" =~ ^[0-9]{10}$ ]] || { echo "unexpected version: $theirs / $ours"; exit 1; }
+          newer=false
+          if (( theirs > ours )); then newer=true; fi
+          echo "HakSpring $theirs, Kipan dictionary $ours, newer=$newer" | tee -a "$GITHUB_STEP_SUMMARY"
+          {
+            echo "newer=$newer"
+            echo "same=$([ "$theirs" = "$ours" ] && echo true || echo false)"
+            echo "version=$theirs"
+            echo "commit=$(git -C "$HAKSPRING_ROOT" rev-parse HEAD)"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Install protoc ${{ env.PROTOC_VERSION }}
+        if: steps.versions.outputs.newer == 'true' || github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          curl -sSfL -o "$RUNNER_TEMP/protoc.zip" \
+            "https://github.com/protocolbuffers/protobuf/releases/download/v${PROTOC_VERSION}/protoc-${PROTOC_VERSION}-linux-x86_64.zip"
+          echo "${PROTOC_SHA256}  $RUNNER_TEMP/protoc.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/protoc.zip" -d "$RUNNER_TEMP/protoc"
+          echo "$RUNNER_TEMP/protoc/bin" >> "$GITHUB_PATH"
+
+      - name: Rebuild the dictionary
+        if: steps.versions.outputs.newer == 'true' || github.event_name == 'pull_request'
+        working-directory: kipan
+        run: |
+          set -euo pipefail
+          rustup toolchain install stable --profile minimal --no-self-update
+          cargo build --locked -p fst-builder --manifest-path engine/Cargo.toml
+          node dictionary/sources/official/hakspring/extract_and_build.js
+
+      # built_at in data_version.json is the build time, the one thing that may differ.
+      - name: Same data, same files
+        if: github.event_name == 'pull_request' && steps.versions.outputs.same == 'true'
+        working-directory: kipan
+        run: |
+          git diff --stat
+          git diff --exit-code --quiet -- . ':!assets/dictionaries/data_version.json'
+          git diff --exit-code -I '"built_at"' -- assets/dictionaries/data_version.json
+
+      # Exit status 1 is a finding for the reviewer, not a reason to withhold the PR;
+      # anything above it means the check did not run.
+      - name: Coverage and row changes
+        if: steps.versions.outputs.newer == 'true' || github.event_name == 'pull_request'
+        working-directory: kipan
+        run: |
+          set -uo pipefail
+          mkdir -p "$RUNNER_TEMP/out"
+          status=0
+          python3 tools/hakfa/coverage.py > "$RUNNER_TEMP/out/coverage.txt" || status=$?
+          csv=dictionary/sources/official/hakspring/data/hakspring.csv
+          git diff --numstat -- "$csv" > "$RUNNER_TEMP/out/rows.txt"
+          git diff --binary -- assets/dictionaries "$csv" > "$RUNNER_TEMP/out/dictionary.patch"
+          { echo '```'; cat "$RUNNER_TEMP/out/rows.txt" "$RUNNER_TEMP/out/coverage.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          (( status <= 1 ))
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.versions.outputs.newer == 'true' && github.event_name != 'pull_request'
+        with:
+          name: dictionary
+          path: ${{ runner.temp }}/out
+          retention-days: 7
+
+  propose:
+    needs: rebuild
+    if: needs.rebuild.outputs.newer == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.rebuild.outputs.version }}
+      COMMIT: ${{ needs.rebuild.outputs.commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dictionary
+          path: ${{ runner.temp }}/out
+
+      - name: Open a draft PR
+        run: |
+          set -euo pipefail
+          branch="chore/hakspring-$VERSION"
+          # One proposal per version, whether the branch came from here or from a person.
+          if git ls-remote --exit-code origin "refs/heads/$branch" > /dev/null; then
+            echo "$branch already exists: nothing to do" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          out="$RUNNER_TEMP/out"
+          title="chore(dictionary): 客源翠資料換到 $VERSION"
+          git switch -c "$branch"
+          git apply --index "$out/dictionary.patch"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -q -m "$title" -m "用客源翠 main 个 $COMMIT 重做詞庫，毋曾動著程式。"
+          git push origin "$branch"
+          {
+            echo "客源翠个資料換版了，用 Aiuanyu/HakSpring@$COMMIT 重做企盤詞庫。這係自動開个草稿，愛人看過正合。"
+            echo
+            echo '詞條增減（加、減、檔案）摎覆蓋檢查：'
+            echo
+            echo '```'
+            cat "$out/rows.txt"
+            echo
+            cat "$out/coverage.txt"
+            echo '```'
+            echo
+            echo '- `association.bin` 無重做。'
+            echo '- 機器人開个 PR 毋會自動跑 CI：對這隻 PR 撳 Close 再 Reopen 就會跑。'
+            echo '- 規則摎檢查步驟：`docs/hakfa/new-words.md`。'
+          } > body.md
+          # Refused until the repository allows Actions to create pull requests; the
+          # rebuilt branch is pushed either way, so the reminder links straight to it.
+          if ! gh pr create --draft --base main --head "$branch" --title "$title" --body-file body.md; then
+            {
+              echo "重做好个詞庫在 \`$branch\`，毋過機器人無權限開 PR。請對這裡開：$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$branch?expand=1"
+              echo
+              cat body.md
+            } > issue.md
+            gh issue create --title "$title" --body-file issue.md
+          fi
