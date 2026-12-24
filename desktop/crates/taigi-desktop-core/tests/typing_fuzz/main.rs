@@ -17,6 +17,7 @@ mod surface;
 use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet};
 use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::sync::atomic::Ordering;
 use std::time::{Duration, Instant};
 
 use proptest::prelude::*;
@@ -25,7 +26,7 @@ use proptest::strategy::ValueTree;
 use proptest::test_runner::{Config, RngAlgorithm, TestError, TestRng, TestRunner};
 use taigi_desktop_core::settings::{Lect, SettingChoice};
 
-use known_issues::{known_issue, KNOWN_ISSUES};
+use known_issues::{known_issue, FIXED, KNOWN_ISSUES};
 use rig::{invariant, Rig, Violation};
 use script::{parse, render, Action, Named, Setting};
 
@@ -116,6 +117,8 @@ struct Typed {
     commits: u64,
     slowest_key: Duration,
     trace: Vec<String>,
+    /// What stands in the document at the end.
+    document: String,
 }
 
 /// Types `script` as on a fresh install. `only` keeps to one invariant, so a
@@ -131,6 +134,7 @@ fn type_out(script: &[Action], is_strict: bool, only: Option<&str>) -> Typed {
         .collect();
     let mut out = Typed::default();
     let mut rig = Rig::new(&lects);
+    sandbox::IS_TYPING.store(true, Ordering::Relaxed);
     let ran = catch_unwind(AssertUnwindSafe(|| {
         for at in 0..=script.len() {
             let broken = match script.get(at) {
@@ -159,15 +163,14 @@ fn type_out(script: &[Action], is_strict: bool, only: Option<&str>) -> Typed {
             }
         }
     }));
+    sandbox::IS_TYPING.store(false, Ordering::Relaxed);
     if ran.is_err() {
         out.failure = Some(Violation {
             invariant: invariant::ENGINE_ERROR,
             detail: sandbox::take_reported_errors().join("; "),
-            typed: None,
-            was_swap_open: false,
-            is_full_width: false,
         });
     }
+    out.document = rig.document().to_owned();
     out.keys = rig.key_count;
     out.commits = rig.commit_count;
     out.slowest_key = rig.slowest_key;
@@ -444,6 +447,20 @@ fn the_same_keys_leave_the_same_document() {
     let again = type_out(&script, false, None);
     assert!(first.commits > 0, "{:?}", first.trace);
     assert_eq!(first.trace, again.trace);
+}
+
+#[test]
+fn fixed_bugs_stay_fixed() {
+    let _engine = sandbox::engine_lock();
+    for (script, ending) in FIXED {
+        let typed = type_out(&parse(script).unwrap(), true, None);
+        assert!(typed.failure.is_none(), "{script}: {:?}", typed.trace);
+        assert!(
+            typed.document.ends_with(ending),
+            "{script}: owed …{ending:?}: {:?}",
+            typed.trace
+        );
+    }
 }
 
 #[test]

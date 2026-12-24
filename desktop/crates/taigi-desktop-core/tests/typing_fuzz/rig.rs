@@ -61,11 +61,6 @@ pub mod invariant {
 pub struct Violation {
     pub invariant: &'static str,
     pub detail: String,
-    /// The character the key types, for the invariants about marks.
-    pub typed: Option<char>,
-    /// Whether the key found an auto space it could swap with.
-    pub was_swap_open: bool,
-    pub is_full_width: bool,
 }
 
 /// Settings that change under the manager's feet, as `settings.json` does.
@@ -155,6 +150,10 @@ impl Rig {
 
     pub fn picture(&self) -> String {
         self.surface.picture()
+    }
+
+    pub fn document(&self) -> &str {
+        self.surface.document()
     }
 
     /// Runs one action and answers every promise it broke.
@@ -359,9 +358,6 @@ impl Rig {
         self.violations.push(Violation {
             invariant,
             detail,
-            typed: None,
-            was_swap_open: false,
-            is_full_width: false,
         });
     }
 
@@ -409,13 +405,8 @@ impl Rig {
             found.push(invariant::TEXT_LOST);
         }
         for invariant in found {
-            self.violations.push(Violation {
-                invariant,
-                detail: format!("typed {typed:?}, owed {mark:?}: {:?}", tail(&text)),
-                typed: Some(typed),
-                was_swap_open: before.was_swap_open,
-                is_full_width: before.settings.is_full_width_punctuation,
-            });
+            let detail = format!("typed {typed:?}, owed {mark:?}: {:?}", tail(&text));
+            self.violate(invariant, detail);
         }
     }
 
