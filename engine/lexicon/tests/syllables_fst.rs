@@ -240,8 +240,9 @@ fn poj_family_isolates_divergent_canonicals_from_tl() {
     }
 }
 
-/// v3.5.9 B-1 production-artifact sentinel — open the checked-in
-/// `assets/dictionaries/syllables.fst` and probe one `tl:*` + one
+/// v3.5.9 B-1 production-artifact sentinel — open the checked-in upstream
+/// `syllables.fst` (Hakfa fork: the Taigi fixture's; the shipped one has its own
+/// sentinel below) and probe one `tl:*` + one
 /// `poj:*` membership, plus a cross-family negative. Codex post-impl
 /// B-1 finding #2: `SyllableInventory::open` only validates FST parse,
 /// so loading an unprefixed pre-B asset would succeed but every
@@ -251,17 +252,7 @@ fn poj_family_isolates_divergent_canonicals_from_tl() {
 /// loud here instead of degrading runtime continuous input.
 #[test]
 fn production_syllables_fst_carries_both_tl_and_poj_families() {
-    let path = test_support::production_artifact("syllables.fst");
-    if !path.exists() {
-        // Dev / CI environments that strip the data artifact run
-        // every other test in this file unchanged; skip with a
-        // diagnostic so the absence is visible.
-        eprintln!(
-            "[sentinel] {} missing — production asset not bundled here; skipping",
-            path.display()
-        );
-        return;
-    }
+    let path = test_support::taigi_fixture_artifact("syllables.fst");
     let inv = SyllableInventory::open(&path).expect("open production syllables.fst");
     assert!(
         inv.contains_in(InputMode::Tl, "tsua"),
@@ -284,6 +275,27 @@ fn production_syllables_fst_carries_both_tl_and_poj_families() {
         !inv.contains_in(InputMode::Poj, "tsiah"),
         "TL-shape `tsiah` unexpectedly under poj: family — family routing broken"
     );
+}
+
+/// Hakfa fork: the same sentinel over the inventory Kipan ships — `tl:` keys
+/// holding HagPinPlus syllables of the lects (客 `hag` 四縣, 食 `shid` 海陸, 話 `fa`),
+/// and none of upstream's Taigi ones.
+#[test]
+fn shipped_syllables_fst_carries_hakfa_syllables_under_the_tl_family() {
+    let path = test_support::production_artifact("syllables.fst");
+    let inv = SyllableInventory::open(&path).expect("open the shipped syllables.fst");
+    for syllable in ["hag", "fa", "siid", "shid", "ngai"] {
+        assert!(
+            inv.contains_in(InputMode::Tl, syllable),
+            "`{syllable}` missing"
+        );
+    }
+    for syllable in ["tsua", "tsiah"] {
+        assert!(
+            !inv.contains_in(InputMode::Tl, syllable),
+            "Taigi `{syllable}` shipped"
+        );
+    }
 }
 
 /// Build a `SyllableInventory` from canonical `(toneless, tone)` pairs by

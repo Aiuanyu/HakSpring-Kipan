@@ -37,45 +37,8 @@
 //!   TPS-superset noise, though the assertion tolerates supersets anyway.
 
 use std::collections::BTreeSet;
-use std::path::PathBuf;
-use std::sync::OnceLock;
 
-use lexicon::{EngineHandle as LexiconHandle, LexiconPaths};
-
-use crate::common::Fetch;
-use crate::common::{config, fetch_at_pos_response};
-use test_support::production_artifact;
-
-// ---------------------------------------------------------------------------
-// Production artifact + lexicon install (once per test process).
-// ---------------------------------------------------------------------------
-
-/// Install the production lexicon exactly once. Returns `false` (and the
-/// callers soft-skip) when artifacts are absent — mirrors `candidate_dump.rs`;
-/// the repo runs tests locally with artifacts present (no GitHub CI).
-fn lexicon_ready() -> bool {
-    static READY: OnceLock<bool> = OnceLock::new();
-    *READY.get_or_init(|| {
-        let fst = production_artifact("dictionary.fst");
-        if !fst.exists() {
-            eprintln!(
-                "cross_mode_parity: production artifacts absent at {} — run `make dict` first; skipping.",
-                fst.display()
-            );
-            return false;
-        }
-        let to_str = |p: PathBuf| p.to_str().expect("artifact path UTF-8").to_string();
-        let paths = LexiconPaths::validated(
-            &to_str(production_artifact("dictionary.fst")),
-            &to_str(production_artifact("dictionary.bin")),
-            &to_str(production_artifact("association.bin")),
-            &to_str(production_artifact("syllables.fst")),
-            0,
-        )
-        .expect("validate production LexiconPaths");
-        LexiconHandle::install(paths).is_ok()
-    })
-}
+use crate::common::{config, fetch_at_pos_response, taigi_lexicon_ready, Fetch};
 
 /// Drive `Start → FetchAtPos` for one input in one mode and
 /// return the set of Hanji from COMPLETE single-syllable candidates only
@@ -120,12 +83,10 @@ struct Case {
 /// remaining filtered rows (deterministic — no RNG).
 fn sampled_cases() -> Vec<Case> {
     const TOP_BY_FREQ: usize = 200;
-    const STRIDE: usize = 60;
+    const STRIDE: usize = 10;
 
-    // `dictionary.csv` is a pipeline intermediate the platforms do not ship;
-    // it is committed, so a clean checkout has it — only the artifacts
-    // `lexicon_ready` probes can be absent.
-    let csv = test_support::dictionary_csv().expect("dictionary/output/dictionary.csv present");
+    // The words of the installed fixture, not the shipped `dictionary.csv`.
+    let csv = test_support::taigi_fixture_one_syllable_words();
     let mut filtered: Vec<Case> = Vec::new();
     for [hanji, tl, frequency, tl_num, poj_num, tps_num, tps_var] in csv.select([
         "hanzi",
@@ -187,7 +148,7 @@ fn sampled_cases() -> Vec<Case> {
 
 #[test]
 fn cross_mode_candidate_hanji_parity() {
-    if !lexicon_ready() {
+    if !taigi_lexicon_ready() {
         return;
     }
     let cases = sampled_cases();
@@ -245,7 +206,7 @@ fn cross_mode_candidate_hanji_parity() {
 #[test]
 #[ignore = "dev — set PARITY_WORDS=漢,字 and run with --ignored --nocapture"]
 fn dump_cross_mode_parity() {
-    if !lexicon_ready() {
+    if !taigi_lexicon_ready() {
         return;
     }
     let words = std::env::var("PARITY_WORDS").unwrap_or_else(|_| "我,水,樹".to_string());

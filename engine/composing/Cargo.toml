@@ -42,5 +42,9 @@ name = "prod"
 path = "tests/prod.rs"
 
 [[test]]
+name = "hakfa_prod"
+path = "tests/hakfa_prod.rs"
+
+[[test]]
 name = "no_lexicon"
 path = "tests/no_lexicon.rs"

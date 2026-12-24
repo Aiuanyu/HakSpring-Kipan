@@ -102,7 +102,7 @@ fn hanji_of(predictions: &[EnginePrediction]) -> Vec<&str> {
 // the last character, so 臺台 predicts from 台.
 #[test]
 fn bundled_rows_join_learned_rows_when_sources_enabled() {
-    if !common::production_lexicon_ready() {
+    if !common::taigi_lexicon_ready() {
         return;
     }
     let predictions = predict("臺台", all_sources(true));
@@ -120,7 +120,7 @@ fn bundled_rows_join_learned_rows_when_sources_enabled() {
 // 𣍐使 in the dictionary predicts 使 after a word ending in 𣍐.
 #[test]
 fn supplementary_plane_hanji_is_one_lookup_key() {
-    if !common::production_lexicon_ready() {
+    if !common::taigi_lexicon_ready() {
         return;
     }
     let predictions = predict("袂𣍐", all_sources(true));
@@ -133,7 +133,7 @@ fn supplementary_plane_hanji_is_one_lookup_key() {
 
 #[test]
 fn disabled_sources_leave_only_learned_rows() {
-    if !common::production_lexicon_ready() {
+    if !common::taigi_lexicon_ready() {
         return;
     }
     let predictions = predict("台", all_sources(false));
@@ -146,7 +146,7 @@ fn disabled_sources_leave_only_learned_rows() {
 // intra-word continuation 飯 (count 276).
 #[test]
 fn known_reading_predicts_from_word_key() {
-    if !common::production_lexicon_ready() {
+    if !common::taigi_lexicon_ready() {
         return;
     }
     let by_word = predict_after("食", "tsia̍h", all_sources(true));
@@ -159,7 +159,7 @@ fn known_reading_predicts_from_word_key() {
 // hold backs off to the character key — the same list an empty roman gets.
 #[test]
 fn unknown_reading_backs_off_to_character_key() {
-    if !common::production_lexicon_ready() {
+    if !common::taigi_lexicon_ready() {
         return;
     }
     let unknown = predict_after("食", "tsiah", all_sources(true));
@@ -171,7 +171,7 @@ fn unknown_reading_backs_off_to_character_key() {
 // the character key 䆀 has 球 from taigitv.
 #[test]
 fn word_key_emptied_by_source_filter_backs_off() {
-    if !common::production_lexicon_ready() {
+    if !common::taigi_lexicon_ready() {
         return;
     }
     let taigitv_only = DictionarySourceToggles {
@@ -190,7 +190,7 @@ fn word_key_emptied_by_source_filter_backs_off() {
 // merge — a word key with 3 rows yields those 3, not padded from 中's 479.
 #[test]
 fn word_key_hit_is_not_padded_from_character_key() {
-    if !common::production_lexicon_ready() {
+    if !common::taigi_lexicon_ready() {
         return;
     }
     let hanji = hanji_of(&predict_after("中", "tìng", all_sources(true))).join(",");
@@ -202,7 +202,7 @@ fn word_key_hit_is_not_padded_from_character_key() {
 // openers under that literal).
 #[test]
 fn word_ending_in_dollar_predicts_nothing() {
-    if !common::production_lexicon_ready() {
+    if !common::taigi_lexicon_ready() {
         return;
     }
     assert_eq!(

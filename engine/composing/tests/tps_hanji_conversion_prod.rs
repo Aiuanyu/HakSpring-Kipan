@@ -8,7 +8,7 @@ use protos::engine::composing_request::Method;
 use protos::engine::composing_response::Preedit;
 use protos::engine::{AppConfig, TpsKey};
 
-use crate::common::{config_converting, converted_words, production_lexicon_ready, req};
+use crate::common::{config_converting, converted_words, req, taigi_lexicon_ready};
 
 // trace (candidate_dump slot 0, the same neutral walk): `ㄍㄧㄣ ㄚˋ` → roman
 // `kin-á`, one edge (0, 15): the dictionary word 巾仔 (walker_cost 12,348 →
@@ -19,8 +19,7 @@ use crate::common::{config_converting, converted_words, production_lexicon_ready
 // mark the reading is open and shows as glyphs.
 #[test]
 fn a_production_sentence_converts_and_resegments_as_readings_close() {
-    if !production_lexicon_ready() {
-        eprintln!("production artifacts absent — run `make dict`; skipping.");
+    if !taigi_lexicon_ready() {
         return;
     }
     let config = config_converting("tps");
@@ -96,8 +95,7 @@ fn listed_rows(engine: &mut Engine, config: &AppConfig) -> Vec<(u32, String, Str
 // li̍h rows plus now li. `ㄍㄚㄉㄚ`: kat (9) plus now ka (6).
 #[test]
 fn a_toneless_first_syllable_a_longer_one_straddles_is_listed() {
-    if !production_lexicon_ready() {
-        eprintln!("production artifacts absent — run `make dict`; skipping.");
+    if !taigi_lexicon_ready() {
         return;
     }
     let row = |end: u32, hanji: &str, tl: &str| (end, hanji.to_string(), tl.to_string());

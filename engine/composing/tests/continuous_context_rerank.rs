@@ -41,7 +41,7 @@ fn hanji(raw: &str, context: ContextRanks) -> Vec<String> {
 // context-free order leads with a more frequent homophone (今 today).
 #[test]
 fn context_hit_leads_slot_zero_and_the_list() {
-    if !common::production_lexicon_ready() {
+    if !common::taigi_lexicon_ready() {
         return;
     }
     let baseline = hanji("tse", ContextRanks::new());
@@ -64,7 +64,7 @@ fn context_hit_leads_slot_zero_and_the_list() {
 // A context that names none of the candidates changes nothing.
 #[test]
 fn context_without_a_hit_is_the_context_free_order() {
-    if !common::production_lexicon_ready() {
+    if !common::taigi_lexicon_ready() {
         return;
     }
     let mut unrelated = ContextRanks::new();
@@ -77,7 +77,7 @@ fn context_without_a_hit_is_the_context_free_order() {
 // that re-priced edges on the pick could split the buffer.
 #[test]
 fn context_never_changes_the_segmentation() {
-    if !common::production_lexicon_ready() {
+    if !common::taigi_lexicon_ready() {
         return;
     }
     let mut favours_tai = ContextRanks::new();
@@ -97,7 +97,7 @@ fn context_never_changes_the_segmentation() {
 // `preceding` carries (canonical text + association roman).
 #[test]
 fn pending_context_is_the_last_nailed_segment() {
-    if !common::production_lexicon_ready() {
+    if !common::taigi_lexicon_ready() {
         return;
     }
     let config = config_tl();

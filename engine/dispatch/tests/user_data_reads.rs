@@ -78,7 +78,7 @@ fn predict(roman: &str) -> Vec<EnginePrediction> {
 
 #[test]
 fn engine_reads_answer_what_the_same_rows_answer() {
-    if !common::production_lexicon_ready() {
+    if !common::taigi_lexicon_ready() {
         return;
     }
     for character in ["t", "s", "i", "a", "h"] {

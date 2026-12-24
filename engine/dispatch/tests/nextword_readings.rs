@@ -70,7 +70,7 @@ fn predict(word: &str, roman: &str, generation: u64) -> Vec<EnginePrediction> {
 // 10 s association window; the 台灣 pair starts a new one.
 #[test]
 fn tl_special_finals_are_learned_and_predicted_as_committed() {
-    if !common::production_lexicon_ready() {
+    if !common::taigi_lexicon_ready() {
         return;
     }
     let directory = tempfile::tempdir().unwrap();
