@@ -211,6 +211,17 @@ tasks.named("preBuild") {
     dependsOn("checkI18nGenerated")
 }
 
+// Hakfa fork: refuse to package a gloss.db built from other HakSpring data than the typing
+// dictionary. On the packaging tasks, not preBuild: gloss.db is not tracked in git, and unit tests
+// run without it. macOS runs the same check in scripts/bundle-app.sh.
+tasks.register<Exec>("checkGlossVersion") {
+    workingDir = rootProject.projectDir.parentFile
+    commandLine("python3", "tools/check_hakfa_gloss_version.py")
+}
+
+tasks.matching { it.name in setOf("packageDebug", "packageRelease", "packageDebugBundle", "packageReleaseBundle") }
+    .configureEach { dependsOn("checkGlossVersion") }
+
 tasks.register("printVersionCode") {
     doLast {
         val versionCode = android.defaultConfig.versionCode

@@ -141,7 +141,7 @@ class DatabaseTest(unittest.TestCase):
     def test_fixture_has_the_schema_the_builder_writes(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "gloss.db"
-            gloss.write_database(path, [])
+            gloss.write_database(path, [], "2026120401")
             fixture = sqlite3.connect(":memory:")
             fixture.executescript(FIXTURE.read_text(encoding="utf-8"))
             query = "SELECT name, sql FROM sqlite_master WHERE sql NOT NULL ORDER BY name"

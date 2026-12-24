@@ -286,6 +286,11 @@ INSERT INTO synonyms VALUES('餐盒','飯包','ngiaupin');
 INSERT INTO synonyms VALUES('餐盒','飯包','taibu');
 INSERT INTO synonyms VALUES('餐盒','飯包','xiien');
 INSERT INTO synonyms VALUES('餐盒','飯包','zhioon');
+CREATE TABLE meta (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
+INSERT INTO meta VALUES('hakspring_data_version','2026112117');
 INSERT INTO sqlite_sequence VALUES('entries',101);
 CREATE INDEX idx_entries_word ON entries(word);
 CREATE INDEX idx_entries_lect ON entries(lect_id);
