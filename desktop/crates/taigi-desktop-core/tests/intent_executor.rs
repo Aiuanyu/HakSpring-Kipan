@@ -982,7 +982,12 @@ fn dual_script_hanji_first_punctuation_swaps_full_width_without_trailing_space()
         assert!(rig.run(intent, &no_key()));
         // Dual-script Hanji pick earns auto-space and arms the swap.
         assert_eq!(
-            rig.calls().iter().rev().take(3).copied().collect::<Vec<_>>(),
+            rig.calls()
+                .iter()
+                .rev()
+                .take(3)
+                .copied()
+                .collect::<Vec<_>>(),
             ["arm", "insert \" \"", "list closed"],
             "commit calls: {:?}",
             rig.calls()
@@ -1009,7 +1014,10 @@ fn dual_script_hanji_first_punctuation_swaps_full_width_without_trailing_space()
     // without a trailing space or re-arming.
     let mut rig = make_dual_rig();
     rig.type_word("ngaigiongzu");
-    assert!(rig.run(ComposingKeyIntent::CommitThenInsert(",".to_owned()), &comma()));
+    assert!(rig.run(
+        ComposingKeyIntent::CommitThenInsert(",".to_owned()),
+        &comma()
+    ));
     assert_eq!(
         rig.calls().last().copied(),
         Some("insert \"，\""),

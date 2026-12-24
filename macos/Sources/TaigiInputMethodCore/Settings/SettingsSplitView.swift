@@ -141,7 +141,7 @@ struct SettingsSidebarView: View {
             fontType: fontTypeRawValue,
             customFontFile: customFontFile,
             installedFontFamily: installedFontFamily,
-            installedFontFace: installedFontFace
+            installedFontFace: installedFontFace,
         )
         let selection: CandidateFontSelection
         switch stored {
@@ -231,7 +231,7 @@ struct SettingsDetailView: View {
             fontType: fontTypeRawValue,
             customFontFile: customFontFile,
             installedFontFamily: installedFontFamily,
-            installedFontFace: installedFontFace
+            installedFontFace: installedFontFace,
         )
         let selection: CandidateFontSelection
         switch stored {

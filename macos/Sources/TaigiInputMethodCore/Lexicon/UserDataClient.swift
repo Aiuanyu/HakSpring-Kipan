@@ -99,9 +99,13 @@ protocol UserDataClient: Sendable {
 }
 
 extension UserDataClient {
-    func scoped(to _: UInt32) -> any UserDataClient { self }
+    func scoped(to _: UInt32) -> any UserDataClient {
+        self
+    }
 
-    func countLearning() throws -> [Taigi_Engine_LectLearningCount] { [] }
+    func countLearning() throws -> [Taigi_Engine_LectLearningCount] {
+        []
+    }
 
     func exportBackup(appVersion _: String) throws -> Data {
         throw UserDataClientError.engineUnavailable(op: "exportBackup")
@@ -148,7 +152,7 @@ struct EngineUserDataClient: UserDataClient {
             filter: filter,
             limit: limit,
             offset: offset,
-            lect: lect
+            lect: lect,
         ) else { throw UserDataClientError.engineUnavailable(op: "customDictionaryList") }
         return UserDataListing(
             rows: page.entries.map { CustomDictionaryRow(id: $0.id, roman: $0.roman, hanji: $0.hanji, lect: $0.lect) },
