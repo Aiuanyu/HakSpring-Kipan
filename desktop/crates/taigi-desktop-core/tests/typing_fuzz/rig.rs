@@ -77,6 +77,13 @@ pub struct Violation {
     pub detail: String,
 }
 
+/// A cell of the candidate list a digit can pick.
+pub struct Offer {
+    /// Its place in the list, the literal romanization included.
+    pub cell: usize,
+    pub hanji: Option<String>,
+}
+
 /// Settings that change under the manager's feet, as `settings.json` does.
 #[derive(Default)]
 struct LiveSettings(Mutex<Arc<SettingsDocument>>);
@@ -177,6 +184,31 @@ impl Rig {
 
     pub fn document(&self) -> &str {
         self.surface.document()
+    }
+
+    pub fn is_composing(&self) -> bool {
+        self.manager.is_composing()
+    }
+
+    /// The list on screen, the typed romanization that leads it aside.
+    pub fn offers(&self) -> Vec<Offer> {
+        (usize::from(self.list.leads_with_literal_roman())..self.list.len())
+            .filter_map(|cell| {
+                let (candidate, _) = self.list.resolve(cell, false)?;
+                Some(Offer {
+                    cell,
+                    hanji: candidate.nonempty_hanji().map(str::to_owned),
+                })
+            })
+            .collect()
+    }
+
+    /// The digit that picks `cell` on the page in view.
+    pub fn digit_of(&self, cell: usize) -> Option<char> {
+        ('1'..='9')
+            .zip(0..)
+            .find(|(_, slot)| self.surface.index_for_key_slot(*slot) == Some(cell))
+            .map(|(digit, _)| digit)
     }
 
     /// Runs one action and answers every promise it broke.
