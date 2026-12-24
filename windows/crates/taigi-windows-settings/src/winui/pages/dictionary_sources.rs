@@ -9,7 +9,7 @@
 use super::reset_row;
 use crate::winui::cards;
 use crate::winui::window::{Message, ResetScope, SettingsWindow};
-use taigi_desktop_core::settings::{keys, Lect};
+use taigi_desktop_core::settings::{keys, Lect, SettingChoice};
 use taigi_desktop_core::strings::{StringKey, StringResolver};
 use windows_reactor::*;
 

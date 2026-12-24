@@ -209,11 +209,14 @@ pub fn view(
             |language| Message::SetChoice(language.map(SettingsWrite::display_language)),
             context,
         ),
-        cards::section_gap(),
-        update_row(window, strings, context),
-        // Not on the update row: it holds no setting of the user's to
-        // restore.
-        reset_row(strings, ResetScope::General, context),
+        // Nested: a `View` tuple holds at most 16 elements.
+        View::fragment((
+            cards::section_gap(),
+            update_row(window, strings, context),
+            // Not on the update row: it holds no setting of the user's to
+            // restore.
+            reset_row(strings, ResetScope::General, context),
+        )),
     ))
 }
 
