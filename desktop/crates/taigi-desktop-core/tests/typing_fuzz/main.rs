@@ -8,6 +8,7 @@
 //! repeats one, `KIPAN_FUZZ_FOCUS` keeps to one area, `KIPAN_FUZZ_STRICT=1`
 //! fails on known issues too and `KIPAN_FUZZ_REPLAY='<script>'` types one script.
 
+mod copy;
 mod known_issues;
 mod learning;
 mod rig;

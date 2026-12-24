@@ -1,0 +1,12 @@
+# HakkaNews「新聞學客語」: one article a line. The lect is read from the
+# article's own byline. Addresses only — the text is copyrighted and stays in
+# the ignored local/.
+https://hakkanews.tw/2026/12/22/318592/
+https://hakkanews.tw/2026/12/21/318442/
+https://hakkanews.tw/2026/12/22/318787/
+https://hakkanews.tw/2026/12/14/317665/
+https://hakkanews.tw/2026/12/23/318785/
+https://hakkanews.tw/2026/12/18/318048/
+https://hakkanews.tw/2026/12/18/318274/
+https://hakkanews.tw/2026/12/18/318276/
+https://hakkanews.tw/2026/12/17/317943/

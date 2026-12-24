@@ -165,3 +165,7 @@ assets/dictionaries/backup_taigi/
 commit_msg.txt
 .vscode/
 assets/dictionaries/gloss.db
+
+# === Copy typing ===
+# Fetched articles are copyrighted text; plans and results quote them (tools/hakfa/copy-typing/).
+tools/hakfa/copy-typing/local/
