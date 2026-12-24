@@ -3,8 +3,9 @@
 //! entry-length bands and stop after the first band that fills `cap`
 //! (`prefix_index.rs::collect_shortest_first`). These tests pin the
 //! band mechanics against a full-scan oracle: the result must equal
-//! "every surviving entry, ordered shortest key first (byte order within
-//! a length), truncated to `cap`" no matter where the band edges fall.
+//! "every surviving entry, ordered shortest key first (key byte order within
+//! a length, ascending rowid within a key), truncated to `cap`" no matter
+//! where the band edges fall.
 //!
 //! Fixture keys are deliberately NOT real readings — the walk has no
 //! phonetic knowledge; the abbreviation keys live in their own family so
@@ -16,12 +17,13 @@ use crate::common::build_wire_index;
 use test_support::fst_entry;
 
 /// Full-scan oracle: every fixture rowid under `prefix`, bucketed by key
-/// byte length, wire byte order within a bucket, truncated to `cap`.
+/// byte length, wire key order then ascending rowid within a bucket, truncated
+/// to `cap`.
 fn oracle(keys: &[(&str, u32)], prefix: &str, cap: usize) -> Vec<u32> {
     let mut wires: Vec<(Vec<u8>, usize, u32)> = keys
         .iter()
         .filter(|(key, _)| key.starts_with(prefix))
-        .map(|(key, rowid)| (fst_entry(b"", key, *rowid), key.len(), *rowid))
+        .map(|(key, rowid)| (fst_entry(b"", key, 0), key.len(), *rowid))
         .collect();
     wires.sort();
     let mut buckets: BTreeMap<usize, Vec<u32>> = BTreeMap::new();
@@ -82,10 +84,10 @@ fn total_below_cap_reaches_unbounded_band_without_duplicates() {
 }
 
 /// Rowids whose little-endian bytes contain `0xFF` or sort differently
-/// from their numeric value decode intact, in byte order.
+/// from their numeric value decode intact, and come back in numeric order.
 #[test]
-fn rowid_bytes_decode_in_byte_order() {
-    // Byte order of the rowid tail: 256 = `00 01 00 00` < 255 = `FF 00 00
+fn rowid_bytes_decode_intact_in_row_order() {
+    // Wire order of the rowid tail: 256 = `00 01 00 00` < 255 = `FF 00 00
     // 00` < u32::MAX = `FF FF FF FF`.
     let keys = [
         ("tl:ta", u32::MAX),
@@ -96,7 +98,7 @@ fn rowid_bytes_decode_in_byte_order() {
     ];
     let idx = build_wire_index("rowid-bytes", &keys);
     let got = idx.lookup_prefix_shortest_first("tl:t", 100);
-    assert_eq!(got, vec![256, 255, u32::MAX, 7, 8]);
+    assert_eq!(got, vec![255, 256, u32::MAX, 7, 8]);
     assert_eq!(got, oracle(&keys, "tl:t", 100));
 }
 
@@ -150,5 +152,36 @@ fn a_rejected_row_does_not_use_up_the_cap() {
     assert_eq!(
         idx.lookup_prefix_shortest_first_accepting("tl:t", 1, &ours),
         vec![5]
+    );
+}
+
+/// The wire stores a rowid little-endian, so the set streams 256 before 1.
+/// Every lookup hands one key's rows back by row number instead: the ranker
+/// breaks a full tie by this order, and a row added or removed elsewhere in
+/// the dictionary must not reshuffle tied words.
+#[test]
+fn rowids_of_one_key_come_back_in_row_order() {
+    let keys = [
+        ("tl:ta", 65_536),
+        ("tl:ta", 256),
+        ("tl:ta", 255),
+        ("tl:ta", 1),
+        ("tl:tai", 512),
+        ("tl:tai", 3),
+    ];
+    let idx = build_wire_index("row-order", &keys);
+    assert_eq!(idx.lookup_exact("tl:ta"), vec![1, 255, 256, 65_536]);
+    assert_eq!(
+        idx.lookup_prefix_shortest_first("tl:ta", 10),
+        vec![1, 255, 256, 65_536, 3, 512]
+    );
+    assert_eq!(
+        idx.lookup_prefix_shortest_first("tl:ta", 5),
+        vec![1, 255, 256, 65_536, 3]
+    );
+    // Byte order puts the longer key first (its next byte sorts before 0xFF).
+    assert_eq!(
+        idx.lookup_prefix("tl:ta"),
+        vec![3, 512, 1, 255, 256, 65_536]
     );
 }
