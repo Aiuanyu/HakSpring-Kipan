@@ -312,8 +312,9 @@ function expandParens(word, phonetic) {
   // 詞目無括號、讀音有括號：括號係讀音个另一讀（照客源翠 scripts/build_supp_dict.py expand_parens）。
   // 黏等音節个（𠊎等 ngǎi dén(nén)、饒平 má(ma)）係該隻音節个另一讀；前背有空白个，
   // 用音節數分：內容音節數＝字數係整詞換（ngǎi dén (ngǎi nén)），一隻音節係換前一隻（ngǎi dén (nén)）。Obs IME C8-6
+  // 整詞換个括號頭前無一定有空白（饒平認證 屋下 vùg hǎ(vùg kǎ)），所以空白有無都收。
   if (!/[（(]/.test(word) && /[（(]/.test(phonetic)) {
-    const spaced = phonetic.match(/^(.*?)\s+[（(]([^）)]+)[）)](.*)$/);
+    const spaced = phonetic.match(/^(.*?)\s*[（(]([^）)]+)[）)](.*)$/);
     const n = headwordLength(word);
     if (spaced && n > 0 && !/[（(]/.test(spaced[3])) {
       const [, pre, content, post] = spaced;
@@ -353,9 +354,12 @@ function expandParens(word, phonetic) {
     const both = fits1 === fits2 || n1 === 0 || n2 === 0;
     if (w1 && phonetic && (both || fits1)) res.push({ word: w1, phonetic });
     if (w2 && phonetic && (both || fits2)) res.push({ word: w2, phonetic });
+  } else if (/[（()）]/.test(phonetic)) {
+    // 淨拿忒括號會將兩隻讀音黏做一隻（vùg-hǎvùg-kǎ）：毋好猜，印出來分人工看
+    readingProblems.push(`${word}\t${phonetic}`);
   } else {
     const cleanW = word.replace(/[（\(\)）]/g, '').trim();
-    const cleanP = phonetic.replace(/[（\(\)）]/g, '').trim();
+    const cleanP = phonetic.trim();
     if (cleanW && cleanP) res.push({ word: cleanW, phonetic: cleanP });
   }
   return res;
@@ -1008,23 +1012,25 @@ if (fs.existsSync(curatedJsonPath)) {
     if (!line.trim()) continue;
     const parts = line.split(',');
     const word = parts[1];
-    const syll = parts[2];
-    if (!word || !syll) continue;
-    const parsedSyll = parseSyllableTone(syll);
-    const notone = parsedSyll.toneless || removeTone(syll);
-    const numSyll = parsedSyll.numSyll;
-    const normTL = syll.normalize('NFC');
-    const key = word + '|' + normTL;
+    const reading = parts[2];
+    if (!word || !reading) continue;
+    // 加詞有單音節个（饋 kui），也有幾隻音節个（企盤 kí pǎn）：逐音節拆，摎認證、教典共樣用 - 連。
+    // 輕聲記號（--he）淨單音節詞有，照原樣留。
+    const tokens = readingTokens(reading);
+    const parsedSylls = tokens.map(parseSyllableTone);
+    const notoneSylls = parsedSylls.map(p => p.toneless);
+    const tl = tokens.length > 1 ? tokens.join('-') : reading;
+    const key = word + '|' + tl.normalize('NFC');
     if (map.has(key)) continue;
     map.set(key, {
       word,
-      tl: syll,
-      tl_num: numSyll,
-      tl_notone: notone,
-      tl_abbrev: '',
+      tl,
+      tl_num: parsedSylls.map(p => p.numSyll).join('-'),
+      tl_notone: notoneSylls.join(''),
+      tl_abbrev: deriveHakfaAbbrev(notoneSylls),
       freq: CURATED_FREQ,
-      syllable_count: 1,
-      syllables: [notone],
+      syllable_count: Math.min(notoneSylls.length, 4),
+      syllables: notoneSylls,
       bitmask: SUPP_BITMASK,
       subtag: 0,
     });
@@ -1109,6 +1115,14 @@ for (const r of records) {
 for (const r of records) {
   if (/[0-9]/.test(r.tl)) {
     throw new Error(`[Assertion Error] 詞條 "${r.word}" 拼音仍然包含數字: "${r.tl}"`);
+  }
+}
+// 斷言：一筆就係一種讀音，音節用 - 連。有空白、音節數毋著、一隻音節兩隻調號，就係拆毋著抑係兩讀黏做一隻。
+for (const r of records) {
+  const sylls = r.tl.split('-').filter(Boolean);
+  const glued = sylls.some(s => [...s.normalize('NFD')].filter(ch => TONE_CHAR_TO_NUM[ch]).length > 1);
+  if (/\s/.test(r.tl) || r.syllables.length !== sylls.length || r.syllable_count !== Math.min(sylls.length, 4) || glued) {
+    throw new Error(`[Assertion Error] 詞條 "${r.word}" 讀音無拆好: "${r.tl}"（${r.syllable_count} 音節）`);
   }
 }
 // 斷言：every row has a known source and a lect; a MOE row needs a subcollection bit,
