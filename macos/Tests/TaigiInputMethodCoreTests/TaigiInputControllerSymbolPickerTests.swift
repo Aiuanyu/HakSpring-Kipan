@@ -55,7 +55,7 @@ final class TaigiInputControllerSymbolPickerTests: XCTestCase {
         let content = try XCTUnwrap(session.picker.shownContent)
         XCTAssertEqual(content.cells.map(\.text), try TestFixtures.shippedSymbolTable().symbols)
         XCTAssertEqual(content.cells.first?.text, "·", "punctuation leads: the khinsiann dot, then the most-typed marks, on the first page")
-        XCTAssertEqual(content.slotKeySet, .bareKeys, "the picker is picked with the bar's own keys")
+        XCTAssertEqual(content.slotKeySet, .digits, "the picker is picked with the bar's own keys")
         XCTAssertFalse(content.leadCellIsUnkeyed)
         XCTAssertEqual(session.picker.calls.last, .show(content, caretRect: Self.caretRect))
         XCTAssertEqual(session.client.writes, [Self.placeholderUp], "opening marks the placeholder and nothing else")
@@ -92,7 +92,7 @@ final class TaigiInputControllerSymbolPickerTests: XCTestCase {
         XCTAssertEqual(session.client.selectedRangeToReturn, NSRange(location: 2, length: 0))
 
         try session.pressPickerChord()
-        try session.type("q")
+        try session.type("1")
 
         XCTAssertEqual(session.client.documentTextForReads, "ab·")
     }
@@ -114,7 +114,7 @@ final class TaigiInputControllerSymbolPickerTests: XCTestCase {
         XCTAssertEqual(session.client.writes, [], "nothing to clear either")
 
         try session.pressPickerChord()
-        try session.type("q")
+        try session.type("1")
 
         XCTAssertEqual(session.client.documentTextForReads, "·")
     }
@@ -227,7 +227,7 @@ final class TaigiInputControllerSymbolPickerTests: XCTestCase {
         let session = try makeSession()
         try session.pressPickerChord()
 
-        try session.type("w")
+        try session.type("2")
 
         XCTAssertEqual(session.client.insertedTexts, ["，"])
         XCTAssertFalse(session.picker.isShowing)
@@ -329,7 +329,7 @@ final class TaigiInputControllerSymbolPickerTests: XCTestCase {
         XCTAssertFalse(session.presenter.isShowing, "the bar went with the composition")
         XCTAssertTrue(session.picker.isShowing)
 
-        try session.type("q")
+        try session.type("1")
         XCTAssertEqual(session.client.insertedTexts, [Self.composition, "·"])
     }
 
@@ -386,7 +386,7 @@ final class TaigiInputControllerSymbolPickerTests: XCTestCase {
 
         try session.press(.rightArrow)
         try session.press(.leftArrow)
-        try session.type("w")
+        try session.type("2")
 
         XCTAssertEqual(session.client.documentTextForReads, "\(Self.composition)， ")
     }
@@ -404,7 +404,7 @@ final class TaigiInputControllerSymbolPickerTests: XCTestCase {
 
         try session.pressPickerChord()
         try session.pressPickerChord(isARepeat: true)
-        try session.type("w")
+        try session.type("2")
 
         XCTAssertEqual(session.client.documentTextForReads, "\(Self.composition)， ")
     }
@@ -478,7 +478,7 @@ final class TaigiInputControllerSymbolPickerTests: XCTestCase {
         let table = try TestFixtures.shippedSymbolTable().symbols
         let first = try makeSession()
         try first.pressPickerChord()
-        try first.type("w")
+        try first.type("2")
         XCTAssertEqual(first.client.insertedTexts, ["，"])
 
         let second = try makeSession()
@@ -486,7 +486,7 @@ final class TaigiInputControllerSymbolPickerTests: XCTestCase {
         let cells = try XCTUnwrap(second.picker.shownContent).cells.map(\.text)
         XCTAssertEqual(cells, ["，"] + table.filter { $0 != "，" })
 
-        try second.type("q")
+        try second.type("1")
         XCTAssertEqual(second.client.insertedTexts, ["，"], "the first slot key now picks the recent")
         XCTAssertEqual(SettingsStore(userDefaults: userDefaults).recentSymbols.symbols, ["，"])
     }
@@ -509,7 +509,7 @@ final class TaigiInputControllerSymbolPickerTests: XCTestCase {
         try session.pressPickerChord()
         SettingsStore(userDefaults: userDefaults).noteRecentSymbol("★")
 
-        try session.type("q")
+        try session.type("1")
 
         XCTAssertEqual(session.client.insertedTexts, ["·"])
         XCTAssertEqual(

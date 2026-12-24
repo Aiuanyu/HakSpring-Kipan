@@ -157,9 +157,9 @@ final class FullWidthPunctuationControllerTests: XCTestCase {
 
             _ = try session.controller.handle(TestFixtures.keyDownEvent(characters: "?"), client: session.client)
 
-            // Hakfa fork: the engine's composed sentence (大佢), then the full-width mark — a Hanji commit
+            // Hakfa fork: the engine's composed sentence (台語), then the full-width mark — a Hanji commit
             // earns no auto space.
-            XCTAssertEqual(session.client.insertedTexts, ["大佢", "？"])
+            XCTAssertEqual(session.client.insertedTexts, ["台語", "？"])
         }
     }
 

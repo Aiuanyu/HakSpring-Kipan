@@ -51,11 +51,11 @@ final class StringResolverTests: XCTestCase {
         )
         XCTAssertEqual(
             StringResolver(.english).desktopUpdateAvailableMessage(latest: "3.7.0"),
-            "TaigiKeyboard 3.7.0 is available for download.",
+            "HakSpring-Kipan 3.7.0 is available for download.",
         )
         XCTAssertEqual(
             StringResolver(.japanese).desktopUpdateAvailableMessage(latest: "3.7.0"),
-            "台語キーボード 3.7.0 がダウンロードできます。",
+            "客源翠企盤 3.7.0 がダウンロードできます。",
         )
     }
 }

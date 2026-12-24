@@ -46,7 +46,7 @@ final class TaigiInputControllerCandidateTests: XCTestCase {
     // MARK: - Which key picks
 
     /// The window draws the set the scheme derives, whatever the buffer —
-    /// under Standard a tone digit changes nothing about which keys pick.
+    /// a tone (⌃digit in Kipan) changes nothing about which keys pick.
     func testSlotKeyHint_followsTheScheme_whateverTheBuffer() throws {
         for scheme in ToneInputScheme.allCases {
             let session = try composedSession(under: scheme)
@@ -55,35 +55,34 @@ final class TaigiInputControllerCandidateTests: XCTestCase {
 
         let session = try composedSession(under: .standard)
         _ = try session.controller.handle(
-            TestFixtures.keyDownEvent(characters: "5"), client: session.client,
+            TestFixtures.keyDownEvent(characters: "5", modifiers: .control), client: session.client,
         )
         XCTAssertEqual(
-            try XCTUnwrap(session.presenter.shownContent).slotKeySet, .bareKeys,
+            try XCTUnwrap(session.presenter.shownContent).slotKeySet, .digits,
             "`taigi5` is picked from with the same keys as `taigi`",
         )
     }
 
-    /// A bare digit after a tone is still typed under Standard, not a pick
-    /// (USER 2026-08-28, retiring the 2026-08-24 rule): `taigi5` + `1`
-    /// composes `taigi51`, and nothing reaches the document.
-    func testAfterATone_aBareDigitIsStillTyped_underStandard() throws {
+    /// A bare digit picks under Standard too, after a tone as before it: Kipan
+    /// types toneless, so its tones are ⌃digits and the bare digits are the
+    /// slot keys (`keys/intent.rs`).
+    func testAfterATone_aBareDigitPicks_underStandard() throws {
         let session = try composedSession(under: .standard)
         _ = try session.controller.handle(
-            TestFixtures.keyDownEvent(characters: "5"), client: session.client,
+            TestFixtures.keyDownEvent(characters: "5", modifiers: .control), client: session.client,
         )
+        // Cell 0 is the unkeyed §34 literal, so the first key picks cell 1.
+        let firstKeyedCell = try XCTUnwrap(session.presenter.shownContent).cells[1].text
         session.client.clearWrites()
 
         _ = try session.controller.handle(
             TestFixtures.keyDownEvent(characters: "1"), client: session.client,
         )
 
-        XCTAssertEqual(session.client.insertedTexts.last, nil)
-        guard case .setMarkedText = session.client.writes.last else {
-            return XCTFail("the digit should have re-rendered the composition — got \(session.client.writes)")
-        }
+        XCTAssertEqual(session.client.insertedTexts.last, firstKeyedCell)
     }
 
-    /// The drawn keys are the digits once Telex holds the letters.
+    /// The drawn keys are the digits under Telex, which holds the letters.
     func testSlotKeyHint_isTheDigits_underTelex() throws {
         try withToneScheme(.telex) {
             let session = try composedSession()
@@ -100,7 +99,7 @@ final class TaigiInputControllerCandidateTests: XCTestCase {
     /// replaced.
     func testSlotKeyHint_followsASchemeChangeOnTheNextKeystroke() throws {
         let session = try composedSession()
-        XCTAssertEqual(try XCTUnwrap(session.presenter.shownContent).slotKeySet, .bareKeys)
+        XCTAssertEqual(try XCTUnwrap(session.presenter.shownContent).slotKeySet, .digits)
 
         try withToneScheme(.telex) {
             _ = try session.controller.handle(
@@ -227,9 +226,8 @@ final class TaigiInputControllerCandidateTests: XCTestCase {
     }
 
     /// ⇧ on a slot key is Space aimed at that slot: the cell's OTHER script,
-    /// without walking the highlight there first (USER 2026-09-10). Under
-    /// Standard the letter's capital, under Telex the digit's key code —
-    /// `⇧2` types `@` on a US layout.
+    /// without walking the highlight there first (USER 2026-09-10). Read off
+    /// the digit's key code under either scheme — `⇧2` types `@` on a US layout.
     /// Carbon's `1`…`9` key codes, in digit order (`6` and `9` sit out of
     /// numeric order): the key the core reads a shifted digit off.
     private static let numberRowKeyCodes: [UInt16] = [
@@ -238,19 +236,8 @@ final class TaigiInputControllerCandidateTests: XCTestCase {
     ].map(UInt16.init)
 
     func testShiftOnASlotKey_writesThatSlotsOtherScript_withoutWalking() throws {
-        let keys: [(name: String, scheme: ToneInputScheme, event: (Int) throws -> NSEvent)] = [
-            ("⇧letter", .standard, { slot in
-                try TestFixtures.keyDownEvent(
-                    characters: CandidateSlotKeySet.bareKeyRow[slot].uppercased(), modifiers: .shift,
-                )
-            }),
-            ("⇧digit", .telex, { slot in
-                try TestFixtures.keyDownEvent(
-                    characters: "@", modifiers: .shift, keyCode: Self.numberRowKeyCodes[slot],
-                )
-            }),
-        ]
-        for (name, scheme, event) in keys {
+        for scheme in [ToneInputScheme.standard, .telex] {
+            let name = "⇧digit under \(scheme)"
             try withToneScheme(scheme) {
                 let session = try composedSession()
                 let cells = try XCTUnwrap(session.presenter.shownContent).cells
@@ -261,7 +248,12 @@ final class TaigiInputControllerCandidateTests: XCTestCase {
                 let keySlot = index - 1
                 session.client.clearWrites()
 
-                let handled = try session.controller.handle(event(keySlot), client: session.client)
+                let handled = try session.controller.handle(
+                    TestFixtures.keyDownEvent(
+                        characters: "@", modifiers: .shift, keyCode: Self.numberRowKeyCodes[keySlot],
+                    ),
+                    client: session.client,
+                )
 
                 XCTAssertTrue(handled, name)
                 XCTAssertEqual(session.client.insertedTexts.last, otherScript, name)
@@ -373,36 +365,32 @@ final class TaigiInputControllerCandidateTests: XCTestCase {
 
     // MARK: - No selection mode
 
-    /// `↓` walks into the list and nothing more (USER 2026-08-28, retiring the
-    /// latch that made a bare digit pick after it): under Standard the `1`
-    /// that follows is still the tone of the syllable, and the hint has not
-    /// moved. (Under Telex a digit IS the pick, by design — S32.)
-    func testDownArrow_doesNotTurnABareDigitIntoAPick_underStandard() throws {
+    /// `↓` walks into the list and nothing more: the digit that follows picks
+    /// the slot it names, as it did before the walk.
+    func testDownArrow_leavesABareDigitAPick_underStandard() throws {
         let session = try composedSession(under: .standard)
         session.press(.downArrow)
-        XCTAssertEqual(try XCTUnwrap(session.presenter.shownContent).slotKeySet, .bareKeys)
+        let content = try XCTUnwrap(session.presenter.shownContent)
+        XCTAssertEqual(content.slotKeySet, .digits)
         session.client.clearWrites()
 
         _ = try session.controller.handle(
             TestFixtures.keyDownEvent(characters: "1"), client: session.client,
         )
 
-        XCTAssertEqual(
-            session.client.insertedTexts.last, nil,
-            "`taigi` + `1` tones the last syllable — nothing is written",
-        )
+        XCTAssertEqual(session.client.insertedTexts.last, content.cells[1].text)
     }
 
-    /// Walking the bar is how a Taigi typist LOOKS at the homophones before
-    /// deciding which tone to add — a glance, not a mode change.
-    func testWalkingTheBar_leavesTheDigitsAsTones() throws {
+    /// Walking the bar is a glance at the homophones, not a mode change: the
+    /// keys that pick stay the same.
+    func testWalkingTheBar_leavesTheSlotKeys() throws {
         let session = try composedSession()
 
         _ = try session.controller.handle(
             TestFixtures.keyDownEvent(characters: "\t"), client: session.client,
         )
 
-        XCTAssertEqual(try XCTUnwrap(session.presenter.shownContent).slotKeySet, .bareKeys)
+        XCTAssertEqual(try XCTUnwrap(session.presenter.shownContent).slotKeySet, .digits)
     }
 
     // MARK: - Showing
@@ -595,10 +583,10 @@ final class TaigiInputControllerCandidateTests: XCTestCase {
         XCTAssertTrue(session.presenter.calls.contains(.navigate(.pageUp)))
     }
 
-    /// ⌥← steps the caret inside the marked text and leaves the bar exactly
-    /// as it was: no refetch, no navigation, same highlight. The next typed
-    /// character lands at the caret and the bar refreshes for the new text.
-    func testOptionLeft_movesTheCaretWithoutTouchingTheBar_andTheNextKeyLandsThere() throws {
+    /// ⌥← steps the caret inside the marked text, and Kipan refetches the bar
+    /// once for what is left of the caret. The next typed character lands at
+    /// the caret and the bar refreshes for the new text.
+    func testOptionLeft_movesTheCaret_refetchesTheBar_andTheNextKeyLandsThere() throws {
         let session = try composedSession()
         let callsBefore = session.presenter.calls.count
         session.client.clearWrites()
@@ -609,13 +597,13 @@ final class TaigiInputControllerCandidateTests: XCTestCase {
         )
 
         XCTAssertTrue(handled)
-        XCTAssertEqual(session.presenter.calls.count, callsBefore, "the bar is not touched by a caret move")
+        XCTAssertEqual(session.presenter.calls.count, callsBefore + 1, "one refetch, for the text before the caret")
         XCTAssertEqual(session.client.writes, [.setMarkedText("taigi", selectionLocation: 4)])
 
         _ = try session.controller.handle(TestFixtures.keyDownEvent(characters: "h"), client: session.client)
 
         XCTAssertEqual(session.client.writes.last, .setMarkedText("taighi", selectionLocation: 5))
-        XCTAssertGreaterThan(session.presenter.calls.count, callsBefore, "typing refetches the bar")
+        XCTAssertGreaterThan(session.presenter.calls.count, callsBefore + 1, "typing refetches the bar")
     }
 
     func testOptionLeft_reachesTheHostWhenNothingIsComposing() throws {
@@ -680,15 +668,11 @@ final class TaigiInputControllerCandidateTests: XCTestCase {
         XCTAssertEqual(try XCTUnwrap(session.presenter.shownContent).cells, cells)
     }
 
-    /// Each key that names the second slot commits the second candidate,
-    /// under the scheme that puts it there: the bare `w` under Standard, the
-    /// bare `2` under Telex.
+    /// The bare `2` names the second slot and commits the second candidate,
+    /// under either scheme.
     func testEverySlotKey_commitsThatSlotOfTheVisiblePage() throws {
-        let keys: [(name: String, scheme: ToneInputScheme, event: () throws -> NSEvent)] = [
-            ("w", .standard, { try TestFixtures.keyDownEvent(characters: "w") }),
-            ("2", .telex, { try TestFixtures.keyDownEvent(characters: "2") }),
-        ]
-        for (name, scheme, event) in keys {
+        for scheme in [ToneInputScheme.standard, .telex] {
+            let name = "\(scheme)"
             try withToneScheme(scheme) {
                 let session = try composedSession()
                 // Key slot 1 is cell 2: cell 0 is the unkeyed §34 literal, so
@@ -696,7 +680,9 @@ final class TaigiInputControllerCandidateTests: XCTestCase {
                 let secondKeyedCell = try XCTUnwrap(session.presenter.shownContent).cells[2].text
                 session.client.clearWrites()
 
-                let handled = try session.controller.handle(event(), client: session.client)
+                let handled = try session.controller.handle(
+                    TestFixtures.keyDownEvent(characters: "2"), client: session.client,
+                )
 
                 XCTAssertTrue(handled, name)
                 XCTAssertEqual(session.client.insertedTexts.last, secondKeyedCell, name)
@@ -726,7 +712,7 @@ final class TaigiInputControllerCandidateTests: XCTestCase {
             guard slot < firstPage.cells.count else { break }
             session.client.clearWrites()
 
-            let slotKey = CandidateSlotKeySet.bareKeyRow[slot]
+            let slotKey = CandidateSlotKeySet.digits.label(forSlot: slot)
             _ = try session.controller.handle(
                 TestFixtures.keyDownEvent(characters: slotKey),
                 client: session.client,
@@ -1138,11 +1124,14 @@ final class TaigiInputControllerCandidateTests: XCTestCase {
     func testWindowOff_neverShowsTheBar_andReturnWritesTheTypedText() throws {
         try withCandidateWindow(false) {
             let session = try makeSession()
-            for character in ["t", "a", "i", "5"] {
+            for character in ["t", "a", "i"] {
                 _ = try session.controller.handle(
                     TestFixtures.keyDownEvent(characters: character), client: session.client,
                 )
             }
+            _ = try session.controller.handle(
+                TestFixtures.keyDownEvent(characters: "5", modifiers: .control), client: session.client,
+            )
             XCTAssertFalse(session.presenter.isShowing)
             XCTAssertFalse(
                 session.presenter.calls.contains {
@@ -1170,11 +1159,14 @@ final class TaigiInputControllerCandidateTests: XCTestCase {
     func testWindowOff_spaceWritesTheTypedText() throws {
         try withCandidateWindow(false) {
             let session = try makeSession()
-            for character in ["t", "a", "i", "5"] {
+            for character in ["t", "a", "i"] {
                 _ = try session.controller.handle(
                     TestFixtures.keyDownEvent(characters: character), client: session.client,
                 )
             }
+            _ = try session.controller.handle(
+                TestFixtures.keyDownEvent(characters: "5", modifiers: .control), client: session.client,
+            )
 
             let handled = try session.controller.handle(
                 TestFixtures.keyDownEvent(characters: " "), client: session.client,
