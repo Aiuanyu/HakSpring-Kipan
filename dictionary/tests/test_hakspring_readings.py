@@ -72,3 +72,16 @@ def test_a_curated_word_keeps_its_syllables():
         "2",
     )
     assert rows["四", "客源翠"]["tl_abbrev"] == "hngc"
+
+
+def test_a_meinong_reading_of_the_last_syllable_keeps_the_others():
+    # 𫣆兜【𠊎等】 / én déu【ngǎi dén(nén)】: the parentheses hold only the syllable that changes.
+    readings = _readings("南", "𠊎等")
+    assert "nén" not in readings, readings
+    assert {"ngǎi-dén", "ngǎi-nén"} <= readings, readings
+
+
+def test_a_character_in_parentheses_takes_only_its_own_syllable():
+    # 三年無洗身－－慢（㿸）恁多 is nine characters read as nine syllables, 㿸 included.
+    assert _readings("大", "㿸") == {"màn"}
+    assert _readings("大", "三年無洗身－－慢恁多") == {"sām-ngiěn-mǒ-sê-shīn-màn-ân-dō"}

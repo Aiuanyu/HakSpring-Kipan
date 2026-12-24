@@ -6413,7 +6413,6 @@ word,tl,tl_num,tl_notone,tl_abbrev,frequency,syllable_count,bitmask,lect
 "就像","qiu-qiong","qiu1-qiong1","qiuqiong","qq",47730,2,3,南
 "長透","cǒng-teu","cong6-teu1","congteu","ct",47730,2,3,南
 "口涎水","hèu-nán-sùi","heu3-nan2-sui3","heunansui","hns",47727,3,2,南
-"𠊎等","nén","nen2","nen","",47727,1,2,南
 "屙落屎","ǒ-lâu-sî","o6-lau5-si5","olausi","ols",47727,3,2,平
 "口涎水","kiêu-lǎn-fî","kieu5-lan6-fi5","kieulanfi","klf",47727,3,2,平
 "口涎水","hêu-lǎn-fî","heu5-lan6-fi5","heulanfi","hlf",47727,3,2,平
@@ -106825,7 +106824,6 @@ word,tl,tl_num,tl_notone,tl_abbrev,frequency,syllable_count,bitmask,lect
 "踜","līn","lin7","lin","",35800,1,1,大
 "嶄","zâm","zam5","zam","",35800,1,1,大
 "岐","kiā","kia7","kia","",35800,1,1,大
-"㿸","sām-ngiěn-mǒ-sê-shīn-màn-màn-ân-dō","sam7-ngien6-mo6-se5-shin7-man3-man3-an5-do7","samngienmoseshinmanmanando","sngmsshmmad",35800,4,1,大
 "屄","bē","be7","be","",35800,1,1,大
 "篴","tèd","ted3","ted","",35800,1,1,大
 "盦","ǎm","am6","am","",35800,1,1,平
@@ -119423,7 +119421,7 @@ word,tl,tl_num,tl_notone,tl_abbrev,frequency,syllable_count,bitmask,lect
 "三個鼻公笐－－閒管","sām-gài-pì-gūng-gǔng-hǎn-guân","sam7-gai3-pi3-gung7-gung6-han6-guan5","samgaipigunggunghanguan","sgpgghg",35000,4,1,大
 "三擇四擇，擇個爛瓠勺","sām-tòg-sì-tòg-tòg-gài-làn-pǔ-shòg","sam7-tog3-si3-tog3-tog3-gai3-lan3-pu6-shog3","samtogsitogtoggailanpushog","ststtglpsh",35000,4,1,大
 "三人同一心，濫泥變成金","sām-ngǐn-tǔng-rhîd-sīm-làm-ně-bièn-shǐn-gīm","sam7-ngin6-tung6-rhid5-sim7-lam3-ne6-bien3-shin6-gim7","samngintungrhidsimlamnebienshingim","sngtrhslnbshg",35000,4,1,大
-"三年無洗身－－慢恁多","sām-ngiěn-mǒ-sê-shīn-màn-màn-ân-dō","sam7-ngien6-mo6-se5-shin7-man3-man3-an5-do7","samngienmoseshinmanmanando","sngmsshmmad",35000,4,1,大
+"三年無洗身－－慢恁多","sām-ngiěn-mǒ-sê-shīn-màn-ân-dō","sam7-ngien6-mo6-se5-shin7-man3-an5-do7","samngienmoseshinmanando","sngmsshmad",35000,4,1,大
 "三十暗晡打鑼鼓－－毋知匱人苦","sām-shìb-àm-bū-dâ-lǒ-gû-m̌-dī-kuǎi-ngǐn-kû","sam7-shib3-am3-bu7-da5-lo6-gu5-m6-di7-kuai6-ngin6-ku5","samshibambudalogumdikuainginku","sshabdlgmdkngk",35000,4,1,大
 "三張紙畫一粒人頭－－面子拗蠻大","sām-zhōng-zhî-fà-rhîd-liàb-ngǐn-těu-mièn-zîi-āu-mǎn-tài","sam7-zhong7-zhi5-fa3-rhid5-liab3-ngin6-teu6-mien3-zii5-au7-man6-tai3","samzhongzhifarhidliabnginteumienziiaumantai","szhzhfrhlngtmzamt",35000,4,1,大
 "山中無老虎，猴哥升大王","sān-zhūng-mǒ-lò-fû-hěu-gō-shīn-tài-vǒng","san7-zhung7-mo6-lo3-fu5-heu6-go7-shin7-tai3-vong6","sanzhungmolofuheugoshintaivong","szhmlfhgshtv",35000,4,1,大

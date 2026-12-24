@@ -351,6 +351,15 @@ function expandParens(word, phonetic) {
     const n1 = headwordLength(w1), n2 = headwordLength(w2);
     const fits1 = n1 === m;
     const fits2 = n2 === m;
+    // 讀音連括號肚个字也讀出來（三年無洗身－－慢（㿸）恁多，9 字 9 音）：照位置分，㿸 淨得自家該隻音節
+    if (!fits1 && !fits2 && n1 > 0 && n2 > 0 && n1 + n2 === m && !/[/、，,；;]/.test(phonetic)) {
+      const toks = readingTokens(phonetic);
+      const at = headwordLength(mWord[1]);
+      return [
+        { word: w1, phonetic: [...toks.slice(0, at), ...toks.slice(at + n2)].join(' ') },
+        { word: w2, phonetic: toks.slice(at, at + n2).join(' ') },
+      ];
+    }
     const both = fits1 === fits2 || n1 === 0 || n2 === 0;
     if (w1 && phonetic && (both || fits1)) res.push({ word: w1, phonetic });
     if (w2 && phonetic && (both || fits2)) res.push({ word: w2, phonetic });
@@ -571,6 +580,19 @@ function deriveHakfaAbbrev(notoneSylls) {
 }
 
 /**
+ * 美濃括號淨寫有變个尾音節：𫣆兜【𠊎等】【ngǎi dén(nén)】个 nén 換 dén，頭前个 ngǎi 愛照南四縣讀音補轉去。
+ * 同詞个南四縣讀音音節數愛同詞目字數共樣正補；其他照原樣。
+ */
+function completeMeinongReading(variant, variants) {
+  const own = readingTokens(variant.phonetic);
+  const n = headwordLength(variant.word);
+  if (variant.label !== '美' || own.length >= n || /[/、（()）]/.test(variant.phonetic)) return variant.phonetic;
+  const south = variants.find(v => v.label === '南' && v.word === variant.word
+    && !/[/、（()）]/.test(v.phonetic) && readingTokens(v.phonetic).length === n);
+  return south ? [...readingTokens(south.phonetic).slice(0, n - own.length), ...own].join(' ') : variant.phonetic;
+}
+
+/**
  * 四縣認證个【】變體分腔 (Obs IME dialects D6)：認證四縣个【】係南四縣音，【（）】係美濃音。
  * 回傳 { main: 北四縣, south: 南四縣變體, other: 其他（美濃等） }，同樣濾掉「…」。
  * 四縣只用 main；南四縣用 south（無就用附表）。美濃另外做成輸出選項，先毋收。
@@ -584,7 +606,7 @@ function linePairsSplit(parsed) {
   for (const v of parsed.variants) {
     if (!v.phonetic) continue;
     const pairs = v.word
-      ? processWordPhoneticPairs(v.word, v.phonetic)
+      ? processWordPhoneticPairs(v.word, completeMeinongReading(v, parsed.variants))
       : (main.length ? assignVariantReadings(main, v.phonetic, parsed.main.word) : []);
     (v.label === '南' ? south : other).push(...pairs);
   }
