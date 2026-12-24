@@ -95,24 +95,25 @@ object ThemeExportImport {
             }
 
             val currentNames = existingThemes.map { it.name }.toMutableList()
-            rawThemeObjects.mapNotNull { obj ->
-                val decoded = UserTheme.fromJson(obj) ?: return@mapNotNull null
-                val newId = UUID.randomUUID().toString()
-                val originalName = decoded.name.ifBlank { "Imported Theme" }
-                val finalName = resolveUniqueName(originalName, currentNames)
-                currentNames.add(finalName)
+            rawThemeObjects
+                .mapNotNull { obj ->
+                    val decoded = UserTheme.fromJson(obj) ?: return@mapNotNull null
+                    val newId = UUID.randomUUID().toString()
+                    val originalName = decoded.name.ifBlank { "Imported Theme" }
+                    val finalName = resolveUniqueName(originalName, currentNames)
+                    currentNames.add(finalName)
 
-                val now = System.currentTimeMillis()
-                UserTheme(
-                    id = newId,
-                    name = finalName,
-                    appearance = decoded.appearance,
-                    createdAt = now,
-                    updatedAt = now,
-                )
-            }.also {
-                if (it.isEmpty()) throw IllegalArgumentException("Failed to decode any themes")
-            }
+                    val now = System.currentTimeMillis()
+                    UserTheme(
+                        id = newId,
+                        name = finalName,
+                        appearance = decoded.appearance,
+                        createdAt = now,
+                        updatedAt = now,
+                    )
+                }.also {
+                    if (it.isEmpty()) throw IllegalArgumentException("Failed to decode any themes")
+                }
         }
 
     /** Convenience method to import a single theme. */

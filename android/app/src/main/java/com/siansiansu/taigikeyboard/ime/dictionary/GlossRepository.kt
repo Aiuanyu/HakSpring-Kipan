@@ -23,8 +23,9 @@ data class GlossEntry(
  * Hakfa fork: Repository for querying assets/dictionaries/gloss.db (SQLite).
  * Supports exact & prefix matching for Hanji headwords and Chinese/Hakfa synonym keywords.
  */
-class GlossRepository(private val context: Context) {
-
+class GlossRepository(
+    private val context: Context,
+) {
     private val dbFile = File(context.filesDir, "gloss.db")
 
     /** Records which install the copy in [dbFile] came from, so an app update re-copies it. */
@@ -69,14 +70,20 @@ class GlossRepository(private val context: Context) {
 
     private fun installStamp(): String =
         runCatching {
-            context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime.toString()
+            context.packageManager
+                .getPackageInfo(context.packageName, 0)
+                .lastUpdateTime
+                .toString()
         }.getOrDefault("")
 
     /**
      * Look up headwords and synonyms for a given query text.
      * Orders results by "四南海大平安" or places `lectFilter` first if specified.
      */
-    fun search(query: String, lectFilter: String? = null): List<GlossEntry> {
+    fun search(
+        query: String,
+        lectFilter: String? = null,
+    ): List<GlossEntry> {
         val trimmed = query.trim()
         if (trimmed.isEmpty()) return emptyList()
 
@@ -112,12 +119,13 @@ class GlossRepository(private val context: Context) {
         }
 
         // 1. 同形詞精確比對 (Headword exact match)
-        val wordSql = """
+        val wordSql =
+            """
             SELECT e.id, e.word, e.lect_id, e.lect_name, e.reading, e.gloss, e.synonyms, e.source, e.dialect_tags
             FROM entries e
             WHERE e.word = ?
             ORDER BY $lectOrderClause
-        """.trimIndent()
+            """.trimIndent()
 
         db.rawQuery(wordSql, arrayOf(trimmed)).use { cursor ->
             while (cursor.moveToNext()) {
@@ -146,20 +154,21 @@ class GlossRepository(private val context: Context) {
                             source = source,
                             dialectTags = tags,
                             isSynonymHit = false,
-                        )
+                        ),
                     )
                 }
             }
         }
 
         // 2. 同義詞精確反查 (Synonym keyword exact match)
-        val synSql = """
+        val synSql =
+            """
             SELECT e.id, e.word, e.lect_id, e.lect_name, e.reading, e.gloss, e.synonyms, e.source, e.dialect_tags, s.keyword
             FROM synonyms s
             JOIN entries e ON s.word = e.word AND s.lect_id = e.lect_id
             WHERE s.keyword = ?
             ORDER BY $lectOrderClause
-        """.trimIndent()
+            """.trimIndent()
 
         db.rawQuery(synSql, arrayOf(trimmed)).use { cursor ->
             while (cursor.moveToNext()) {
@@ -190,7 +199,7 @@ class GlossRepository(private val context: Context) {
                             dialectTags = tags,
                             isSynonymHit = true,
                             matchedKeyword = keyword,
-                        )
+                        ),
                     )
                 }
             }
@@ -198,13 +207,14 @@ class GlossRepository(private val context: Context) {
 
         // 3. 若結果較少，擴展同形前綴查詢 (Prefix match fallback)
         if (results.size < 5 && trimmed.length >= 2) {
-            val prefixSql = """
+            val prefixSql =
+                """
                 SELECT e.id, e.word, e.lect_id, e.lect_name, e.reading, e.gloss, e.synonyms, e.source, e.dialect_tags
                 FROM entries e
                 WHERE e.word LIKE ? AND e.word != ?
                 ORDER BY $lectOrderClause
                 LIMIT 20
-            """.trimIndent()
+                """.trimIndent()
 
             db.rawQuery(prefixSql, arrayOf("$trimmed%", trimmed)).use { cursor ->
                 while (cursor.moveToNext()) {
@@ -233,7 +243,7 @@ class GlossRepository(private val context: Context) {
                                 source = source,
                                 dialectTags = tags,
                                 isSynonymHit = false,
-                            )
+                            ),
                         )
                     }
                 }

@@ -44,7 +44,6 @@ import com.siansiansu.taigikeyboard.ime.theme.themeBackground
 import com.siansiansu.taigikeyboard.ui.components.SwitchRow
 import com.siansiansu.taigikeyboard.ui.tabs.settings.ANNOTATION_SETTING_LABEL
 import com.siansiansu.taigikeyboard.ui.tabs.settings.candidateDisplayModeOptions
-import com.siansiansu.taigikeyboard.ui.tabs.settings.nasalMarkerStyleOptions
 import com.siansiansu.taigikeyboard.ui.tabs.settings.syllableSeparatorOptions
 import com.siansiansu.taigikeyboard.ui.theme.AppStyle
 import kotlinx.coroutines.delay
@@ -257,6 +256,7 @@ fun SettingsOverlayContent(
         // Hakfa fork: POJ and TPS specific settings (doubleTapOO, doubleTapNN, nasalMarker,
         // tpsOrMapsToER) are upstream Taigi features not implemented in Hakfa Kipan yet;
         // commented out for beta test — un-comment below to restore directly.
+
         /*
         SectionHeader(L10n.settingsPojMode, labelColor)
         SwitchRow(
@@ -310,7 +310,7 @@ fun SettingsOverlayContent(
             fontFamily = fontFamily,
             switchColors = switchColors,
         )
-        */
+         */
 
         SectionHeader(L10n.settingsFeedbackSectionTitle, labelColor)
         SwitchRow(

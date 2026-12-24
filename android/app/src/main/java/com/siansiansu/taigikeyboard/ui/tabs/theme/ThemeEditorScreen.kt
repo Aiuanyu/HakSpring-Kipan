@@ -229,7 +229,9 @@ fun ThemeEditorScreen(
                         onClick = {
                             val themeToExport =
                                 UserTheme(
-                                    id = editing?.id ?: java.util.UUID.randomUUID().toString(),
+                                    id = editing?.id ?: java.util.UUID
+                                        .randomUUID()
+                                        .toString(),
                                     name = draftName.ifBlank { editing?.name ?: "Custom Theme" },
                                     appearance = draft,
                                     createdAt = editing?.createdAt ?: System.currentTimeMillis(),

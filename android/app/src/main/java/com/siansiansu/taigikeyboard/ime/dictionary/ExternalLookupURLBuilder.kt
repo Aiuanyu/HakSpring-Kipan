@@ -32,7 +32,10 @@ object ExternalLookupURLBuilder {
     }
 
     /** Hakfa fork: Build HakSpring web lookup URL to play audio and view full examples. */
-    fun hakspringURL(word: String, lectId: String? = null): String {
+    fun hakspringURL(
+        word: String,
+        lectId: String? = null,
+    ): String {
         val encodedWord = URLEncoder.encode(word, "UTF-8")
         val kiongParam = when (lectId) {
             "xiien" -> "si"

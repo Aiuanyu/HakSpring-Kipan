@@ -403,9 +403,11 @@ internal fun wholeInputSentencePick(
             info[TaigiWord.MetadataKeys.IS_CONTINUOUS] == "true" &&
                 !candidate.hanji.isNullOrEmpty() &&
                 consumed == pendingBytes &&
-                (coverageKind == "0" ||
-                    (coverageKind == "1" && pendingBytes >= 2) ||
-                    (coverageKind == "2" && syllableCount >= 2 && pendingBytes >= 2))
+                (
+                    coverageKind == "0" ||
+                        (coverageKind == "1" && pendingBytes >= 2) ||
+                        (coverageKind == "2" && syllableCount >= 2 && pendingBytes >= 2)
+                )
         } ?: return null
     return continuousPick(word)
 }

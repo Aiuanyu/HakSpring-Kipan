@@ -51,7 +51,6 @@ import com.siansiansu.taigikeyboard.ime.text.layout.LayoutExportImport
 import com.siansiansu.taigikeyboard.ime.text.layout.LayoutKeyGrid
 import com.siansiansu.taigikeyboard.ime.text.layout.LayoutScript
 import com.siansiansu.taigikeyboard.settings.LayoutEditorActivity
-import com.siansiansu.taigikeyboard.ui.components.FileUpload
 import com.siansiansu.taigikeyboard.ui.components.GalleryCard
 import com.siansiansu.taigikeyboard.ui.components.GalleryCardAction
 import com.siansiansu.taigikeyboard.ui.components.GalleryCardMenu
