@@ -188,7 +188,6 @@ word,tl,tl_num,tl_notone,tl_abbrev,frequency,syllable_count,bitmask,lect
 "做","zôo","zoo5","zoo","",55814,1,3,安
 "毋會","m̀-voi","m3-voi1","mvoi","mv",55800,2,2,平
 "打","dâ","da5","da","",55776,1,2,平
-"屋下","vùg-kǎ","vug3-ka6","vugka","vk",55770,2,2,平
 "講","gòng","gong3","gong","",55764,1,3,四
 "講","gòng","gong3","gong","",55764,1,3,南
 "講","góng","gong2","gong","",55764,1,3,海
@@ -494,7 +493,8 @@ word,tl,tl_num,tl_notone,tl_abbrev,frequency,syllable_count,bitmask,lect
 "屋下","vùg-ká","vug3-ka2","vugka","vk",54770,2,3,四
 "屋下","lùg-ká","lug3-ka2","lugka","lk",54770,2,3,南
 "屋下","vug-hà","vug4-ha3","vugha","vh",54770,2,3,海
-"屋下","vùg-hǎvùg-kǎ","vug3-havug3-ka6","vughavugka","vhk",54770,3,2,平
+"屋下","vùg-hǎ","vug3-ha6","vugha","vh",54770,2,3,平
+"屋下","vùg-kǎ","vug3-ka6","vugka","vk",54770,2,2,平
 "屋下","bbú-hǎ","bbu2-ha6","bbuha","bbh",54770,2,3,安
 "歸","gúi","gui2","gui","",54766,1,2,南
 "乜","me","me1","me","",54764,1,3,四
@@ -1765,7 +1765,8 @@ word,tl,tl_num,tl_notone,tl_abbrev,frequency,syllable_count,bitmask,lect
 "落去","lòg-kī","log3-ki7","logki","lk",53300,2,2,大
 "電話","tièn-fà","tien3-fa3","tienfa","tf",53300,2,3,大
 "無愛","mo-òi","mo1-oi3","mooi","mo",53300,2,2,平
-"電話","tién-fátién-fà","tien2-fatien2-fa3","tienfatienfa","tff",53300,3,2,平
+"電話","tién-fá","tien2-fa2","tienfa","tf",53300,2,2,平
+"電話","tién-fà","tien2-fa3","tienfa","tf",53300,2,3,平
 "無愛","mò-ôi","mo3-oi5","mooi","mo",53300,2,2,安
 "落去","loo-kûi","loo1-kui5","lookui","lk",53300,2,2,安
 "電話","teen-bba","teen1-bba1","teenbba","tbb",53300,2,3,安
@@ -6307,7 +6308,8 @@ word,tl,tl_num,tl_notone,tl_abbrev,frequency,syllable_count,bitmask,lect
 "仰結煞","ngiòng-gâd-sâd","ngiong3-gad5-sad5","ngionggadsad","nggs",47798,3,3,大
 "麻煩","ma-fan","ma1-fan1","mafan","mf",47798,2,3,平
 "得人惜","dèd-ngin-siàg","ded3-ngin1-siag3","dednginsiag","dngs",47798,3,3,平
-"表演","biàu-rhiěnbiàu-rhǎn","biau3-rhienbiau3-rhan6","biaurhienbiaurhan","brhrh",47798,3,2,平
+"表演","biàu-rhiěn","biau3-rhien6","biaurhien","brh",47798,2,3,平
+"表演","biàu-rhǎn","biau3-rhan6","biaurhan","brh",47798,2,2,平
 "仰結煞","ngiòng-gàd-sàd","ngiong3-gad3-sad3","ngionggadsad","nggs",47798,3,2,平
 "一兜仔","rhíd-děu-à","rhid2-deu6-a3","rhiddeua","rhda",47798,3,3,安
 "麻煩","mà-fàn","ma3-fan3","mafan","mf",47798,2,3,安
@@ -6475,7 +6477,7 @@ word,tl,tl_num,tl_notone,tl_abbrev,frequency,syllable_count,bitmask,lect
 "阿腦","ǒ-nò","o6-no3","ono","on",47725,2,3,平
 "眠床","min-cong","min1-cong1","mincong","mc",47725,2,3,平
 "門口","mun-kièu","mun1-kieu3","munkieu","mk",47725,2,3,平
-"垃圾","lèb-sèblà-sàb","leb3-sebla3-sab3","lebseblasab","lss",47725,3,2,平
+"垃圾","lèb-sèb","leb3-seb3","lebseb","ls",47725,2,3,平
 "電火","tién-fò","tien2-fo3","tienfo","tf",47725,2,3,平
 "搵","vùn","vun3","vun","",47725,1,3,平
 "報告","bò-gò","bo3-go3","bogo","bg",47725,2,3,平
@@ -9517,7 +9519,8 @@ word,tl,tl_num,tl_notone,tl_abbrev,frequency,syllable_count,bitmask,lect
 "茄色","kio-sèd","kio1-sed3","kiosed","ks",46277,2,3,平
 "奇妙","ki-miàu","ki1-miau3","kimiau","km",46277,2,3,平
 "難䀴","nan-ngiàng","nan1-ngiang3","nanngiang","nng",46277,2,2,平
-"平等","pin-dènpiang-dèn","pin1-denpiang3-den3","pindenpiangden","pdd",46277,3,2,平
+"平等","pin-dèn","pin1-den3","pinden","pd",46277,2,3,平
+"平等","piang-dèn","piang1-den3","piangden","pd",46277,2,3,平
 "阿妗","ǎ-zim","a6-zim1","azim","az",46277,2,3,平
 "事實","síi-shid","sii2-shid4","siishid","ssh",46277,2,3,平
 "艾粄","ngiè-bàn","ngie3-ban3","ngieban","ngb",46277,2,3,平
@@ -16955,7 +16958,8 @@ word,tl,tl_num,tl_notone,tl_abbrev,frequency,syllable_count,bitmask,lect
 "試䀴","chì-ngiàng","chi3-ngiang3","chingiang","chng",41650,2,3,平
 "化妝","fà-zǒng","fa3-zong6","fazong","fz",41650,2,3,平
 "發出","fàd-chùd","fad3-chud3","fadchud","fch",41650,2,2,平
-"揀食","gàn-shedgièn-shid","gan3-shedgien3-shid4","ganshedgienshid","gshsh",41650,3,2,平
+"揀食","gàn-shed","gan3-shed4","ganshed","gsh",41650,2,3,平
+"揀食","gièn-shid","gien3-shid4","gienshid","gsh",41650,2,3,平
 "紮","zàd","zad3","zad","",41650,1,3,平
 "燕仔","rhièn-èr","rhien3-er3","rhiener","rhe",41650,2,2,平
 "燕仔","rhàn-èr","rhan3-er3","rhaner","rhe",41650,2,3,平
@@ -17638,7 +17642,8 @@ word,tl,tl_num,tl_notone,tl_abbrev,frequency,syllable_count,bitmask,lect
 "襖婆","ò-po","o3-po1","opo","op",41544,2,3,平
 "鈕仔","nèu-èr","neu3-er3","neuer","ne",41544,2,3,平
 "鈕仔","niù-èr","niu3-er3","niuer","ne",41544,2,2,平
-"牙膏","nga-gǎunga-gǒ","nga1-gaunga6-go6","ngagaungago","nggg",41544,3,2,平
+"牙膏","nga-gǎu","nga1-gau6","ngagau","ngg",41544,2,3,平
+"牙膏","nga-gǒ","nga1-go6","ngago","ngg",41544,2,2,平
 "日誌","ngìd-zhì","ngid3-zhi3","ngidzhi","ngzh",41544,2,3,平
 "樹奶仔","shú-nèn-èr","shu2-nen3-er3","shunener","shne",41544,3,3,平
 "自來水","cíi-loi-fì","cii2-loi1-fi3","ciiloifi","clf",41544,3,3,平
@@ -23427,7 +23432,6 @@ word,tl,tl_num,tl_notone,tl_abbrev,frequency,syllable_count,bitmask,lect
 "肚","dû","du5","du","",40380,1,1,大
 "肚","dù","du3","du","",40380,1,1,平
 "肚","dû","du5","du","",40380,1,1,安
-"屋下","vùg-hǎ","vug3-ha6","vugha","vh",40370,2,1,平
 "時節","shì-ziéd","shi3-zied2","shizied","shz",40354,2,1,安
 "阿姆","ǎ-me","a6-me1","ame","am",40344,2,1,平
 "當好","dóng-hò","dong2-ho3","dongho","dh",40330,2,1,四
@@ -24754,7 +24758,6 @@ word,tl,tl_num,tl_notone,tl_abbrev,frequency,syllable_count,bitmask,lect
 "貨","fôo","foo5","foo","",38904,1,1,安
 "命","min","min1","min","",38904,1,1,安
 "蹶","kièd","kied3","kied","",38904,1,1,安
-"電話","tién-fà","tien2-fa3","tienfa","tf",38900,2,1,平
 "樣","iong","iong1","iong","",38888,1,1,四
 "俚","lí","li2","li","",38888,1,1,四
 "俚","lì","li3","li","",38888,1,1,四
@@ -25977,7 +25980,6 @@ word,tl,tl_num,tl_notone,tl_abbrev,frequency,syllable_count,bitmask,lect
 "衛生","vūi-sèn","vui7-sen3","vuisen","vs",38398,2,1,海
 "環境","fan-gín","fan1-gin2","fangin","fg",38398,2,1,海
 "衛生","vûi-sēn","vui5-sen7","vuisen","vs",38398,2,1,大
-"表演","biàu-rhiěn","biau3-rhien6","biaurhien","brh",38398,2,1,平
 "衛生","vúi-sěn","vui2-sen6","vuisen","vs",38398,2,1,平
 "兄弟","sǎng-tě","sang6-te6","sangte","st",38398,2,1,安
 "衛生","bbui-sěn","bbui1-sen6","bbuisen","bbs",38398,2,1,安
@@ -26191,7 +26193,6 @@ word,tl,tl_num,tl_notone,tl_abbrev,frequency,syllable_count,bitmask,lect
 "一身","rhîd-shīn","rhid5-shin7","rhidshin","rhsh",38325,2,1,大
 "上臺","shōng-tǒi","shong7-toi6","shongtoi","sht",38325,2,1,大
 "海脣","hôi-shǔn","hoi5-shun6","hoishun","hsh",38325,2,1,大
-"垃圾","lèb-sèb","leb3-seb3","lebseb","ls",38325,2,1,平
 "上下","shóng-há","shong2-ha2","shongha","shh",38325,2,1,平
 "一身","rhìd-shǐn","rhid3-shin6","rhidshin","rhsh",38325,2,1,平
 "上臺","shǒng-toi","shong6-toi1","shongtoi","sht",38325,2,1,平
@@ -35321,8 +35322,6 @@ word,tl,tl_num,tl_notone,tl_abbrev,frequency,syllable_count,bitmask,lect
 "分開","fǔn-kǒi","fun6-koi6","funkoi","fk",37250,2,1,平
 "幾大","gìd-tái","gid3-tai2","gidtai","gt",37250,2,1,平
 "決心","gièd-sǐm","gied3-sim6","giedsim","gs",37250,2,1,平
-"揀食","gàn-shed","gan3-shed4","ganshed","gsh",37250,2,1,平
-"揀食","gièn-shid","gien3-shid4","gienshid","gsh",37250,2,1,平
 "緊笑","gìn-siàu","gin3-siau3","ginsiau","gs",37250,2,1,平
 "緊想","gìn-siòng","gin3-siong3","ginsiong","gs",37250,2,1,平
 "乖乖","guǎi-guǎi","guai6-guai6","guaiguai","gg",37250,2,1,平
@@ -37510,7 +37509,6 @@ word,tl,tl_num,tl_notone,tl_abbrev,frequency,syllable_count,bitmask,lect
 "少年","shàu-nen","shau3-nen1","shaunen","shn",37144,2,1,平
 "手帕","shiù-pà","shiu3-pa3","shiupa","shp",37144,2,1,平
 "水電","fì-tién","fi3-tien2","fitien","ft",37144,2,1,平
-"牙膏","nga-gǎu","nga1-gau6","ngagau","ngg",37144,2,1,平
 "世間","shè-giěn","she3-gien6","shegien","shg",37144,2,1,平
 "出貨","chùd-fò","chud3-fo3","chudfo","chf",37144,2,1,平
 "功勞","gǔng-lo","gung6-lo1","gunglo","gl",37144,2,1,平
@@ -40810,8 +40808,6 @@ word,tl,tl_num,tl_notone,tl_abbrev,frequency,syllable_count,bitmask,lect
 "連續","lien-sà","lien1-sa3","liensa","ls",37022,2,1,平
 "智識","zhì-shìd","zhi3-shid3","zhishid","zhsh",37022,2,1,平
 "痠軟","sǒn-ngiěn","son6-ngien6","sonngien","sng",37022,2,1,平
-"發性","fàd-sìn","fad3-sin3","fadsin","fs",37022,2,1,平
-"發性","bòd-siàng","bod3-siang3","bodsiang","bs",37022,2,1,平
 "童謠","tung-rhiau","tung1-rhiau1","tungrhiau","trh",37022,2,1,平
 "答謝","dàb-ciá","dab3-cia2","dabcia","dc",37022,2,1,平
 "結石","gièd-shag","gied3-shag4","giedshag","gsh",37022,2,1,平
@@ -45310,8 +45306,6 @@ word,tl,tl_num,tl_notone,tl_abbrev,frequency,syllable_count,bitmask,lect
 "平分","pin-fǔn","pin1-fun6","pinfun","pf",36877,2,1,平
 "平分","piang-bǔn","piang1-bun6","piangbun","pb",36877,2,1,平
 "平分","piang-fǔn","piang1-fun6","piangfun","pf",36877,2,1,平
-"平等","pin-dèn","pin1-den3","pinden","pd",36877,2,1,平
-"平等","piang-dèn","piang1-den3","piangden","pd",36877,2,1,平
 "必要","bìd-rhiàu","bid3-rhiau3","bidrhiau","brh",36877,2,1,平
 "本質","bùn-zhìd","bun3-zhid3","bunzhid","bzh",36877,2,1,平
 "正面","zhìn-mièn","zhin3-mien3","zhinmien","zhm",36877,2,1,平
@@ -51259,8 +51253,6 @@ word,tl,tl_num,tl_notone,tl_abbrev,frequency,syllable_count,bitmask,lect
 "玲瓏","lin-lung","lin1-lung1","linlung","ll",36700,2,1,平
 "膦屎","lìn-shì","lin3-shi3","linshi","lsh",36700,2,1,平
 "兩樣","liòng-rhióng","liong3-rhiong2","liongrhiong","lrh",36700,2,1,平
-"溜走","liù-zèu","liu3-zeu3","liuzeu","lz",36700,2,1,平
-"溜走","tiù-zèu","tiu3-zeu3","tiuzeu","tz",36700,2,1,平
 "龍王","liung-vong","liung1-vong1","liungvong","lv",36700,2,1,平
 "老爺","lò-rhia","lo3-rhia1","lorhia","lrh",36700,2,1,平
 "老式","lò-shìd","lo3-shid3","loshid","lsh",36700,2,1,平
@@ -57781,7 +57773,6 @@ word,tl,tl_num,tl_notone,tl_abbrev,frequency,syllable_count,bitmask,lect
 "孫猴仔","sǔn-heu-èr","sun6-heu1-er3","sunheuer","she",36500,3,1,平
 "書桌仔","shǔ-zòg-èr","shu6-zog3-er3","shuzoger","shze",36500,3,1,平
 "笑面虎","siàu-mièn-fù","siau3-mien3-fu3","siaumienfu","smf",36500,3,1,平
-"臭尿馦","chiù-ngiáu-hěm","chiu3-ngiau2-hem6","chiungiauhem","chngh",36500,3,1,平
 "馬戲團","mǎ-hì-ton","ma6-hi3-ton1","mahiton","mht",36500,3,1,平
 "高血壓","gǒ-fièd-àb","go6-fied3-ab3","gofiedab","gfa",36500,3,1,平
 "掃把星","sò-bà-siǎng","so3-ba3-siang6","sobasiang","sbs",36500,3,1,平
@@ -57839,8 +57830,6 @@ word,tl,tl_num,tl_notone,tl_abbrev,frequency,syllable_count,bitmask,lect
 "過新年","gò-sǐn-ngien","go3-sin6-ngien1","gosinngien","gsng",36500,3,1,平
 "扛𣛮","gǒng-cháng","gong6-chang2","gongchang","gch",36500,2,1,平
 "講起來","gòng-hì-loi","gong3-hi3-loi1","gonghiloi","ghl",36500,3,1,平
-"綑綑碾","gùn-gùn-zhàn","gun3-gun3-zhan3","gungunzhan","ggzh",36500,3,1,平
-"綑綑碾","kùn-kùn-chàn","kun3-kun3-chan3","kunkunchan","kkch",36500,3,1,平
 "還好食","han-hò-shid","han1-ho3-shid4","hanhoshid","hhsh",36500,3,1,平
 "行較上","hang-kà-shǒng","hang1-ka3-shong6","hangkashong","hksh",36500,3,1,平
 "行入去","hang-ngib-kiù","hang1-ngib4-kiu3","hangngibkiu","hngk",36500,3,1,平
@@ -76707,15 +76696,11 @@ word,tl,tl_num,tl_notone,tl_abbrev,frequency,syllable_count,bitmask,lect
 "大嫲嫲","tái-ma-ma","tai2-ma1-ma1","taimama","tmm",36272,3,1,平
 "痀腰菜","gǔ-rhiǎu-còi","gu6-rhiau6-coi3","gurhiaucoi","grhc",36272,3,1,平
 "狹極極","hab-kid-kid","hab4-kid4-kid4","habkidkid","hkk",36272,3,1,平
-"水泧泧","fì-vèd-vèd","fi3-ved3-ved3","fivedved","fvv",36272,3,1,平
-"水泧泧","fì-vàd-vàd","fi3-vad3-vad3","fivadvad","fvv",36272,3,1,平
 "草鞋嫲","cò-he-ma","co3-he1-ma1","cohema","chm",36272,3,1,平
 "白琢琢","pag-dog-dog","pag4-dog4-dog4","pagdogdog","pdd",36272,3,1,平
 "目勾勾","mùg-giěu-giěu","mug3-gieu6-gieu6","muggieugieu","mgg",36272,3,1,平
 "目弇弇","mùg-kiem-kiem","mug3-kiem1-kiem1","mugkiemkiem","mkk",36272,3,1,平
 "死刻刻","sì-kàd-kàd","si3-kad3-kad3","sikadkad","skk",36272,3,1,平
-"冷泧泧","lěn-vèd-vèd","len6-ved3-ved3","lenvedved","lvv",36272,3,1,平
-"冷泧泧","lěn-vàd-vàd","len6-vad3-vad3","lenvadvad","lvv",36272,3,1,平
 "肚弛弛","dù-rhiě-rhiě","du3-rhie6-rhie6","durhierhie","drhrh",36272,3,1,平
 "性暴暴","sìn-pàu-pàu","sin3-pau3-pau3","sinpaupau","spp",36272,3,1,平
 "油濟濟","rhiu-zì-zì","rhiu1-zi3-zi3","rhiuzizi","rhzz",36272,3,1,平
@@ -76738,7 +76723,6 @@ word,tl,tl_num,tl_notone,tl_abbrev,frequency,syllable_count,bitmask,lect
 "上橫頭","shóng-vang-teu","shong2-vang1-teu1","shongvangteu","shvt",36272,3,1,平
 "食大垤","shid-tái-dè","shid4-tai2-de3","shidtaide","shtd",36272,3,1,平
 "落月死","làu-ngied-sì","lau3-ngied4-si3","laungiedsi","lngs",36272,3,1,平
-"面藕藕","mièn-ngiǎu-ngiǎu","mien3-ngiau6-ngiau6","mienngiaungiau","mngng",36272,3,1,平
 "嘬心甜","zod-sǐm-tiam","zod4-sim6-tiam1","zodsimtiam","zst",36272,3,1,平
 "正手析","zhìn-shiù-sàg","zhin3-shiu3-sag3","zhinshiusag","zhshs",36272,3,1,平
 "下二到","há-ngí-dò","ha2-ngi2-do3","hangido","hngd",36272,3,1,平
@@ -95337,7 +95321,8 @@ word,tl,tl_num,tl_notone,tl_abbrev,frequency,syllable_count,bitmask,lect
 "噼腦筋","biag-nò-gǐn","biag4-no3-gin6","biagnogin","bng",36100,3,3,平
 "晟眼","cang-ngièn","cang1-ngien3","cangngien","cng",36100,2,3,平
 "晟眼","cang-ngàn","cang1-ngan3","cangngan","cng",36100,2,3,平
-"臭尿馦","chiù-ngiáu-hěmchiù-náu-hiǎm","chiu3-ngiau2-hemchiu3-nau2-hiam6","chiungiauhemchiunauhiam","chnghnh",36100,4,2,平
+"臭尿馦","chiù-ngiáu-hěm","chiu3-ngiau2-hem6","chiungiauhem","chngh",36100,3,3,平
+"臭尿馦","chiù-náu-hiǎm","chiu3-nau2-hiam6","chiunauhiam","chnh",36100,3,2,平
 "臭汗臊","chiù-hón-sǒ","chiu3-hon2-so6","chiuhonso","chhs",36100,3,3,平
 "打噎","dà-ed","da3-ed4","daed","de",36100,2,3,平
 "斷血","dòn-fièd","don3-fied3","donfied","df",36100,2,3,平
@@ -95495,7 +95480,8 @@ word,tl,tl_num,tl_notone,tl_abbrev,frequency,syllable_count,bitmask,lect
 "膏著","go-dò","go1-do3","godo","gd",36100,2,3,平
 "歿忒","mùd-tèd","mud3-ted3","mudted","mt",36100,2,3,平
 "水水","fì-fì","fi3-fi3","fifi","ff",36100,2,3,平
-"溜走","tiù-zèuliù-zèu","tiu3-zeuliu3-zeu3","tiuzeuliuzeu","tzz",36100,3,2,平
+"溜走","tiù-zèu","tiu3-zeu3","tiuzeu","tz",36100,2,3,平
+"溜走","liù-zèu","liu3-zeu3","liuzeu","lz",36100,2,3,平
 "半肥腈","bàn-pui-ziǎng","ban3-pui1-ziang6","banpuiziang","bpz",36100,3,3,平
 "腈豬肉","ziǎng-zhǔ-ngiùg","ziang6-zhu6-ngiug3","ziangzhungiug","zzhng",36100,3,3,平
 "糯米氣","nú-mì-hì","nu2-mi3-hi3","numihi","nmh",36100,3,2,平
@@ -122263,7 +122249,8 @@ word,tl,tl_num,tl_notone,tl_abbrev,frequency,syllable_count,bitmask,lect
 "刁琢","diǎu-dòg","diau6-dog3","diaudog","dd",31422,2,3,平
 "過手","gò-shiù","go3-shiu3","goshiu","gsh",31422,2,2,平
 "怪怨","guài-vièn","guai3-vien3","guaivien","gv",31422,2,3,平
-"發性","bòd-siàngfàd-sìn","bod3-siangfad3-sin3","bodsiangfadsin","bss",31422,3,2,平
+"發性","bòd-siàng","bod3-siang3","bodsiang","bs",31422,2,3,平
+"發性","fàd-sìn","fad3-sin3","fadsin","fs",31422,2,3,平
 "毋聲毋氣","m-shǎng-m-hì","m1-shang6-m1-hi3","mshangmhi","mshmh",31422,4,3,平
 "毋聲毋氣","m-shǎng-m-kì","m1-shang6-m1-ki3","mshangmki","mshmk",31422,4,2,平
 "騙人毋識","pièn-ngin-m-shìd","pien3-ngin1-m1-shid3","piennginmshid","pngmsh",31422,4,3,平
@@ -123465,7 +123452,8 @@ word,tl,tl_num,tl_notone,tl_abbrev,frequency,syllable_count,bitmask,lect
 "離尸馬瀉","lì-sǐ-mǎ-siâ","li3-si6-ma6-sia5","lisimasia","lsms",31150,4,2,平
 "離是離非","lì-sii-lì-fǔi","li3-sii1-li3-fui6","lisiilifui","lslf",31150,4,2,平
 "惹惹滾","ngiǎ-ngiǎ-gûn","ngia6-ngia6-gun5","ngiangiagun","ngngg",31150,3,2,平
-"輪食","lùn-siidlìn-sed","lun3-siidlin3-sed4","lunsiidlinsed","lss",31150,3,2,平
+"輪食","lùn-siid","lun3-siid4","lunsiid","ls",31150,2,2,平
+"輪食","lìn-sed","lin3-sed4","linsed","ls",31150,2,2,平
 "洗金身","sê-gǐm-sǐn","se5-gim6-sin6","segimsin","sgs",31150,3,2,平
 "洗金身","sê-gǐm-sǐin","se5-gim6-siin6","segimsiin","sgs",31150,3,2,平
 "尾蹀蹀","mǔi-diâ-diâ","mui6-dia5-dia5","muidiadia","mdd",31150,3,2,平
@@ -124914,7 +124902,8 @@ word,tl,tl_num,tl_notone,tl_abbrev,frequency,syllable_count,bitmask,lect
 "清冷","ciǎng-lěn","ciang6-len6","cianglen","cl",31100,2,3,平
 "斷雨腳","tǒn-vù-giòg","ton6-vu3-giog3","tonvugiog","tvg",31100,3,2,平
 "倒草","dò-cò","do3-co3","doco","dc",31100,2,3,平
-"綑綑碾","gùn-gùn-zhànkùn-kùn-chàn","gun3-gun3-zhankun3-kun3-chan3","gungunzhankunkunchan","ggzhkch",31100,4,2,平
+"綑綑碾","gùn-gùn-zhàn","gun3-gun3-zhan3","gungunzhan","ggzh",31100,3,3,平
+"綑綑碾","kùn-kùn-chàn","kun3-kun3-chan3","kunkunchan","kkch",31100,3,3,平
 "無油無臘","mo-rhiu-mo-lab","mo1-rhiu1-mo1-lab4","morhiumolab","mrhml",31100,4,3,平
 "凝心","nen-sǐm","nen1-sim6","nensim","ns",31100,2,3,平
 "收煞","shiǔ-sòd","shiu6-sod3","shiusod","shs",31100,2,3,平
@@ -128074,7 +128063,8 @@ word,tl,tl_num,tl_notone,tl_abbrev,frequency,syllable_count,bitmask,lect
 "落肉","log-ngiùg","log4-ngiug3","logngiug","lng",30872,2,3,平
 "落月死","log-ngied-sì","log4-ngied4-si3","logngiedsi","lngs",30872,3,2,平
 "面劣劣","mièn-lòd-lòd","mien3-lod3-lod3","mienlodlod","mll",30872,3,3,平
-"面藕藕","mièn-ngiǎu-ngiǎumièn-niǎu-niǎu","mien3-ngiau6-ngiaumien3-niau6-niau6","mienngiaungiaumienniauniau","mngngnn",30872,4,2,平
+"面藕藕","mièn-ngiǎu-ngiǎu","mien3-ngiau6-ngiau6","mienngiaungiau","mngng",30872,3,3,平
+"面藕藕","mièn-niǎu-niǎu","mien3-niau6-niau6","mienniauniau","mnn",30872,3,2,平
 "毛腳仔","mǒ-giòg-èr","mo6-giog3-er3","mogioger","mge",30872,3,2,平
 "毛腳仔","mǔ-giòg-èr","mu6-giog3-er3","mugioger","mge",30872,3,2,平
 "目絲絲仔","mùg-sǐ-sǐ-èr","mug3-si6-si6-er3","mugsisier","msse",30872,4,2,平
@@ -128284,7 +128274,8 @@ word,tl,tl_num,tl_notone,tl_abbrev,frequency,syllable_count,bitmask,lect
 "坑壢","kǎng-làg","kang6-lag3","kanglag","kl",30872,2,3,平
 "氣湧湧","hì-rhiùng-rhiùng","hi3-rhiung3-rhiung3","hirhiungrhiung","hrhrh",30872,3,3,平
 "夭泥","rhiǎu-ni","rhiau6-ni1","rhiauni","rhn",30872,2,2,平
-"冷泧泧","lěn-vèd-vèdlěn-vàd-vàd","len6-ved3-vedlen6-vad3-vad3","lenvedvedlenvadvad","lvvvv",30872,4,2,平
+"冷泧泧","lěn-vèd-vèd","len6-ved3-ved3","lenvedved","lvv",30872,3,3,平
+"冷泧泧","lěn-vàd-vàd","len6-vad3-vad3","lenvadvad","lvv",30872,3,3,平
 "冷膣冷滑","lěn-zhǐ-lěn-vad","len6-zhi6-len6-vad4","lenzhilenvad","lzhlv",30872,4,3,平
 "溓淨淨","liàm-ciáng-ciáng","liam3-ciang2-ciang2","liamciangciang","lcc",30872,3,2,平
 "老樹開花","lò-shú-kǒi-fǎ","lo3-shu2-koi6-fa6","loshukoifa","lshkf",30872,4,3,平
@@ -128308,7 +128299,8 @@ word,tl,tl_num,tl_notone,tl_abbrev,frequency,syllable_count,bitmask,lect
 "翹翹橫","kiàu-kiàu-váng","kiau3-kiau3-vang2","kiaukiauvang","kkv",30872,3,3,平
 "漂啊過","più-ǎ-gò","piu3-a6-go3","piuago","pag",30872,3,2,平
 "消蝕","siǎu-shad","siau6-shad4","siaushad","ssh",30872,2,2,平
-"水泧泧","fì-vèd-vèdfì-vàd-vàd","fi3-ved3-vedfi3-vad3-vad3","fivedvedfivadvad","fvvvv",30872,4,2,平
+"水泧泧","fì-vèd-vèd","fi3-ved3-ved3","fivedved","fvv",30872,3,3,平
+"水泧泧","fì-vàd-vàd","fi3-vad3-vad3","fivadvad","fvv",30872,3,3,平
 "突走","tùd-zèu","tud3-zeu3","tudzeu","tz",30872,2,2,平
 "滑髀","vad-bì","vad4-bi3","vadbi","vb",30872,2,2,平
 "換向","ván-hiòng","van2-hiong3","vanhiong","vh",30872,2,2,平
@@ -140313,57 +140305,57 @@ word,tl,tl_num,tl_notone,tl_abbrev,frequency,syllable_count,bitmask,lect
 "哥","gǒ","go6","go","",5100,1,64,平
 "喺","--he","he1","he","",5000,1,64,四
 "饋","kui","kui1","kui","",5000,1,64,四
-"企盤","kí pǎn","kipan6","kipan","",5000,1,64,四
-"客源翠","hàg ngiěn cui","hagngiencui6","hagngiencui","",5000,1,64,四
-"備份","pi fun","pifun1","pifun","",5000,1,64,四
-"儲存","cǔ cǔn","cucun6","cucun","",5000,1,64,四
-"字型","sii hǐn","siihin6","siihin","",5000,1,64,四
-"介面","gie mien","giemien1","giemien","",5000,1,64,四
+"企盤","kí-pǎn","ki2-pan6","kipan","kp",5000,2,64,四
+"客源翠","hàg-ngiěn-cui","hag3-ngien6-cui1","hagngiencui","hngc",5000,3,64,四
+"備份","pi-fun","pi1-fun1","pifun","pf",5000,2,64,四
+"儲存","cǔ-cǔn","cu6-cun6","cucun","cc",5000,2,64,四
+"字型","sii-hǐn","sii1-hin6","siihin","sh",5000,2,64,四
+"介面","gie-mien","gie1-mien1","giemien","gm",5000,2,64,四
 "猴","hěu","heu6","heu","",5000,1,64,四
 "喺","--he","he1","he","",5000,1,64,南
 "饋","kui","kui1","kui","",5000,1,64,南
-"企盤","kí pǎn","kipan6","kipan","",5000,1,64,南
-"客源翠","hàg ngiǎn cui","hagngiancui6","hagngiancui","",5000,1,64,南
-"備份","pi fun","pifun1","pifun","",5000,1,64,南
-"儲存","cǔ cǔn","cucun6","cucun","",5000,1,64,南
-"字型","sii hǐn","siihin6","siihin","",5000,1,64,南
-"介面","giai mien","giaimien1","giaimien","",5000,1,64,南
+"企盤","kí-pǎn","ki2-pan6","kipan","kp",5000,2,64,南
+"客源翠","hàg-ngiǎn-cui","hag3-ngian6-cui1","hagngiancui","hngc",5000,3,64,南
+"備份","pi-fun","pi1-fun1","pifun","pf",5000,2,64,南
+"儲存","cǔ-cǔn","cu6-cun6","cucun","cc",5000,2,64,南
+"字型","sii-hǐn","sii1-hin6","siihin","sh",5000,2,64,南
+"介面","giai-mien","giai1-mien1","giaimien","gm",5000,2,64,南
 "喺","hē","he7","he","",5000,1,64,海
 "饋","kūi","kui7","kui","",5000,1,64,海
-"企盤","kì pan","kipan3","kipan","",5000,1,64,海
-"客源翠","hag ngien cǔi","hagngiencui6","hagngiencui","",5000,1,64,海
-"備份","pī fūn","pifun7","pifun","",5000,1,64,海
-"儲存","chu cun","chucun1","chucun","",5000,1,64,海
-"字型","sīi hin","siihin7","siihin","",5000,1,64,海
-"介面","gǎi miěn","gaimien6","gaimien","",5000,1,64,海
+"企盤","kì-pan","ki3-pan1","kipan","kp",5000,2,64,海
+"客源翠","hag-ngien-cǔi","hag4-ngien1-cui6","hagngiencui","hngc",5000,3,64,海
+"備份","pī-fūn","pi7-fun7","pifun","pf",5000,2,64,海
+"儲存","chu-cun","chu1-cun1","chucun","chc",5000,2,64,海
+"字型","sīi-hin","sii7-hin1","siihin","sh",5000,2,64,海
+"介面","gǎi-miěn","gai6-mien6","gaimien","gm",5000,2,64,海
 "共","kiūng","kiung7","kiung","",5000,1,64,海
 "哶","mē","me7","me","",5000,1,64,大
 "饋","kùi","kui3","kui","",5000,1,64,大
-"企盤","kī pǎn","kipan6","kipan","",5000,1,64,大
-"客源翠","kâg ngiěn cùi","kagngiencui3","kagngiencui","",5000,1,64,大
-"備份","pì fùn","pifun3","pifun","",5000,1,64,大
-"儲存","chǔ sǔn","chusun6","chusun","",5000,1,64,大
-"字型","sìi hǐn","siihin6","siihin","",5000,1,64,大
-"介面","gài mièn","gaimien3","gaimien","",5000,1,64,大
+"企盤","kī-pǎn","ki7-pan6","kipan","kp",5000,2,64,大
+"客源翠","kâg-ngiěn-cùi","kag5-ngien6-cui3","kagngiencui","kngc",5000,3,64,大
+"備份","pì-fùn","pi3-fun3","pifun","pf",5000,2,64,大
+"儲存","chǔ-sǔn","chu6-sun6","chusun","chs",5000,2,64,大
+"字型","sìi-hǐn","sii3-hin6","siihin","sh",5000,2,64,大
+"介面","gài-mièn","gai3-mien3","gaimien","gm",5000,2,64,大
 "喺","--he","he1","he","",5000,1,64,平
 "饋","kúi","kui2","kui","",5000,1,64,平
-"企盤","kǐ pan","kipan6","kipan","",5000,1,64,平
-"客源翠","kàg ngien cùi","kagngiencui3","kagngiencui","",5000,1,64,平
-"備份","pí fún","pifun2","pifun","",5000,1,64,平
-"儲存","chu cun","chucun1","chucun","",5000,1,64,平
-"字型","síi hin","siihin2","siihin","",5000,1,64,平
-"介面","gài mièn","gaimien3","gaimien","",5000,1,64,平
+"企盤","kǐ-pan","ki6-pan1","kipan","kp",5000,2,64,平
+"客源翠","kàg-ngien-cùi","kag3-ngien1-cui3","kagngiencui","kngc",5000,3,64,平
+"備份","pí-fún","pi2-fun2","pifun","pf",5000,2,64,平
+"儲存","chu-cun","chu1-cun1","chucun","chc",5000,2,64,平
+"字型","síi-hin","sii2-hin1","siihin","sh",5000,2,64,平
+"介面","gài-mièn","gai3-mien3","gaimien","gm",5000,2,64,平
 "運","vín","vin2","vin","",5000,1,64,平
 "共","kiúng","kiung2","kiung","",5000,1,64,平
 "怪","guài","guai3","guai","",5000,1,64,平
 "反","fàn","fan3","fan","",5000,1,64,平
 "饋","kui","kui1","kui","",5000,1,64,安
-"企盤","kǐ pàn","kipan3","kipan","",5000,1,64,安
-"客源翠","ká ngièn cûi","kangiencui5","kangiencui","",5000,1,64,安
-"備份","pi fun","pifun1","pifun","",5000,1,64,安
-"儲存","chì cùn","chicun3","chicun","",5000,1,64,安
-"字型","cu hìn","cuhin3","cuhin","",5000,1,64,安
-"介面","gôi miên","goimien5","goimien","",5000,1,64,安
+"企盤","kǐ-pàn","ki6-pan3","kipan","kp",5000,2,64,安
+"客源翠","ká-ngièn-cûi","ka2-ngien3-cui5","kangiencui","kngc",5000,3,64,安
+"備份","pi-fun","pi1-fun1","pifun","pf",5000,2,64,安
+"儲存","chì-cùn","chi3-cun3","chicun","chc",5000,2,64,安
+"字型","cu-hìn","cu1-hin3","cuhin","ch",5000,2,64,安
+"介面","gôi-miên","goi5-mien5","goimien","gm",5000,2,64,安
 "運","bbin","bbin1","bbin","",5000,1,64,安
 "反","fàn","fan3","fan","",4900,1,64,四
 "古","gù","gu3","gu","",4900,1,64,四
