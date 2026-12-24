@@ -871,13 +871,15 @@ mod tests {
 
     // ---- Key: golden replies for the executor's arms ----
 
-    /// trace: TL; `tai5` → engine display "tâi" (tone 5 = circumflex), 3
+    /// trace: TL; `tai` + ⌃5 → engine display "tâi" (tone 5 = circumflex), 3
     /// UTF-16 units against 4 typed — the list anchors on what is on screen.
+    /// Kipan types a tone as ⌃digit: the bare digits pick candidates.
     #[test]
     fn typing_composes_and_anchors_the_list_on_the_marked_text() {
         let (_engine, shell) = engine_shell();
         let typist = Typist::activated(shell, vec![]);
-        let reply = typist.type_text("tai5");
+        typist.type_text("tai");
+        let reply = typist.key(chord("5", CONTROL, None), list(Some(0)));
         assert!(reply.handled && reply.is_composing && !reply.ignored);
         let list = shown_list(&reply);
         assert_eq!(
@@ -936,7 +938,7 @@ mod tests {
         assert_eq!(effects(&reply), vec![insert(&cells[0].text), closed()]);
     }
 
-    /// trace: Standard tone scheme → bare slot keys `q w d …`; `w` = slot 1,
+    /// trace: Kipan's slot keys are the digits under every scheme; `2` = slot 1,
     /// which the panel maps to cell 1. A Hanji cell earns no auto space.
     #[test]
     fn a_slot_key_commits_the_cell_the_panel_maps_it_to() {
@@ -945,7 +947,7 @@ mod tests {
         let cells = shown_list(&typist.type_text("tai")).cells;
         let mut panel = list(None);
         panel.slot_indices = HashMap::from([(1, 1)]);
-        let reply = typist.key(typed("w"), panel);
+        let reply = typist.key(typed("2"), panel);
         assert!(reply.handled && !reply.is_composing);
         assert_eq!(effects(&reply), vec![insert(&cells[1].text), closed()]);
     }
@@ -958,7 +960,7 @@ mod tests {
         typist.type_text("tai");
         let mut panel = list(None);
         panel.slot_indices.clear();
-        let reply = typist.key(typed("q"), panel);
+        let reply = typist.key(typed("1"), panel);
         assert!(reply.handled && reply.is_composing);
         assert_eq!(effects(&reply), vec![]);
     }
@@ -1073,10 +1075,11 @@ mod tests {
         assert_eq!(effects(&plain), vec![]);
     }
 
-    /// ⌥← steps the caret; the list is not refetched. AppKit's `.function`
-    /// and `.numericPad` on an arrow do not make it another key.
+    /// ⌥← steps the caret, and Kipan refetches for what is left of it: at the
+    /// start nothing is, so the list closes. AppKit's `.function` and
+    /// `.numericPad` on an arrow do not make it another key.
     #[test]
-    fn the_caret_chord_moves_the_caret_without_a_refetch() {
+    fn the_caret_chord_moves_the_caret_and_refetches_before_it() {
         let (_engine, shell) = engine_shell();
         let typist = Typist::activated(shell, vec![]);
         typist.type_text("t");
@@ -1087,7 +1090,7 @@ mod tests {
         );
         let reply = typist.key(arrow, list(Some(0)));
         assert!(reply.handled && reply.is_composing);
-        assert_eq!(effects(&reply), vec![marked("t", 0)]);
+        assert_eq!(effects(&reply), vec![marked("t", 0), closed()]);
     }
 
     /// The arrows move the window's selection; nothing else happens.
@@ -1626,11 +1629,11 @@ mod tests {
             panel: Some(list(Some(0))),
         }));
         assert_eq!(effects(&reply), vec![insert("tai")]);
-        // trace: the list kept, `q` is still slot 0 — its commit finds no
+        // trace: the list kept, `1` is still slot 0 — its commit finds no
         // composition, and the refresh that follows closes the list
         // (`commit_candidate` → `refresh`); a dropped list would have made
-        // `q` composition text instead.
-        let next = typist.key(typed("q"), list(None));
+        // `1` document text instead.
+        let next = typist.key(typed("1"), list(None));
         assert!(next.handled && !next.is_composing);
         assert_eq!(effects(&next), vec![closed()]);
     }
@@ -1661,7 +1664,7 @@ mod tests {
             settings: vec![],
         };
         for reply in [
-            other.key(typed("q"), no_list()),
+            other.key(typed("1"), no_list()),
             other.commit_composition(),
             other.cancel(),
             other.commit_for_symbol_picker(list(Some(0))),
@@ -1671,7 +1674,7 @@ mod tests {
         ] {
             assert_eq!(reply, SessionReply::ignored());
         }
-        let picked = owner.key(typed("q"), list(None));
+        let picked = owner.key(typed("1"), list(None));
         assert_eq!(effects(&picked), vec![insert(&cells[0].text), closed()]);
     }
 

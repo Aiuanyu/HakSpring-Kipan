@@ -501,15 +501,15 @@ mod tests {
             ]
         );
         assert_eq!(first.label_key, "i18n_desktop_actionNextCandidate");
-        assert_eq!(reply.slot_keys, "qwdfzxvy;");
-        assert_eq!(reply.actions[6].fixed_keys, "⇧QWDFZXVY;");
+        assert_eq!(reply.slot_keys, "123456789");
+        assert_eq!(reply.actions[6].fixed_keys, "⇧123456789");
         assert_eq!(reply.actions[5].fixed_keys, "");
         assert_eq!(reply.navigation_keys, "←  →  ↑  ↓  ⇞  ⇟");
         assert_eq!(reply.caret_chords, "⌥←  ⌥→  ⌥↑  ⌥↓  ↖  ↘");
     }
 
-    /// A cleared row reads empty, a recorded one as the snapshot holds it,
-    /// and the slot rows follow the tone scheme.
+    /// A cleared row reads empty, a recorded one as the snapshot holds it, and
+    /// the slot rows are the digits under Telex too.
     #[test]
     fn the_pane_reads_the_snapshot_it_carries() {
         let reply = shortcuts(vec![
@@ -554,8 +554,8 @@ mod tests {
     }
 
     /// The picker's keys through the Mac's translation (`snapshot`): the
-    /// bare Escape, an arrow by its `specialKey`, the slot keys of the
-    /// snapshot's scheme, the bound rows, and a row recorded with ⌥.
+    /// bare Escape, an arrow by its `specialKey`, the slot keys (digits under
+    /// every scheme), the bound rows, and a row recorded with ⌥.
     #[test]
     fn the_picker_reads_a_key_under_the_snapshot_it_carries() {
         use symbol_picker_reply::Intent;
@@ -567,7 +567,7 @@ mod tests {
             picker(key_event("\u{F701}", 0, Some(0xF701)), vec![]),
             Intent::Navigate(WireNavigation::Down as i32)
         );
-        assert_eq!(picker(key_event(";", 0, None), vec![]), Intent::PickSlot(8));
+        assert_eq!(picker(key_event("9", 0, None), vec![]), Intent::PickSlot(8));
         assert_eq!(
             picker(
                 key_event("9", 0, None),

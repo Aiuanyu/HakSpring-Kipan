@@ -150,9 +150,11 @@ mod test_support {
         desktop_request::Request::Version(VersionRequest {})
     }
 
-    /// The dictionaries the app ships, as the repository holds them.
-    pub(crate) fn repository_dictionaries() -> PathBuf {
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../assets/dictionaries")
+    /// The Taigi words the session tests type (Kipan ships a Hakfa dictionary):
+    /// `dictionary/tools/build_taigi_fixture.py`. The one dictionary these tests
+    /// install: the engine is shared, so a second one would replace it.
+    pub(crate) fn taigi_fixture() -> PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../desktop/fixtures/taigi-dictionaries")
     }
 
     /// The process has one engine, whichever `Shell` drives it: every test
@@ -163,13 +165,13 @@ mod test_support {
         ENGINE.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// A shell configured with the shipped dictionaries (no data directory:
+    /// A shell configured with the Taigi fixture (no data directory:
     /// nothing is learned) and prepared once, with the engine lock held
     /// for the caller.
     pub(crate) fn engine_shell() -> (MutexGuard<'static, ()>, &'static Shell) {
         static SHELL: LazyLock<Shell> = LazyLock::new(|| {
             let shell = Shell::default();
-            let dictionaries = repository_dictionaries();
+            let dictionaries = taigi_fixture();
             let configure = configure_request(None, Some(&dictionaries));
             shell
                 .serve(desktop_request::Request::Configure(configure), None)
@@ -510,14 +512,14 @@ mod tests {
         });
     }
 
-    /// The launch bring-up end to end: the shipped dictionaries install
+    /// The launch bring-up end to end: the dictionaries install
     /// under the stamp, the user data opens under the Mac's rollback
     /// journal, and a second Prepare repeats the first answer without a
     /// second install or open.
     #[test]
     fn prepare_installs_the_lexicon_and_opens_the_user_data_once() {
         let _engine = test_support::engine_lock();
-        let dictionaries = test_support::repository_dictionaries();
+        let dictionaries = test_support::taigi_fixture();
         let data = tempfile::tempdir().expect("a temporary data directory");
         let shell = Shell::default();
         assert_eq!(

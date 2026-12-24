@@ -280,11 +280,12 @@ mod tests {
     }
 
     #[test]
-    fn romanization_layouts_pick_the_semicolon_at_its_layout_position() {
+    fn romanization_layouts_type_the_semicolon_at_its_layout_position() {
         // System layouts: the semicolon is at Carbon 0x29 under QWERTY,
-        // 0x06 under Dvorak and 0x23 under Colemak. Shift types a colon.
+        // 0x06 under Dvorak and 0x23 under Colemak. Shift types a colon. Kipan
+        // picks with the digits alone, so both are punctuation over the list.
         for carbon in [0x29, 0x06, 0x23] {
-            for (character, flags, flip) in [(";", 0, false), (":", SHIFT, true)] {
+            for (character, flags) in [(";", 0), (":", SHIFT)] {
                 let mut key = event(character, flags);
                 key.key_code = Some(carbon);
                 assert_eq!(
@@ -295,7 +296,7 @@ mod tests {
                         &ComposingKeyBindings::default(),
                         DesktopPlatform::MacOS,
                     ),
-                    ComposingKeyIntent::SelectCandidateSlot { slot: 8, flip },
+                    ComposingKeyIntent::CommitThenInsert(character.to_owned()),
                     "{character} at {carbon:#x}",
                 );
                 assert_eq!(
