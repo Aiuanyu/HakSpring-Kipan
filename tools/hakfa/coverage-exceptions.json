@@ -1,0 +1,35 @@
+{
+  "reasons": {
+    "empty": "The row has no Hakfa word for this lect (blank or 此腔無此詞條): nothing to type.",
+    "pattern": "A sentence pattern with … in it, not a string anyone types as one word.",
+    "no-reading": "HakSpring has the word but its reading column is blank, so there is no key to type it with. Fixed at the source, not here.",
+    "marked-reading-only": "The only reading given is a contracted (合音) or diminutive-sandhi (小稱變調讀) one. The builder drops those labels' readings rather than teach them as the word's plain reading.",
+    "other-spelling": "Typed under another spelling: Kipan writes 个人 for ge-ngin, and keeps 個人 for gog-ngin.",
+    "joined-readings": "The source cell runs two readings together without a separator; Kipan types each of them on its own.",
+    "unknown-character": "The headword has a □ for a character the source could not write.",
+    "unparsed": "The builder cannot line the reading up with the characters: stray punctuation or digits in the source cell, or alternatives given in prose. A real gap, to be fixed in the source or the builder."
+  },
+  "known_gaps": {
+    "外來語": "The loanword table is not a source of the Kipan dictionary yet. Listed as a known gap until the maintainer decides whether to take it."
+  },
+  "words": [
+    { "lect": "四", "word": "個人", "reason": "other-spelling" },
+    { "lect": "南", "word": "個人", "reason": "other-spelling" },
+    { "lect": "南", "word": "嘴渴", "reason": "joined-readings" },
+    { "lect": "海", "word": "暖", "reason": "joined-readings" },
+    { "lect": "南", "word": "一□錢", "reason": "unknown-character" },
+    { "lect": "海", "word": "囤水", "reason": "no-reading" },
+    { "lect": "大", "word": "赤腳", "reason": "no-reading" },
+    { "lect": "安", "word": "地圾", "reason": "no-reading" },
+    { "lect": "大", "word": "水靴笐", "reason": "marked-reading-only" },
+    { "lect": "大", "word": "勉勉", "reason": "marked-reading-only" },
+    { "lect": "大", "word": "雙巴", "reason": "marked-reading-only" },
+    { "lect": "大", "word": "白哥", "reason": "marked-reading-only" },
+    { "lect": "大", "word": "屙夭", "reason": "marked-reading-only" },
+    { "lect": "安", "word": "得佢氣死", "reason": "marked-reading-only" },
+    { "lect": "大", "word": "上到", "reason": "unparsed" },
+    { "lect": "大", "word": "上回", "reason": "unparsed" },
+    { "lect": "安", "word": "大雞鉗細雞啄", "reason": "unparsed" },
+    { "lect": "安", "word": "癲癲𤞚𤞚", "reason": "unparsed" }
+  ]
+}
