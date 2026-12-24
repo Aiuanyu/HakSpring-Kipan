@@ -29,7 +29,7 @@ struct CustomDictionaryRow: Equatable, Sendable, Identifiable {
         id: String = UUID().uuidString,
         roman: String,
         hanji: String,
-        lect: UInt32 = 1
+        lect: UInt32 = 1,
     ) {
         self.id = id
         self.roman = roman

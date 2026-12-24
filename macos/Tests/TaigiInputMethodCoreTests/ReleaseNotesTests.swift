@@ -66,7 +66,7 @@ final class ReleaseNotesTests: XCTestCase {
             ReleaseNotesBannerState.shouldShowBanner(
                 installedVersion: "0.0.7+dev-20261130",
                 userDefaults: userDefaults,
-            )
+            ),
         )
 
         ReleaseNotesBannerState.markSeen(
@@ -78,7 +78,7 @@ final class ReleaseNotesTests: XCTestCase {
             ReleaseNotesBannerState.shouldShowBanner(
                 installedVersion: "0.0.7+dev-20261130",
                 userDefaults: userDefaults,
-            )
+            ),
         )
     }
 }

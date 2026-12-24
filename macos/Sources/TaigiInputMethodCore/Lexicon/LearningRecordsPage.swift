@@ -86,7 +86,9 @@ final class LearningRecordsPageModel {
     private(set) var counts: [Taigi_Engine_LectLearningCount] = []
 
     /// The client for the lect on screen.
-    private var client: any UserDataClient { baseClient.scoped(to: lect.code) }
+    private var client: any UserDataClient {
+        baseClient.scoped(to: lect.code)
+    }
 
     init(client: any UserDataClient, initialLect: Lect = SettingsStore().effectiveLect) {
         baseClient = client
@@ -95,7 +97,7 @@ final class LearningRecordsPageModel {
 
     /// Hakfa fork (D5): reads the per-lect counts; a client that cannot say leaves them empty.
     func loadCounts() async {
-        counts = (try? await UserDataRequests.run(on: baseClient) { try $0.countLearning() }) ?? []
+        counts = await (try? UserDataRequests.run(on: baseClient) { try $0.countLearning() }) ?? []
     }
 
     func pageBackward() async {
@@ -408,7 +410,7 @@ struct LearningRecordsPage: View {
         .onChange(of: model.order) { showFromFirstPage() }
         .sheet(item: Binding(
             get: { model.syncPreview },
-            set: { model.syncPreview = $0 }
+            set: { model.syncPreview = $0 },
         )) { preview in
             LectsSyncPreviewSheet(preview: preview) {
                 Task { await model.confirmSync() }
@@ -432,10 +434,18 @@ struct LearningRecordsPage: View {
     nonisolated static func syncSummary(_ preview: Taigi_Engine_LectsSynced) -> String {
         let added = preview.addedWords + preview.addedPhrases + preview.addedAssociations
         var lines = ["會增加 \(added) 筆（詞 \(preview.addedWords)、詞組 \(preview.addedPhrases)、關聯詞 \(preview.addedAssociations)）。"]
-        if preview.composed > 0 { lines.append("其中 \(preview.composed) 筆係用目的腔詞典个詞組合出來个。") }
-        if preview.alreadyPresent > 0 { lines.append("本來就有：\(preview.alreadyPresent) 筆。") }
-        if preview.skippedMissing > 0 { lines.append("目的腔無共隻漢字，跳過：\(preview.skippedMissing) 筆。") }
-        if preview.skippedAmbiguous > 0 { lines.append("目的腔有多種讀音，跳過：\(preview.skippedAmbiguous) 筆。") }
+        if preview.composed > 0 {
+            lines.append("其中 \(preview.composed) 筆係用目的腔詞典个詞組合出來个。")
+        }
+        if preview.alreadyPresent > 0 {
+            lines.append("本來就有：\(preview.alreadyPresent) 筆。")
+        }
+        if preview.skippedMissing > 0 {
+            lines.append("目的腔無共隻漢字，跳過：\(preview.skippedMissing) 筆。")
+        }
+        if preview.skippedAmbiguous > 0 {
+            lines.append("目的腔有多種讀音，跳過：\(preview.skippedAmbiguous) 筆。")
+        }
         return lines.joined(separator: "\n")
     }
 
