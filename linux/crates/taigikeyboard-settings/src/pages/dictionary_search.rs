@@ -1,5 +1,5 @@
 //! Dictionary Search: a search field, the first five hits, each with its source
-//! badges and buttons to look the reading up in the MOE dictionary or ChhoeTaigi. Port of
+//! badges and a button to look the word up on HakSpring (客源翠). Port of
 //! the Windows `dictionary_search.rs`. Built but UNLISTED, as on Windows:
 //! reached only by `--pane dictionarySearch`. The lookup
 //! (`taigi_desktop_core::engine::dictionary_search`) — the engine's
@@ -190,7 +190,7 @@ impl DictionarySearchPage {
 
     /// One hit: the romanization and the hanji, the source badges as the
     /// subtitle (one per distinct word — the three supplements share one),
-    /// and the two lookups as buttons.
+    /// and the HakSpring lookup as a button.
     fn result_row(&self, result: &DictionarySearchResult) -> adw::ActionRow {
         // One badge per distinct word (by key: the three supplements share
         // one).
@@ -212,13 +212,9 @@ impl DictionarySearchPage {
             .subtitle(badges.join(" · "))
             .use_markup(false)
             .build();
-        for (url, label) in [
-            (result.moe_url(), StringKey::DictionaryLookupMoe),
-            (result.chhoe_url(), StringKey::DictionaryLookupChhoe),
-        ] {
-            let Some(url) = url else { continue };
+        if let Some(url) = result.hakspring_url() {
             let button = gtk::Button::builder()
-                .label(self.strings.resolve(label))
+                .label(self.strings.resolve(StringKey::CommonHakspringDict))
                 .valign(gtk::Align::Center)
                 .css_classes(["flat"])
                 .build();

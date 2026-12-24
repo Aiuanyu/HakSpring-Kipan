@@ -107,7 +107,7 @@ The cross-platform behavior contract every Rust slice and platform change must p
 
 **Why**: downstream consumers (`phonetics::normalization::normalize_input`, the custom-dictionary search keys `phonetics::custom_search`) depend on the output being identical across platforms. A divergent one-character preprocessing bug silently changes every dedup key, every score, and every fst lookup.
 
-**Scope**: Rust `engine/phonetics::normalization::taigi_unicode_base_form` (canonical). The external-lookup URLs reach it inside the `ExternalLookupDigitForm` op (`phonetics::external_lookup`, `RustEngineBridge.externalLookupDigitForm`). No platform-side copy exists.
+**Scope**: Rust `engine/phonetics::normalization::taigi_unicode_base_form` (canonical). The external-lookup URLs (iOS only in Kipan; Android and the desktops look words up on HakSpring) reach it inside the `ExternalLookupDigitForm` op (`phonetics::external_lookup`, `RustEngineBridge.externalLookupDigitForm`). No platform-side copy exists.
 
 **Corner cases**:
 - Combining tone marks remain decomposed after the function returns; caller strips them.

@@ -3,12 +3,14 @@
 //! order. One lookup for the Windows and Linux settings windows. Twin of
 //! iOS `DictionarySearchService.swift`.
 
+use super::bridge::app_config;
+use super::phonetics::syllable_joiner_display;
 use super::user_data::search_custom_entries;
 use super::{
-    chhoe_url, dictionary_filters, is_hanji, moe_url, search_by_hanji, search_with_sources,
-    tl_to_poj, DictionarySource, ALL_SOURCES_ENABLED_SEARCH_BITMASK,
+    dictionary_filters, hakspring_url, is_hanji, search_by_hanji, search_with_sources, tl_to_poj,
+    DictionarySource, ALL_SOURCES_ENABLED_SEARCH_BITMASK,
 };
-use crate::settings::{keys, InputMode, SettingsDocument};
+use crate::settings::{keys, InputMode, Lect, SettingsDocument};
 
 /// `DictionarySearchService.resultLimit`.
 const RESULT_LIMIT: u32 = 20;
@@ -22,13 +24,16 @@ pub enum ResultId {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct DictionarySearchResult {
     pub id: ResultId,
-    /// The romanization as the current mode spells it.
+    /// The romanization as the current mode spells it, its syllables
+    /// separated as the Syllable Separator setting asks.
     pub roman: String,
-    /// The TL the web dictionaries are asked with; `None` for a custom
-    /// entry (no lookup menu).
+    /// The stored reading the web dictionary is asked with when the row has
+    /// no Hanji; `None` for a custom entry (no lookup menu).
     pub lookup_tl: Option<String>,
     pub hanji: Option<String>,
     pub sources: Vec<DictionarySource>,
+    /// Hakfa fork: the lect the search was made in.
+    pub lect: Lect,
 }
 
 impl DictionarySearchResult {
@@ -41,12 +46,11 @@ impl DictionarySearchResult {
         }
     }
 
-    pub fn moe_url(&self) -> Option<String> {
-        self.lookup_tl.as_deref().and_then(moe_url)
-    }
-
-    pub fn chhoe_url(&self) -> Option<String> {
-        self.lookup_tl.as_deref().and_then(chhoe_url)
+    /// Hakfa fork: the row's HakSpring page, asked by Hanji, else by reading.
+    pub fn hakspring_url(&self) -> Option<String> {
+        let reading = self.lookup_tl.as_deref()?;
+        let word = self.hanji.as_deref().filter(|hanji| !hanji.is_empty());
+        hakspring_url(word.unwrap_or(reading), self.lect)
     }
 }
 
@@ -85,16 +89,33 @@ pub fn search(query: &str, settings: &SettingsDocument) -> Vec<DictionarySearchR
                 lookup_tl: Some(row.roman),
                 hanji: row.hanji,
                 sources,
+                lect: toggles.lect,
             }
         })
         .collect();
     let mut results = if is_hanji_query {
         Vec::new()
     } else {
-        custom_results(query, settings, mode)
+        custom_results(query, settings, mode, toggles.lect)
     };
     results.extend(system);
+    separate_syllables(&mut results, settings);
     results
+}
+
+/// Hakfa fork: every row's romanization with the Syllable Separator setting
+/// applied, as the candidate window writes it. Display only: the lookup reads
+/// `lookup_tl`.
+fn separate_syllables(results: &mut [DictionarySearchResult], settings: &SettingsDocument) {
+    let config = app_config(&settings.engine_settings());
+    let Some(joiner) = config.rendered_syllable_joiner() else {
+        return;
+    };
+    for result in results.iter_mut().filter(|row| row.roman.contains('-')) {
+        if let Some(roman) = syllable_joiner_display(&result.roman, joiner) {
+            result.roman = roman;
+        }
+    }
 }
 
 fn display_roman(tl: &str, mode: InputMode) -> String {
@@ -113,6 +134,7 @@ fn custom_results(
     query: &str,
     settings: &SettingsDocument,
     mode: InputMode,
+    lect: Lect,
 ) -> Vec<DictionarySearchResult> {
     if !settings.bool(&keys::IS_CUSTOM_DICT_ENABLED) {
         return Vec::new();
@@ -126,6 +148,58 @@ fn custom_results(
             lookup_tl: None,
             hanji: (!entry.hanji.is_empty()).then_some(entry.hanji),
             sources: vec![DictionarySource::Custom],
+            lect,
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::settings::SyllableSeparator;
+
+    fn row(roman: &str, hanji: Option<&str>) -> DictionarySearchResult {
+        DictionarySearchResult {
+            id: ResultId::System(1),
+            roman: roman.to_owned(),
+            lookup_tl: Some(roman.to_owned()),
+            hanji: hanji.map(str::to_owned),
+            sources: vec![DictionarySource::Kautian],
+            lect: Lect::Hoiliug,
+        }
+    }
+
+    #[test]
+    fn the_romanization_follows_the_syllable_separator_and_the_lookup_does_not() {
+        for (separator, expected) in [
+            (SyllableSeparator::None, "hagfa"),
+            (SyllableSeparator::Space, "hag fa"),
+            (SyllableSeparator::Hyphen, "hag-fa"),
+        ] {
+            let mut settings = SettingsDocument::default();
+            settings.set_choice(&keys::SYLLABLE_SEPARATOR, separator);
+            let mut rows = [row("hag-fa", None)];
+            separate_syllables(&mut rows, &settings);
+            assert_eq!(rows[0].roman, expected);
+            assert_eq!(rows[0].lookup_tl.as_deref(), Some("hag-fa"));
+        }
+    }
+
+    #[test]
+    fn a_row_is_looked_up_by_hanji_then_by_reading_and_a_custom_entry_never() {
+        let url = |row: &DictionarySearchResult| row.hakspring_url();
+        assert_eq!(
+            url(&row("hag-fa", Some("客話"))).as_deref(),
+            Some("https://hakspring.pages.dev/?musiid=hak&ca=%E5%AE%A2%E8%A9%B1&kiong=ha")
+        );
+        assert_eq!(
+            url(&row("hag-fa", None)).as_deref(),
+            Some("https://hakspring.pages.dev/?musiid=hak&ca=hag-fa&kiong=ha")
+        );
+        let custom = DictionarySearchResult {
+            lookup_tl: None,
+            ..row("hag-fa", Some("客話"))
+        };
+        assert_eq!(url(&custom), None);
+    }
 }

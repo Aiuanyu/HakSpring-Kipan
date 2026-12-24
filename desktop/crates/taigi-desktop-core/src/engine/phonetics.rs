@@ -4,8 +4,8 @@
 //! ops). Twin of iOS `RustEngineBridge+Phonetics.swift`.
 
 use protos::engine::{
-    phonetics_request, phonetics_response, request, response, ExternalLookupDigitForm,
-    IsAttachingPunctuation, PhoneticsRequest, PhoneticsResponse, TlDisplayToTps, TlToPoj,
+    phonetics_request, phonetics_response, request, response, IsAttachingPunctuation,
+    PhoneticsRequest, PhoneticsResponse, SyllableJoinerDisplay, TlDisplayToTps, TlToPoj,
 };
 
 use super::bridge::{record_failure, roundtrip};
@@ -40,15 +40,15 @@ pub fn tl_display_to_tps(text: &str, or_maps_to_er: bool) -> Option<String> {
     )
 }
 
-/// The digit-tone spelling of a TL reading that the web dictionaries search
-/// by (`tāi-tsì` → `tai7-tsi3`) — the engine's fold, the one every platform
-/// asks.
-pub fn external_lookup_digit_form(reading: &str) -> Option<String> {
+/// Hakfa fork: a dictionary reading with its syllable hyphens written as
+/// `joiner` (`AppConfig::rendered_syllable_joiner`: `""` or `" "`).
+pub fn syllable_joiner_display(roman: &str, joiner: &str) -> Option<String> {
     string_result(
-        phonetics_request::Method::ExternalLookupDigitForm(ExternalLookupDigitForm {
-            reading: reading.to_owned(),
+        phonetics_request::Method::SyllableJoinerDisplay(SyllableJoinerDisplay {
+            roman: roman.to_owned(),
+            joiner: joiner.to_owned(),
         }),
-        "externalLookupDigitForm",
+        "syllableJoinerDisplay",
     )
 }
 
