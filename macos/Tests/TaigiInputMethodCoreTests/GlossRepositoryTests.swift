@@ -1,46 +1,82 @@
+import SQLite3
 @testable import TaigiInputMethodCore
 import XCTest
 
+/// Runs on `dictionary/tests/fixtures/gloss-fixture.sql`, a few real words of `gloss.db`, so the
+/// suite never depends on (and never silently skips without) the untracked shipped database.
+/// Android's `GlossSearchTest` asks the same questions of the same fixture.
 final class GlossRepositoryTests: XCTestCase {
-    func testHeadwordQuery_ordersResultsByLect() {
-        let repo = GlossRepository.shared
-        let results = repo.search(query: "飯包")
-        guard !results.isEmpty else {
-            // In case running in an isolated environment where DB is not present
-            return
-        }
+    private var repo: GlossRepository!
 
-        // Default order should follow "四南海大平安": xiien, namxiian, hoiliug, taibu, ngiaupin, zhioon
-        let lects = results.map(\.lectId)
-        XCTAssertTrue(lects.contains("xiien") || lects.contains("hoiliug"))
-
-        // Exact match should have isSynonymHit == false
-        XCTAssertFalse(results[0].isSynonymHit)
-        XCTAssertEqual(results[0].word, "飯包")
+    override func setUpWithError() throws {
+        let path = NSTemporaryDirectory() + "gloss-fixture-\(UUID().uuidString).db"
+        addTeardownBlock { try? FileManager.default.removeItem(atPath: path) }
+        let sql = try String(contentsOf: TestFixtures.glossFixture, encoding: .utf8)
+        var db: OpaquePointer?
+        XCTAssertEqual(sqlite3_open(path, &db), SQLITE_OK)
+        XCTAssertEqual(sqlite3_exec(db, sql, nil, nil, nil), SQLITE_OK, String(cString: sqlite3_errmsg(db)))
+        sqlite3_close(db)
+        repo = GlossRepository(databasePath: path)
     }
 
-    func testSynonymQuery_findsAssociatedHeadwords() {
-        let repo = GlossRepository.shared
-        let results = repo.search(query: "便當")
-        guard !results.isEmpty else { return }
+    private func readings(_ query: String, _ lect: String) -> [String] {
+        repo.search(query: query).filter { $0.word == query && $0.lectId == lect }.map(\.reading)
+    }
 
-        // Synonym hit for "便當" should return "飯包"
-        let words = results.map(\.word)
-        XCTAssertTrue(words.contains("飯包"))
-        if let fanbau = results.first(where: { $0.word == "飯包" }) {
-            XCTAssertTrue(fanbau.isSynonymHit)
-            XCTAssertEqual(fanbau.matchedKeyword, "便當")
-        }
+    func testPolyphone_returnsEveryReadingOfEachLect() {
+        XCTAssertEqual(readings("行", "xiien"), ["hǎng", "hǒng", "hen"])
+        XCTAssertEqual(readings("好", "xiien"), ["hau", "hò"])
+        XCTAssertEqual(readings("重", "xiien"), ["cúng", "cǔng", "qiǔng", "cung", "dong"])
+        XCTAssertEqual(readings("重", "hoiliug"), ["chùng", "chung", "chiung", "chūng", "diǒng"])
+        XCTAssertEqual(readings("春", "xiien"), ["cún"])
+        XCTAssertEqual(readings("拳頭", "xiien"), ["kiěn těu"])
+        XCTAssertEqual(readings("拳頭", "taibu"), ["kiěn těu", "kiǔn těu"])
+    }
+
+    func testRegionalReadings_followTheGeneralOnesAndCarryTheirPlace() {
+        let entries = repo.search(query: "行").filter { $0.word == "行" && $0.lectId == "ngiaupin" }
+        XCTAssertEqual(entries.map(\.reading), ["hang", "hong", "hén", "hàng", "hòng", "hen"])
+        XCTAssertEqual(
+            entries.map(\.dialectTags),
+            ["", "", "", "卓蘭　桃園　平鎮", "卓蘭　桃園　平鎮", "卓蘭　平鎮　竹北"],
+        )
+    }
+
+    func testHeadwordQuery_ordersResultsByLect() {
+        let headwords = repo.search(query: "飯包").filter { !$0.isSynonymHit }
+        var lects = headwords.map(\.lectId)
+        lects = lects.enumerated().filter { $0.offset == 0 || lects[$0.offset - 1] != $0.element }.map(\.element)
+        XCTAssertEqual(lects, ["xiien", "namxiian", "hoiliug", "taibu", "ngiaupin", "zhioon"])
+        XCTAssertEqual(headwords.first?.word, "飯包")
+    }
+
+    func testSynonymQuery_findsAssociatedHeadwords() throws {
+        let entry = try XCTUnwrap(repo.search(query: "便當").first)
+        XCTAssertEqual(entry.word, "飯包")
+        XCTAssertTrue(entry.isSynonymHit)
+        XCTAssertEqual(entry.matchedKeyword, "便當")
+    }
+
+    func testSynonymQuery_returnsOnlyTheReadingWithThatMeaning() {
+        let entries = repo.search(query: "良好").filter { $0.lectId == "xiien" }
+        XCTAssertEqual(entries.map(\.reading), ["hò"])
+    }
+
+    func testPrefixQuery_keepsEveryReadingOfTheLongerWord() {
+        let entries = repo.search(query: "尞天").filter { $0.lectId == "zhioon" }
+        XCTAssertEqual(entries.map(\.word), ["尞天穿", "尞天穿"])
+        XCTAssertEqual(entries.map(\.reading), ["leeu těen chěen", "leeu těen chǒn"])
+        XCTAssertFalse(entries.contains(where: \.isSynonymHit))
     }
 
     func testLectFilter_bringsFilteredLectToFirst() {
-        let repo = GlossRepository.shared
-        let results = repo.search(query: "飯包", lectFilter: "hoiliug")
-        guard !results.isEmpty else { return }
+        let entries = repo.search(query: "行", lectFilter: "hoiliug")
+        XCTAssertEqual(entries.prefix(3).map(\.reading), ["hang", "hong", "hēn"])
+        XCTAssertTrue(entries.prefix(3).allSatisfy { $0.lectId == "hoiliug" })
+        XCTAssertEqual(entries.dropFirst(3).first?.lectId, "xiien")
+    }
 
-        // If hoiliug exists in results, it should be the very first entry
-        if results.contains(where: { $0.lectId == "hoiliug" }) {
-            XCTAssertEqual(results[0].lectId, "hoiliug")
-        }
+    func testMissingDatabase_returnsNothing() {
+        XCTAssertTrue(GlossRepository(databasePath: "/nonexistent/gloss.db").search(query: "行").isEmpty)
     }
 }
