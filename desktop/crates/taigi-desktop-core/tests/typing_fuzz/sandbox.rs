@@ -5,10 +5,10 @@
 //! Nothing here reads or writes the user's own data: the settings live in
 //! memory, and the stores open under `CARGO_TARGET_TMPDIR` (inside `target/`).
 
+use std::fs::File;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard, OnceLock};
-use std::time::{Duration, SystemTime};
 
 use prost::Message;
 use protos::engine::{
@@ -20,6 +20,7 @@ use taigi_desktop_core::engine::{self, user_data};
 use taigi_desktop_core::platform::DesktopPlatform;
 
 const DIRECTORY_PREFIX: &str = "typing-fuzz-";
+const LOCK_FILE: &str = "in-use.lock";
 
 /// The engine is one per process, so one rig types at a time.
 pub fn engine_lock() -> MutexGuard<'static, ()> {
@@ -55,33 +56,35 @@ pub fn engine_lock() -> MutexGuard<'static, ()> {
 }
 
 /// A directory of this run's own. The engine keeps its files open until the
-/// process ends, so a run cannot remove its directory: it removes the ones
-/// earlier runs left, once they are too old to belong to a run still going.
+/// process ends, so a run cannot remove its directory: it holds a lock in it,
+/// and removes the ones whose lock nobody holds any more.
 fn fresh_directory() -> PathBuf {
+    static LOCK: OnceLock<File> = OnceLock::new();
     let root = Path::new(env!("CARGO_TARGET_TMPDIR"));
-    let a_day = Duration::from_secs(24 * 60 * 60);
     for entry in std::fs::read_dir(root).into_iter().flatten().flatten() {
         let is_ours = entry
             .file_name()
             .to_string_lossy()
             .starts_with(DIRECTORY_PREFIX);
-        let is_old = entry
-            .metadata()
-            .and_then(|metadata| metadata.modified())
-            .is_ok_and(|at| {
-                SystemTime::now()
-                    .duration_since(at)
-                    .is_ok_and(|d| d > a_day)
-            });
-        if is_ours && is_old {
+        // One without the file is a run just starting.
+        let is_left =
+            File::open(entry.path().join(LOCK_FILE)).is_ok_and(|file| file.try_lock().is_ok());
+        if is_ours && is_left {
             let _ = std::fs::remove_dir_all(entry.path());
         }
     }
-    tempfile::Builder::new()
+    let directory = tempfile::Builder::new()
         .prefix(DIRECTORY_PREFIX)
         .tempdir_in(root)
         .expect("a sandbox directory")
-        .keep()
+        .keep();
+    // Locked before it has the name the others look for.
+    let unnamed = directory.join("lock.new");
+    let lock = File::create(&unnamed).expect("a lock file");
+    lock.lock().expect("the lock");
+    std::fs::rename(&unnamed, directory.join(LOCK_FILE)).expect("the lock's name");
+    LOCK.set(lock).expect("one sandbox a process");
+    directory
 }
 
 /// Empties what `lects` learned, so every sequence starts as a fresh install
@@ -93,7 +96,7 @@ pub fn forget_everything_learned(lects: &[u32]) {
             frequency: true,
             association: true,
             learned_phrases: true,
-            custom_dictionary: false,
+            custom_dictionary: true,
             lect: *lect,
         }));
     }

@@ -15,7 +15,7 @@ help:
 	@echo ""
 	@echo "  make check       - The gate: i18n check + native tests + clippy + fmt --check"
 	@echo "  make test        - Native tests for every crate"
-	@echo "  make typing-fuzz - Random typing over the real engine (SECONDS=600, CASES=, SEED=, STRICT=1)"
+	@echo "  make typing-fuzz - Random typing over the real engine (SECONDS=600, CASES=, SEED=, STRICT=1, FOCUS=)"
 	@echo "  make lint        - clippy -D warnings, all targets"
 	@echo "  make i18n-check  - Fail if the generated i18n Rust is stale"
 	@echo "  make fmt         - cargo fmt"
@@ -34,7 +34,7 @@ test: i18n-check
 # a script to replay goes in KIPAN_FUZZ_REPLAY itself, out of make's quoting.
 typing-fuzz:
 	KIPAN_FUZZ_SECONDS="$(SECONDS)" KIPAN_FUZZ_CASES="$(CASES)" \
-	KIPAN_FUZZ_SEED="$(SEED)" KIPAN_FUZZ_STRICT="$(STRICT)" \
+	KIPAN_FUZZ_SEED="$(SEED)" KIPAN_FUZZ_STRICT="$(STRICT)" KIPAN_FUZZ_FOCUS="$(FOCUS)" \
 	cargo test --profile fuzz -p taigi-desktop-core --features user-data \
 	  --test typing_fuzz -- --nocapture --test-threads=1
 

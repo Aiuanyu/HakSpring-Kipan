@@ -7,7 +7,8 @@
 use std::fmt;
 
 use taigi_desktop_core::keys::{
-    ComposingKeyIntent, KeyEventSnapshot, KeyModifiers, LineEdgeKey, NavigationKey,
+    ChordField, ComposingAction, ComposingKeyIntent, KeyEventSnapshot, KeyModifiers, LineEdgeKey,
+    NavigationKey, ToneInputScheme,
 };
 use taigi_desktop_core::settings::{
     keys, BracketTemplate, CandidateDisplayMode, InputMode, Lect, SettingChoice, SettingsDocument,
@@ -83,11 +84,117 @@ pub enum Setting {
     TemplateRomanFirst(BracketTemplate),
     Separator(SyllableSeparator),
     Lect(Lect),
+    Tones(ToneInputScheme),
+    Mode(InputMode),
+    Keys(KeyPreset),
+    /// A word added to the custom dictionary: an index into [`CUSTOM_WORDS`].
+    CustomWord(usize),
+}
+
+/// Rebound composing shortcuts, as a user could record them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum KeyPreset {
+    Shipped,
+    /// Enter commits as typed, Shift+Enter confirms.
+    EnterSwapped,
+    /// Space writes the other script.
+    SpaceOtherScript,
+    /// `,` and `.` turn pages.
+    MarksPage,
+    /// Ctrl+digits (which type tones) and Ctrl+N / Ctrl+M drive the list.
+    Control,
+    /// Every row emptied; the two that commit take their defaults back.
+    Cleared,
+}
+
+impl KeyPreset {
+    pub const ALL: [(Self, &'static str); 6] = [
+        (Self::Shipped, "shipped"),
+        (Self::EnterSwapped, "enter-swapped"),
+        (Self::SpaceOtherScript, "space-other"),
+        (Self::MarksPage, "marks-page"),
+        (Self::Control, "control"),
+        (Self::Cleared, "cleared"),
+    ];
+
+    /// The stored values, in the Mac's chord grammar (`ComposingKeyChord::raw_value`).
+    fn rows(self) -> Vec<(ComposingAction, ChordField, &'static str)> {
+        use ChordField::{First, Second};
+        use ComposingAction as Do;
+        match self {
+            Self::Shipped => vec![],
+            Self::EnterSwapped => vec![
+                (Do::ConfirmHighlighted, First, "s|000D"),
+                (Do::CommitLiteral, First, "|000D"),
+            ],
+            Self::SpaceOtherScript => vec![
+                (Do::ConfirmHighlighted, Second, ""),
+                (Do::CommitAlternateScript, First, "|0020"),
+            ],
+            Self::MarksPage => vec![
+                (Do::PageBackward, First, "|002C"),
+                (Do::PageForward, First, "|002E"),
+            ],
+            Self::Control => vec![
+                (Do::NextCandidate, First, "c|006E"),
+                (Do::PageForward, First, "c|0032"),
+                (Do::ConfirmHighlighted, Second, "c|006D"),
+            ],
+            Self::Cleared => ComposingAction::all_fields()
+                .map(|(action, field)| (action, field, ""))
+                .collect(),
+        }
+    }
+
+    fn write(self, document: &mut SettingsDocument) {
+        for (action, field) in ComposingAction::all_fields() {
+            document.remove(&action.settings_key_name(field));
+        }
+        for (action, field, raw) in self.rows() {
+            document.set_raw_string(&action.settings_key_name(field), raw);
+        }
+    }
+}
+
+/// (romanization, Hanji) rows a user might add: written with and without
+/// separators and tones, outside the BMP, holding marks, brackets, a space.
+pub const CUSTOM_WORDS: [(&str, &str); 8] = [
+    ("zukian", "客源翠"),
+    ("zu-kian", "試打"),
+    ("ngai2", "𠊎"),
+    ("ho", "好，好"),
+    ("Gong gong", "講[講]"),
+    ("hag-ngin", "👩\u{200D}👩\u{200D}👧"),
+    ("toi", "abc"),
+    ("van", ""),
+];
+
+/// What the shell does with an open list and the composition after a change.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Reaction {
+    /// `TaigiInputController.representCandidates(refetch:)`.
+    Redraw,
+    Refetch,
+    /// The list goes, the composition stays (`switchInputMode`).
+    CloseList,
+    /// Set in the settings window, which takes the focus and so ends the
+    /// composition first.
+    EndComposition,
 }
 
 impl Setting {
-    /// Every value the tester switches to.
+    /// Every value the tester can switch to.
     pub fn all() -> Vec<Self> {
+        let mut all = Self::usual();
+        all.extend(ToneInputScheme::ALL.iter().map(|v| Self::Tones(*v)));
+        all.extend([Self::Mode(InputMode::Tl), Self::Mode(InputMode::Poj)]);
+        all.extend(KeyPreset::ALL.map(|(preset, _)| Self::Keys(preset)));
+        all.extend((0..CUSTOM_WORDS.len()).map(Self::CustomWord));
+        all
+    }
+
+    /// The ones drawn in every sequence; the rest belong to an `Area`.
+    pub fn usual() -> Vec<Self> {
         let mut all = Vec::new();
         for on in [true, false] {
             all.extend([
@@ -128,23 +235,29 @@ impl Setting {
                 document.set_choice(&keys::SYLLABLE_SEPARATOR, separator);
             }
             Self::Lect(lect) => document.set_choice(&keys::LECT, lect),
+            Self::Tones(scheme) => document.set_choice(&keys::TONE_INPUT_SCHEME, scheme),
+            Self::Mode(mode) => document.set_choice(&keys::INPUT_MODE, mode),
+            Self::Keys(preset) => preset.write(document),
+            // A row of the engine's store, not of `settings.json` (`Rig::change_setting`).
+            Self::CustomWord(_) => {}
         }
     }
 
-    /// Whether the shells fetch an open list again after this change
-    /// (`TaigiInputController.representCandidates(refetch:)`), or only draw it
-    /// again. `None`: set in the settings window, which takes the focus and so
-    /// ends the composition first.
-    pub fn refetches_open_list(self) -> Option<bool> {
+    pub fn reaction(self) -> Reaction {
         match self {
             Self::HanjiFirst(_)
             | Self::BothScripts(_)
             | Self::TemplateHanjiFirst(_)
-            | Self::TemplateRomanFirst(_) => Some(false),
-            Self::Display(_) | Self::Lect(_) => Some(true),
-            Self::AutoSpace(_) | Self::LiteralFirst(_) | Self::Window(_) | Self::Separator(_) => {
-                None
-            }
+            | Self::TemplateRomanFirst(_) => Reaction::Redraw,
+            Self::Display(_) | Self::Lect(_) => Reaction::Refetch,
+            Self::Mode(_) => Reaction::CloseList,
+            Self::AutoSpace(_)
+            | Self::LiteralFirst(_)
+            | Self::Window(_)
+            | Self::Separator(_)
+            | Self::Tones(_)
+            | Self::Keys(_)
+            | Self::CustomWord(_) => Reaction::EndComposition,
         }
     }
 
@@ -161,6 +274,16 @@ impl Setting {
             Self::TemplateRomanFirst(template) => ("template-roman", template.raw().to_owned()),
             Self::Separator(separator) => ("separator", separator.raw().to_owned()),
             Self::Lect(lect) => ("lect", lect.code().to_string()),
+            Self::Tones(scheme) => ("tones", scheme.raw().to_owned()),
+            Self::Mode(mode) => ("mode", mode.raw().to_owned()),
+            Self::Keys(preset) => {
+                let (_, name) = KeyPreset::ALL
+                    .iter()
+                    .find(|(known, _)| *known == preset)
+                    .expect("named");
+                ("keys", (*name).to_owned())
+            }
+            Self::CustomWord(index) => ("custom", index.to_string()),
         }
     }
 }
