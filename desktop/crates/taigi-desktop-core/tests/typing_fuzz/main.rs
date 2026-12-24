@@ -9,6 +9,7 @@
 //! fails on known issues too and `KIPAN_FUZZ_REPLAY='<script>'` types one script.
 
 mod known_issues;
+mod learning;
 mod rig;
 mod sandbox;
 mod script;

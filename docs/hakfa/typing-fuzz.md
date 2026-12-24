@@ -66,6 +66,8 @@ A run goes on past a failure and reports each kind once, with a count; twelve ki
 
 `known_issues.rs` lists them, each with a predicate no wider than its cause and the shortest scripts. A match is counted and printed as `KNOWN, NOT FIXED`, and does not fail the run (`STRICT=1` does). The test `known_issues_still_reproduce` fails once one stops happening: **the change that fixes a bug moves its scripts to `FIXED`**, with the text they owe, and from then on the tester guards it.
 
+`learning.rs` holds two more that a random sequence cannot reach — a phrase deleted on the Learning Records page and offered all the same — as tests that pass while the bug is there; each says which line to turn round with the fix.
+
 ## What it cannot see
 
 - **The macOS shell** — `TaigiInputController.swift` and `ComposingBackend.swift` (IMKit events, the client's `selectedRange`, the Swift twin of the swap check). `SimulatedDocumentSurface` follows its rules; it does not run it.

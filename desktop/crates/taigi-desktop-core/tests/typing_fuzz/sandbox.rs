@@ -12,7 +12,7 @@ use std::sync::{Mutex, MutexGuard, OnceLock};
 
 use prost::Message;
 use protos::engine::{
-    request, user_data_request, ErrorCode, LearningRecordKind, LearningRecordOrder,
+    request, user_data_request, ErrorCode, LearningRecord, LearningRecordKind, LearningRecordOrder,
     ListLearningRecords, Request, ResetUserData, Response, UserDataRequest,
 };
 use taigi_desktop_core::dictionary_artifacts::DictionaryArtifacts;
@@ -121,6 +121,13 @@ pub fn settle_learning(lect: u32) {
             },
         ));
     }
+}
+
+/// What is on file of `kind`, under the lect a fresh install types.
+pub fn records(kind: LearningRecordKind) -> Vec<LearningRecord> {
+    user_data::list_learning_page(kind, LearningRecordOrder::default(), "", 0, 50)
+        .expect("the learning records page")
+        .rows
 }
 
 fn user_data_page(method: user_data_request::Method) {
