@@ -43,7 +43,14 @@ python3 tools/check_hakfa_gloss_db.py --report /tmp/gloss-report.tsv
 
 The report lists what was left out (`拆不成對`, `方言點無收`, `南四縣無讀音`, `無讀音`) and what looks wrong upstream (`音節數有疑問`, `來源殘留數字調`). The check shares no parsing with the builder and compares every source row with the database in both directions.
 
+## Data version
+
+`gloss.db` is not tracked and is built from whatever HakSpring checkout is at hand, so it carries the data version it came from: `meta` row `hakspring_data_version`, copied from HakSpring `data/data_version.json`. The typing dictionary has its own in `assets/dictionaries/data_version.json`.
+
+`tools/check_hakfa_gloss_version.py` compares the two and fails, with the rebuild steps, when they differ or when `gloss.db` is missing or has no version. `macos/scripts/bundle-app.sh` runs it first; on Android it hangs on the packaging tasks (`checkGlossVersion`), not on unit tests. After a typing-dictionary update, run `make gloss-db` on the same HakSpring data.
+
 ## Tests
 
 - `tools/build_hakfa_gloss_db_test.py` — the notation table above, on real cells.
+- `tools/check_hakfa_gloss_version_test.py` — the version check.
 - `dictionary/tests/fixtures/gloss-fixture.sql` — a few real words, queried by macOS `GlossRepositoryTests` and Android `GlossSearchTest`. The file header says how to regenerate it.

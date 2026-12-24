@@ -66,5 +66,10 @@ jobs:
       - name: Release-notes tool tests
         run: python tools/release_notes_test.py
 
+      - name: Pocket dictionary tool tests
+        run: |
+          python tools/build_hakfa_gloss_db_test.py
+          python tools/check_hakfa_gloss_version_test.py
+
       - name: Windows icon tool tests
         run: python -m pytest tools/windows/tests -q

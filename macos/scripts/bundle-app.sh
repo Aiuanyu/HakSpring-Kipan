@@ -57,6 +57,11 @@ echo "==> Checking generated i18n strings"
 # ship strings that no longer match their source. Same role as Android's Gradle checkI18nGenerated.
 python3 "$REPOSITORY_DIR/tools/i18n/check.py"
 
+echo "==> Checking dictionary data versions"
+# gloss.db is not tracked, so a leftover one can be older than the typing dictionary next to it.
+# Same role as Android's Gradle checkGlossVersion.
+python3 "$REPOSITORY_DIR/tools/check_hakfa_gloss_version.py"
+
 echo "==> Building ($CONFIGURATION)"
 # One universal `.pkg` serves both Mac architectures, so a release bundle has to
 # carry both. Debug is the local dev loop and stays native: compiling the whole

@@ -844,10 +844,26 @@ CREATE TABLE synonyms (
     lect_id TEXT NOT NULL,
     PRIMARY KEY(keyword, word, lect_id)
 );
+CREATE TABLE meta (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
 """
 
 
-def write_database(path: Path, rows: list):
+def read_data_version(root: Path) -> str:
+    """The HakSpring data version, compared at packaging time by check_hakfa_gloss_version.py."""
+    path = root / "data" / "data_version.json"
+    try:
+        version = json.loads(path.read_text(encoding="utf-8")).get("version")
+    except (OSError, ValueError) as error:
+        sys.exit(f"error: cannot read the HakSpring data version from {path}: {error}")
+    if not version:
+        sys.exit(f"error: {path} has no version")
+    return str(version)
+
+
+def write_database(path: Path, rows: list, data_version: str):
     path.parent.mkdir(parents=True, exist_ok=True)
     partial = path.with_name(path.name + ".partial")
     partial.unlink(missing_ok=True)
@@ -858,6 +874,7 @@ def write_database(path: Path, rows: list):
         "INSERT INTO entries (word, lect_id, lect_name, reading, gloss, synonyms, source, dialect_tags)"
         " VALUES (?, ?, ?, ?, ?, ?, ?, ?)", rows)
     conn.executemany("INSERT INTO synonyms (keyword, word, lect_id) VALUES (?, ?, ?)", synonyms)
+    conn.execute("INSERT INTO meta (key, value) VALUES ('hakspring_data_version', ?)", (data_version,))
     conn.executescript("""
         CREATE INDEX idx_entries_word ON entries(word);
         CREATE INDEX idx_entries_lect ON entries(lect_id);
@@ -879,14 +896,15 @@ def main(argv=None):
     parser.add_argument("--only", help="keep only these words (comma-separated), for the test fixture")
     args = parser.parse_args(argv)
 
+    data_version = read_data_version(HAKSPRING_ROOT)
     builder = GlossBuilder(HAKSPRING_ROOT, full_gloss=args.gloss == "full")
     rows = builder.build()
     if args.only:
         keep = set(args.only.split(","))
         rows = [row for row in rows if row[0] in keep]
-    synonym_count = write_database(args.output, rows)
+    synonym_count = write_database(args.output, rows, data_version)
     size = args.output.stat().st_size / (1024 * 1024)
-    print(f"✓ {args.output}: {len(rows)} readings, {synonym_count} synonyms, {size:.2f} MB")
+    print(f"✓ {args.output}: {len(rows)} readings, {synonym_count} synonyms, {size:.2f} MB, HakSpring data {data_version}")
     for kind, count in Counter(r[0] for r in builder.report).most_common():
         print(f"  {kind}: {count}")
     if args.report:
