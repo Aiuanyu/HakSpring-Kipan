@@ -284,12 +284,12 @@
         ]
       },
       "values": {
-        "hakha": "尋辭典：打漢字還係羅馬字",
-        "taiha": "揣辭典：拍漢字抑是羅馬字",
+        "hakha": "查詞：漢字、羅馬字都做得",
+        "taiha": "揣詞：漢字、羅馬字攏會使",
         "en": "Hanji or romanization",
-        "ja": "辞典を検索：漢字またはローマ字",
-        "tailo": "Phah hàn-jī ia̍h-sī lô-má-jī",
-        "poj": "Phah hàn-jī ia̍h-sī lô-má-jī"
+        "ja": "検索：漢字・ローマ字どちらも可",
+        "tailo": "Hàn-jī, lô-má-jī lóng ē-sái",
+        "poj": "Hàn-jī, lô-má-jī lóng ē-sái"
       }
     },
     "hakspringDescription": {
