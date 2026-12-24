@@ -64,7 +64,7 @@ Low / housekeeping: see each batch report (wire-bit 25/26 collision, `merge_user
 1. Taigi production tests in `engine/` — gate, ignore or delete? (Turns Engine CI green.)
 2. HPP finals list: which of `iung iug iin iid een ioo eeu eem iai ued ion` are valid?
 3. Per-lect backup: keep v3 with a `lect` field, or bundle-only?
-4. `aiuanyu777@gmail.com` appears in UI strings as the contact address — intended public address? (Treated as intended; not changed.)
+4. The project's public contact address appears in UI strings as the contact address — intended public address? (Treated as intended; not changed.)
 5. `AGENTS.md` itself contains local `/Users/<name>/…` paths (lines 135, 145, 146), which its own rule forbids for tracked files. Keep (maintainer instructions) or move to `CLAUDE.local.md`?
 
 ## 5. Not covered
