@@ -1417,6 +1417,40 @@ fn hakfa_tone_digit_scheme_standard_and_scale() {
     });
 }
 
+/// The contours `docs/hakfa/tone-input.md` § 2 promises that the letters alone
+/// do not settle: 大埔 113 from its first and last key, and the 詔安 checked
+/// syllables with no stop coda.
+#[test]
+fn hakfa_scale_tones_type_what_the_guide_promises() {
+    use taigi_desktop_core::keys::ToneInputScheme;
+    use taigi_desktop_core::settings::Lect;
+
+    let _lock = engine_lock();
+    let mut rig = rig();
+    for (lect, letters, contour, raw) in [
+        (Lect::Taibu, "u", "13", "u6"),
+        (Lect::Taibu, "u", "11", "u6"),
+        (Lect::Taibu, "u", "113", "u6"),
+        // 113 done, the next contour starts over: its first key is not lost.
+        (Lect::Taibu, "u", "1331", "u5"),
+        (Lect::Taibu, "u", "1333", "u7"),
+        (Lect::Taibu, "u", "11331", "u5"),
+        (Lect::Zhioon, "bbu", "24", "bbu2"),
+        (Lect::Zhioon, "bbu", "43", "bbu3"),
+    ] {
+        rig.settings.edit(|doc| {
+            doc.set_choice(&keys::TONE_INPUT_SCHEME, ToneInputScheme::Scale);
+            doc.set_choice(&keys::LECT, lect);
+        });
+        rig.manager.cancel_composition(&mut rig.recorder);
+        rig.type_text(letters);
+        for digit in contour.chars() {
+            rig.manager.apply_tone_digit(digit, &mut rig.recorder);
+        }
+        assert_eq!(rig.manager.raw_input(), raw, "{lect:?} {letters} {contour}");
+    }
+}
+
 #[test]
 fn hakfa_continuous_composition_and_stepwise_picks() {
     use taigi_desktop_core::settings::Lect;

@@ -244,12 +244,6 @@ impl ComposingManager {
                             self.pending_scale_digit = Some('1');
                         }
                     }
-                } else if lect == crate::settings::Lect::Taibu
-                    && !is_checked
-                    && digit == '3'
-                    && self.raw_input.ends_with('6')
-                {
-                    // 大埔陽平 113 的第三鍵 '3'：維持 '6' (ǎ)
                 } else {
                     // 第一鍵：記錄暫存
                     self.pending_scale_digit = Some(digit);

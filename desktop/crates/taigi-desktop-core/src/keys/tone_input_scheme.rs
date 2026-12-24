@@ -114,7 +114,7 @@ pub fn resolve_scale_tone(lect: Lect, scale_input: &str, is_checked: bool) -> Op
         },
         Lect::Taibu => match scale_input {
             "33" => Some('7'),          // 陰平 (ā)
-            "11" | "113" => Some('6'),  // 陽平 (ǎ)
+            "11" | "13" | "113" => Some('6'), // 陽平 (ǎ)
             "31" => Some('5'),          // 上聲 (â)
             "53" => Some('3'),          // 去聲 (à)
             "35" => Some('2'),          // 超陰平 (á)
@@ -133,6 +133,9 @@ pub fn resolve_scale_tone(lect: Lect, scale_input: &str, is_checked: bool) -> Op
             "31" => Some('5'), // 上聲 (â)
             "53" => Some('3'), // 陽平 (à)
             "55" => Some('1'), // 去聲 (無標)
+            // 開尾入聲（如 `bbú`）：字母看不出是入聲，照入聲的調值收。
+            "24" => Some('2'), // 陰入 (á)
+            "43" => Some('3'), // 陽入 (à)
             _ => None,
         },
     }
@@ -248,6 +251,7 @@ mod tests {
         assert_eq!(resolve_scale_tone(Lect::Taibu, "33", false), Some('7'));
         assert_eq!(resolve_scale_tone(Lect::Taibu, "113", false), Some('6'));
         assert_eq!(resolve_scale_tone(Lect::Taibu, "11", false), Some('6'));
+        assert_eq!(resolve_scale_tone(Lect::Taibu, "13", false), Some('6'));
         assert_eq!(resolve_scale_tone(Lect::Taibu, "31", false), Some('5'));
         assert_eq!(resolve_scale_tone(Lect::Taibu, "53", false), Some('3'));
         assert_eq!(resolve_scale_tone(Lect::Taibu, "35", false), Some('2'));
@@ -270,5 +274,8 @@ mod tests {
         assert_eq!(resolve_scale_tone(Lect::Zhioon, "55", false), Some('1'));
         assert_eq!(resolve_scale_tone(Lect::Zhioon, "24", true), Some('2'));
         assert_eq!(resolve_scale_tone(Lect::Zhioon, "43", true), Some('3'));
+        // An open-ended checked syllable (`bbú`) is not told apart by its letters.
+        assert_eq!(resolve_scale_tone(Lect::Zhioon, "24", false), Some('2'));
+        assert_eq!(resolve_scale_tone(Lect::Zhioon, "43", false), Some('3'));
     }
 }
