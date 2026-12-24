@@ -117,7 +117,8 @@ function parseCsv(text) {
 }
 
 // 儲存格內个換行（官方資料有幾格：「幼稚園⏎（幼兒園）」「nêeu zû⏎nêu zû」）：詞目掉忒換行，標音換做一隻空白。
-const cellWord = v => v.replace(/\s*[\r\n]+\s*/g, '');
+// ﹝﹞（蚊腳－－無髀﹝比﹞）摎（）共樣，係同義字个括號。
+const cellWord = v => v.replace(/\s*[\r\n]+\s*/g, '').replace(/﹝/g, '（').replace(/﹞/g, '）');
 const cellPhonetic = v => v.replace(/\s*[\r\n]+\s*/g, ' ');
 
 // 私用區（PUA）字：先用客源翠 glyph_mapping.json，再用 data/pua-map.json（企盤自家補个）。
@@ -376,6 +377,25 @@ function expandParens(word, phonetic) {
 
 // 讀音欄看毋懂、毋好猜个，建置尾印出來分人工看
 const readingProblems = [];
+
+const NO_ENTRY = '此腔無此詞條'; // 認證表个空格仔，毋係詞
+// 詞目拆好以後做得有个字：漢字、注音、□、數字（八（8））、句讀摎歇後語个橫線。別个就係產生器毋識个記號。
+const UNKNOWN_WORD_CHAR_RE = /[^\p{Script=Han}\u{20000}-\u{3ffff}\p{Script=Bopomofo}□0-9\s，；、－─]/u;
+
+/**
+ * 一條來源拆煞，檢查有靜靜跌忒無：規條無收、又無別位報過个，抑係詞目還有毋識个記號，都記落 readingProblems。
+ * 詞目有「…」个係用法說明，本來就毋收。
+ */
+function reportUnreadRow(word, phonetic, pairs, problemsBefore) {
+  if (word === NO_ENTRY || word.includes('…') || !(word || phonetic.trim())) return;
+  if (pairs.length === 0 && readingProblems.length === problemsBefore) {
+    readingProblems.push(`${word}\t${phonetic.trim() || '（來源無讀音）'}\t規條無收`);
+  }
+  for (const w of new Set(pairs.map(p => p.word))) {
+    const m = UNKNOWN_WORD_CHAR_RE.exec(w);
+    if (m) readingProblems.push(`${w}\t詞目有毋識个記號「${m[0]}」`);
+  }
+}
 
 /** 詞目个字數：漢字、□、注音……都算，標點、空白、ASCII 毋算。 */
 function headwordLength(word) {
@@ -784,7 +804,7 @@ function deriveSouthReading(table, word, northTl, exclude) {
 
 function printReadingProblems() {
   if (readingProblems.length) {
-    console.log(`  ⚠ 讀音看毋懂、毋好猜个 ${readingProblems.length} 筆（Obs IME C8-6，愛人工看）：`);
+    console.log(`  ⚠ ${LECT.name}：看毋懂、毋好猜、規條無收个 ${readingProblems.length} 筆（Obs IME C8-6，愛人工看）：`);
     for (const p of [...new Set(readingProblems)]) console.log(`    ${p}`);
   }
 }
@@ -835,12 +855,15 @@ for (const cf of certFiles) {
     };
 
     // 透過客源翠 variant-parser 展開變體
+    const problemsBefore = readingProblems.length;
+    let otherLect = false; // 這腔本來就無：南四縣無讀音个（southNoReading 另外算）、淨南四縣有个【賭拗蠻】
     const parsed = getLineVariants(row);
     // 四縣：淨收北四縣主讀音（【】係南四縣／美濃，毋係四縣）。南四縣：【南】變體；無標个用附表。
     // 饒平：主讀音係新竹（竹），【】係卓蘭（卓）／桃園（桃）子開關。
     let pairs;
     if (LECT_KEY === '四') {
       pairs = linePairsSplit(parsed).main.map(p => ({ ...p, scale: 1 }));
+      otherLect = !parsed.main.word;
     } else if (LECT_KEY === '南') {
       const split = linePairsSplit(parsed);
       const stem = cf.file.replace(/\.json$/, '');
@@ -866,6 +889,7 @@ for (const cf of certFiles) {
           .map(p => ({ ...p, scale: SOUTH_PENDING_FREQ_FACTOR }));
       } else {
         southNoReading++;
+        otherLect = true;
         pairs = [];
       }
       // 美濃【（）】音：南四縣个子開關（預設關），毋係獨立个腔。標个美濃音做南四縣腔个變體記錄，
@@ -899,6 +923,7 @@ for (const cf of certFiles) {
     } else {
       pairs = linePairs(parsed).map(p => ({ ...p, scale: 1 }));
     }
+    if (!otherLect) reportUnreadRow(certWord, row.客語標音_顯示, pairs, problemsBefore);
 
     for (const pair of pairs) {
       const tokens = pair.phonetic.trim().split(/[\s\-]+/);
@@ -973,8 +998,10 @@ console.log(`    認證 ${latestCertYear()} 年度、教典 ${gipDate}`);
       sourceName: `教典${LECT.name}`
     };
 
+    const problemsBefore = readingProblems.length;
     const parsed = getLineVariants(row);
     const pairs = linePairs(parsed);
+    reportUnreadRow(gipWord, row.客語標音_顯示, pairs, problemsBefore);
 
     for (const pair of pairs) {
       const tokens = pair.phonetic.trim().split(/[\s\-]+/);
@@ -1035,7 +1062,10 @@ if (fs.existsSync(curatedJsonPath)) {
     const parts = line.split(',');
     const word = parts[1];
     const reading = parts[2];
-    if (!word || !reading) continue;
+    if (!word || !reading) {
+      if (word) reportUnreadRow(word, '', [], readingProblems.length);
+      continue;
+    }
     // 加詞有單音節个（饋 kui），也有幾隻音節个（企盤 kí pǎn）：逐音節拆，摎認證、教典共樣用 - 連。
     // 輕聲記號（--he）淨單音節詞有，照原樣留。
     const tokens = readingTokens(reading);
@@ -1081,7 +1111,10 @@ if (!fs.existsSync(suppJsonPath)) {
     const parts = line.split(',');
     const word = parts[1];
     const syll = parts[2];
-    if (!word || !syll) continue;
+    if (!word || !syll) {
+      if (word) reportUnreadRow(word, '', [], readingProblems.length);
+      continue;
+    }
     const parsedSyll = parseSyllableTone(syll);
     const notone = parsedSyll.toneless || removeTone(syll);
     const numSyll = parsedSyll.numSyll;
