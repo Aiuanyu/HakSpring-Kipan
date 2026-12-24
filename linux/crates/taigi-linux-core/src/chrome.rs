@@ -161,6 +161,21 @@ pub fn perform_global(
         ShortcutAction::OpenLastSettingsPane => {
             open_settings(None);
         }
+        ShortcutAction::CycleLect => {
+            let next = settings
+                .effective_lect()
+                .next_among(&settings.available_lects());
+            if !runtime.update_settings("select_lect", |document| {
+                document.set_choice(&keys::LECT, next);
+            }) {
+                return emits;
+            }
+            // Each lect has its own rows: re-fetched, not only redrawn.
+            let settings = runtime.settings.current();
+            represent_open_list(runtime, token, state, &settings, true);
+            session::present_table(state, &settings, &bindings, &mut emits);
+            emits.push(Emit::ModeChanged);
+        }
         ShortcutAction::ToggleRomanization => {
             switch_input_mode(
                 runtime,
@@ -203,6 +218,42 @@ pub fn perform_global(
             // Not announced: the list, when open, already shows the change.
             emits.push(Emit::ModeChanged);
         }
+        ShortcutAction::ToggleOutputBothScripts => {
+            // Inert where no Hanji shows: there is no second script to write.
+            if !shows_hanji(&settings)
+                || !runtime.update_settings("toggle_output_both_scripts", |document| {
+                    let is_enabled = document.bool(&keys::IS_OUTPUT_BOTH_SCRIPTS);
+                    document.set_bool(&keys::IS_OUTPUT_BOTH_SCRIPTS, !is_enabled);
+                })
+            {
+                return emits;
+            }
+            let settings = runtime.settings.current();
+            represent_open_list(runtime, token, state, &settings, false);
+            session::present_table(state, &settings, &bindings, &mut emits);
+            emits.push(Emit::ModeChanged);
+        }
+        ShortcutAction::CycleAnnotationTemplate => {
+            if !shows_hanji(&settings) {
+                return emits;
+            }
+            // Each script order keeps its own template; step the one in force.
+            let template = if settings.engine_settings().is_hanji_first {
+                &keys::ANNOTATION_TEMPLATE_HANJI_FIRST
+            } else {
+                &keys::ANNOTATION_TEMPLATE_ROMAN_FIRST
+            };
+            if !runtime.update_settings("cycle_annotation_template", |document| {
+                let next = document.choice(template).next();
+                document.set_choice(template, next);
+            }) {
+                return emits;
+            }
+            let settings = runtime.settings.current();
+            represent_open_list(runtime, token, state, &settings, false);
+            session::present_table(state, &settings, &bindings, &mut emits);
+            emits.push(Emit::ModeChanged);
+        }
         ShortcutAction::CycleCandidateDisplayMode => {
             if !runtime.update_settings("cycle_candidate_display_mode", |document| {
                 let next = document.choice(&keys::CANDIDATE_DISPLAY_MODE).next();
@@ -240,6 +291,14 @@ pub fn perform_global(
         }
     }
     emits
+}
+
+/// Whether the candidate display in force writes Hanji at all.
+fn shows_hanji(settings: &SettingsDocument) -> bool {
+    settings
+        .engine_settings()
+        .candidate_display_mode
+        .shows_hanji()
 }
 
 /// One of the two input-script switches. The candidates on screen were
