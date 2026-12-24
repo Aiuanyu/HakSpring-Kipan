@@ -167,5 +167,5 @@ commit_msg.txt
 assets/dictionaries/gloss.db
 
 # === Copy typing ===
-# Fetched articles are copyrighted text; plans and results quote them (tools/hakfa/copy-typing/).
+# Articles are copyrighted text, brought by whoever runs it; plans and results quote them (tools/hakfa/copy-typing/).
 tools/hakfa/copy-typing/local/

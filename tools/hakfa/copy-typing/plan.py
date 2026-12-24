@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Turn each fetched article into a typing plan: words cut, each with the
+"""Turn each article of `local/raw/` into a typing plan: words cut, each with the
 letters a person types for it in the article's lect.
 
     <out>/raw/<id>.txt  ->  <out>/plan/<id>.tsv   (what the typist types)
                             <out>/plan/<id>.json  (where each reading is from)
 
-The articles carry no romanization of their own, so every reading here is
+The articles are taken to carry no romanization, so every reading here is
 INFERRED from Kipan's dictionary (`hakspring.csv`):
 
   word       the whole word is there under this lect
@@ -23,6 +23,7 @@ import collections
 import csv
 import json
 import re
+import sys
 from pathlib import Path
 
 import jieba
@@ -151,6 +152,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     arguments = parser.parse_args()
+    sources = sorted((arguments.out / "raw").glob("*.txt"))
+    if not sources:
+        sys.exit(f"no article in {arguments.out / 'raw'}: run fetch.py, which says how to bring yours")
     dictionary = Dictionary(DICTIONARY)
     jieba.setLogLevel("ERROR")
     jieba.initialize()
@@ -158,7 +162,7 @@ def main():
     plans = arguments.out / "plan"
     plans.mkdir(exist_ok=True)
 
-    for source in sorted((arguments.out / "raw").glob("*.txt")):
+    for source in sources:
         lines = source.read_text(encoding="utf-8").splitlines()
         head = dict(re.match(r"# (\w+): (.*)", line).groups() for line in lines if line.startswith("# "))
         lect, body = head["lect"], [line for line in lines if not line.startswith("# ")]
