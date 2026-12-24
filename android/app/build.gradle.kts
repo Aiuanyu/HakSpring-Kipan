@@ -268,6 +268,9 @@ dependencies {
     // (testOptions.unitTests.isReturnDefaultValues = true), so theme/color JSON
     // round-trip tests need the actual implementation on the test classpath.
     testImplementation("org.json:json:20260814")
+    // SQLite on the JVM: android.database is stubbed in unit tests, and GlossSearchTest runs the
+    // real SQL on the gloss fixture.
+    testImplementation("org.xerial:sqlite-jdbc:3.55.0.0")
 
     // D9.2 — Rust shared-core protobuf runtime + AndroidX test for FFI bridge.
     // Runtime must be >= the `protoc` that emitted the committed gencode; a
