@@ -96,13 +96,20 @@ public final class GlossRepository: @unchecked Sendable {
     }
 
     /// Query headwords and synonym keywords.
-    /// Orders by "四南海大平安" (xiien, namxiian, hoiliug, taibu, ngiaupin, zhioon).
+    /// Orders by "四南海大平安" (xiien, namxiian, hoiliug, taibu, ngiaupin, zhioon); inside a lect
+    /// the readings keep the order of the database, general ones before regional ones. A word has one entry per
+    /// reading: (word, lect, reading) is the identity of a result.
     public func search(query: String, lectFilter: String? = nil) -> [GlossEntry] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, let db else { return [] }
 
         var results: [GlossEntry] = []
         var seenKeys = Set<String>()
+        func append(_ entry: GlossEntry) {
+            if seenKeys.insert("\(entry.word)|\(entry.lectId)|\(entry.reading)").inserted {
+                results.append(entry)
+            }
+        }
 
         let lectOrderClause: String = if let filter = lectFilter {
             """
@@ -136,45 +143,37 @@ public final class GlossRepository: @unchecked Sendable {
         SELECT e.id, e.word, e.lect_id, e.lect_name, e.reading, e.gloss, e.synonyms, e.source, e.dialect_tags
         FROM entries e
         WHERE e.word = ?
-        ORDER BY \(lectOrderClause)
+        ORDER BY \(lectOrderClause), e.id
         """
-        queryRows(sql: wordSql, param: trimmed, isSynonym: false, matchedKeyword: nil) { entry in
-            let key = "\(entry.word)|\(entry.lectId)"
-            if seenKeys.insert(key).inserted {
-                results.append(entry)
-            }
-        }
+        queryRows(sql: wordSql, param: trimmed, isSynonym: false, matchedKeyword: nil) { append($0) }
 
-        // 2. 同義詞精確反查 (Synonym keyword exact match)
+        // 2. 同義詞精確反查 (Synonym keyword exact match). The synonyms table knows only the word;
+        // e.synonyms tells which of its readings the keyword belongs to.
         let synSql = """
         SELECT e.id, e.word, e.lect_id, e.lect_name, e.reading, e.gloss, e.synonyms, e.source, e.dialect_tags, s.keyword
         FROM synonyms s
         JOIN entries e ON s.word = e.word AND s.lect_id = e.lect_id
-        WHERE s.keyword = ?
-        ORDER BY \(lectOrderClause)
+        WHERE s.keyword = ? AND instr(',' || e.synonyms || ',', ',' || s.keyword || ',') > 0
+        ORDER BY \(lectOrderClause), e.id
         """
-        querySynonymRows(sql: synSql, param: trimmed) { entry in
-            let key = "\(entry.word)|\(entry.lectId)"
-            if seenKeys.insert(key).inserted {
-                results.append(entry)
-            }
-        }
+        querySynonymRows(sql: synSql, param: trimmed) { append($0) }
 
-        // 3. 前綴查詢備案 (Prefix match fallback)
-        if results.count < 5, trimmed.count >= 2 {
+        // 3. 前綴查詢備案 (Prefix match fallback): up to 20 words, each with all its readings
+        if Set(results.map { "\($0.word)|\($0.lectId)" }).count < 5, trimmed.count >= 2 {
             let prefixSql = """
             SELECT e.id, e.word, e.lect_id, e.lect_name, e.reading, e.gloss, e.synonyms, e.source, e.dialect_tags
             FROM entries e
-            WHERE e.word LIKE ? AND e.word != ?
-            ORDER BY \(lectOrderClause)
-            LIMIT 20
+            JOIN (
+                SELECT e.word, e.lect_id, MIN(e.id) AS first_id
+                FROM entries e
+                WHERE e.word LIKE ? AND e.word != ?
+                GROUP BY e.word, e.lect_id
+                ORDER BY \(lectOrderClause), first_id
+                LIMIT 20
+            ) p ON p.word = e.word AND p.lect_id = e.lect_id
+            ORDER BY \(lectOrderClause), p.first_id, e.id
             """
-            queryPrefixRows(sql: prefixSql, prefix: "\(trimmed)%", exclude: trimmed) { entry in
-                let key = "\(entry.word)|\(entry.lectId)"
-                if seenKeys.insert(key).inserted {
-                    results.append(entry)
-                }
-            }
+            queryPrefixRows(sql: prefixSql, prefix: "\(trimmed)%", exclude: trimmed) { append($0) }
         }
 
         return results

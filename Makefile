@@ -102,7 +102,7 @@ dict:
 	bash $(DICT)/build.sh
 
 # Hakfa fork: Generate assets/dictionaries/gloss.db (SQLite) from HakSpring cert and gip.
-# Not tracked in git (34 MB, derived): `make build` makes it, and so does a platform that bundles it.
+# Not tracked in git (38 MB, derived; docs/hakfa/gloss-db.md): `make build` makes it, and so does a platform that bundles it.
 gloss-db:
 	python3 tools/build_hakfa_gloss_db.py
 

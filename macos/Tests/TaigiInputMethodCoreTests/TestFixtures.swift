@@ -311,6 +311,11 @@ enum TestFixtures {
         try XCTUnwrap(shortcuts.rows.first { $0.name == name }, name)
     }
 
+    /// SQL dump of a few `gloss.db` words, shared with Android's `GlossSearchTest`.
+    static var glossFixture: URL {
+        repositoryRoot.appendingPathComponent("dictionary/tests/fixtures/gloss-fixture.sql")
+    }
+
     /// From `<repo>/macos/Tests/TaigiInputMethodCoreTests/TestFixtures.swift`.
     private static let repositoryRoot = URL(fileURLWithPath: #filePath)
         .deletingLastPathComponent() // TaigiInputMethodCoreTests

@@ -84,172 +84,117 @@ class GlossRepository(
         query: String,
         lectFilter: String? = null,
     ): List<GlossEntry> {
+        val db = database ?: return emptyList()
+        return GlossSearch { sql, args ->
+            db.rawQuery(sql, args.toTypedArray()).use { cursor ->
+                buildList {
+                    while (cursor.moveToNext()) add(List(cursor.columnCount) { cursor.getString(it) })
+                }
+            }
+        }.search(query, lectFilter)
+    }
+}
+
+/**
+ * The queries behind [GlossRepository], apart from Android's cursor so a JVM test can run them on
+ * a real SQLite database. [select] returns each row as its columns, in SELECT order.
+ *
+ * Mirrors macOS `GlossRepository.search`.
+ */
+internal class GlossSearch(
+    private val select: (sql: String, args: List<String>) -> List<List<String?>>,
+) {
+    fun search(
+        query: String,
+        lectFilter: String? = null,
+    ): List<GlossEntry> {
         val trimmed = query.trim()
         if (trimmed.isEmpty()) return emptyList()
 
-        val db = database ?: return emptyList()
-        val results = mutableListOf<GlossEntry>()
-        val seenKeys = mutableSetOf<String>() // (word, lectId) dedup
+        // A word has one entry per reading: (word, lect, reading) is the identity of a result.
+        val results = LinkedHashMap<Triple<String, String, String>, GlossEntry>()
 
-        val lectOrderClause = if (lectFilter != null) {
-            """
-            CASE e.lect_id
-                WHEN '$lectFilter' THEN 0
-                WHEN 'xiien' THEN 1
-                WHEN 'namxiian' THEN 2
-                WHEN 'hoiliug' THEN 3
-                WHEN 'taibu' THEN 4
-                WHEN 'ngiaupin' THEN 5
-                WHEN 'zhioon' THEN 6
-                ELSE 7
-            END
-            """.trimIndent()
-        } else {
-            """
-            CASE e.lect_id
-                WHEN 'xiien' THEN 1
-                WHEN 'namxiian' THEN 2
-                WHEN 'hoiliug' THEN 3
-                WHEN 'taibu' THEN 4
-                WHEN 'ngiaupin' THEN 5
-                WHEN 'zhioon' THEN 6
-                ELSE 7
-            END
-            """.trimIndent()
+        fun collect(
+            sql: String,
+            args: List<String>,
+            isSynonymHit: Boolean = false,
+        ) = select(sql, args).forEach { row ->
+            val entry = entryOf(row, isSynonymHit)
+            results.putIfAbsent(Triple(entry.word, entry.lectId, entry.reading), entry)
         }
+
+        val lectOrder = lectOrderClause(lectFilter)
 
         // 1. 同形詞精確比對 (Headword exact match)
-        val wordSql =
+        collect("SELECT $COLUMNS FROM entries e WHERE e.word = ? ORDER BY $lectOrder, e.id", listOf(trimmed))
+
+        // 2. 同義詞精確反查 (Synonym keyword exact match). The synonyms table knows only the word;
+        // e.synonyms tells which of its readings the keyword belongs to.
+        collect(
             """
-            SELECT e.id, e.word, e.lect_id, e.lect_name, e.reading, e.gloss, e.synonyms, e.source, e.dialect_tags
-            FROM entries e
-            WHERE e.word = ?
-            ORDER BY $lectOrderClause
-            """.trimIndent()
-
-        db.rawQuery(wordSql, arrayOf(trimmed)).use { cursor ->
-            while (cursor.moveToNext()) {
-                val id = cursor.getLong(0)
-                val word = cursor.getString(1)
-                val lectId = cursor.getString(2)
-                val lectName = cursor.getString(3)
-                val reading = cursor.getString(4)
-                val gloss = cursor.getString(5)
-                val synsStr = cursor.getString(6)
-                val source = cursor.getString(7)
-                val tags = cursor.getString(8)
-                val syns = if (synsStr.isNotEmpty()) synsStr.split(",") else emptyList()
-
-                val key = "$word|$lectId"
-                if (seenKeys.add(key)) {
-                    results.add(
-                        GlossEntry(
-                            id = id,
-                            word = word,
-                            lectId = lectId,
-                            lectName = lectName,
-                            reading = reading,
-                            gloss = gloss,
-                            synonyms = syns,
-                            source = source,
-                            dialectTags = tags,
-                            isSynonymHit = false,
-                        ),
-                    )
-                }
-            }
-        }
-
-        // 2. 同義詞精確反查 (Synonym keyword exact match)
-        val synSql =
-            """
-            SELECT e.id, e.word, e.lect_id, e.lect_name, e.reading, e.gloss, e.synonyms, e.source, e.dialect_tags, s.keyword
+            SELECT $COLUMNS, s.keyword
             FROM synonyms s
             JOIN entries e ON s.word = e.word AND s.lect_id = e.lect_id
-            WHERE s.keyword = ?
-            ORDER BY $lectOrderClause
-            """.trimIndent()
+            WHERE s.keyword = ? AND instr(',' || e.synonyms || ',', ',' || s.keyword || ',') > 0
+            ORDER BY $lectOrder, e.id
+            """.trimIndent(),
+            listOf(trimmed),
+            isSynonymHit = true,
+        )
 
-        db.rawQuery(synSql, arrayOf(trimmed)).use { cursor ->
-            while (cursor.moveToNext()) {
-                val id = cursor.getLong(0)
-                val word = cursor.getString(1)
-                val lectId = cursor.getString(2)
-                val lectName = cursor.getString(3)
-                val reading = cursor.getString(4)
-                val gloss = cursor.getString(5)
-                val synsStr = cursor.getString(6)
-                val source = cursor.getString(7)
-                val tags = cursor.getString(8)
-                val keyword = cursor.getString(9)
-                val syns = if (synsStr.isNotEmpty()) synsStr.split(",") else emptyList()
-
-                val key = "$word|$lectId"
-                if (seenKeys.add(key)) {
-                    results.add(
-                        GlossEntry(
-                            id = id,
-                            word = word,
-                            lectId = lectId,
-                            lectName = lectName,
-                            reading = reading,
-                            gloss = gloss,
-                            synonyms = syns,
-                            source = source,
-                            dialectTags = tags,
-                            isSynonymHit = true,
-                            matchedKeyword = keyword,
-                        ),
-                    )
-                }
-            }
-        }
-
-        // 3. 若結果較少，擴展同形前綴查詢 (Prefix match fallback)
-        if (results.size < 5 && trimmed.length >= 2) {
-            val prefixSql =
+        // 3. 若結果較少，擴展同形前綴查詢 (Prefix match fallback): up to 20 words, each with all its readings
+        if (results.keys.distinctBy { it.first to it.second }.size < 5 && trimmed.length >= 2) {
+            collect(
                 """
-                SELECT e.id, e.word, e.lect_id, e.lect_name, e.reading, e.gloss, e.synonyms, e.source, e.dialect_tags
+                SELECT $COLUMNS
                 FROM entries e
-                WHERE e.word LIKE ? AND e.word != ?
-                ORDER BY $lectOrderClause
-                LIMIT 20
-                """.trimIndent()
-
-            db.rawQuery(prefixSql, arrayOf("$trimmed%", trimmed)).use { cursor ->
-                while (cursor.moveToNext()) {
-                    val id = cursor.getLong(0)
-                    val word = cursor.getString(1)
-                    val lectId = cursor.getString(2)
-                    val lectName = cursor.getString(3)
-                    val reading = cursor.getString(4)
-                    val gloss = cursor.getString(5)
-                    val synsStr = cursor.getString(6)
-                    val source = cursor.getString(7)
-                    val tags = cursor.getString(8)
-                    val syns = if (synsStr.isNotEmpty()) synsStr.split(",") else emptyList()
-
-                    val key = "$word|$lectId"
-                    if (seenKeys.add(key)) {
-                        results.add(
-                            GlossEntry(
-                                id = id,
-                                word = word,
-                                lectId = lectId,
-                                lectName = lectName,
-                                reading = reading,
-                                gloss = gloss,
-                                synonyms = syns,
-                                source = source,
-                                dialectTags = tags,
-                                isSynonymHit = false,
-                            ),
-                        )
-                    }
-                }
-            }
+                JOIN (
+                    SELECT e.word, e.lect_id, MIN(e.id) AS first_id
+                    FROM entries e
+                    WHERE e.word LIKE ? AND e.word != ?
+                    GROUP BY e.word, e.lect_id
+                    ORDER BY $lectOrder, first_id
+                    LIMIT 20
+                ) p ON p.word = e.word AND p.lect_id = e.lect_id
+                ORDER BY $lectOrder, p.first_id, e.id
+                """.trimIndent(),
+                listOf("$trimmed%", trimmed),
+            )
         }
 
-        return results
+        return results.values.toList()
+    }
+
+    private fun entryOf(
+        row: List<String?>,
+        isSynonymHit: Boolean,
+    ): GlossEntry {
+        fun text(index: Int) = row[index].orEmpty()
+        return GlossEntry(
+            id = text(0).toLong(),
+            word = text(1),
+            lectId = text(2),
+            lectName = text(3),
+            reading = text(4),
+            gloss = text(5),
+            synonyms = text(6).split(",").filter { it.isNotEmpty() },
+            source = text(7),
+            dialectTags = text(8),
+            isSynonymHit = isSynonymHit,
+            matchedKeyword = if (isSynonymHit) text(9) else null,
+        )
+    }
+
+    /** "四南海大平安", with [lectFilter] first. */
+    private fun lectOrderClause(lectFilter: String?): String {
+        val order = listOfNotNull(lectFilter) + LECT_ORDER.filter { it != lectFilter }
+        val cases = order.withIndex().joinToString(" ") { (rank, lect) -> "WHEN '$lect' THEN $rank" }
+        return "CASE e.lect_id $cases ELSE ${order.size} END"
+    }
+
+    private companion object {
+        const val COLUMNS =
+            "e.id, e.word, e.lect_id, e.lect_name, e.reading, e.gloss, e.synonyms, e.source, e.dialect_tags"
+        val LECT_ORDER = listOf("xiien", "namxiian", "hoiliug", "taibu", "ngiaupin", "zhioon")
     }
 }
