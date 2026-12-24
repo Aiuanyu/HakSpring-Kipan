@@ -85,3 +85,15 @@ def test_a_character_in_parentheses_takes_only_its_own_syllable():
     # 三年無洗身－－慢（㿸）恁多 is nine characters read as nine syllables, 㿸 included.
     assert _readings("大", "㿸") == {"màn"}
     assert _readings("大", "三年無洗身－－慢恁多") == {"sām-ngiěn-mǒ-sê-shīn-màn-ân-dō"}
+
+
+def test_words_the_source_once_gave_too_few_syllables():
+    # Repaired in HakSpring data 2026120401.
+    for lect, word, readings in (
+        ("安", "因由", {"rhǐn-rhiù", "rhǐm-rhiù"}),
+        ("南", "瓦析仔", {"ngà-sàg-è"}),
+        ("大", "搣衰人", {"mêd-sōi-ngǐn"}),
+        ("大", "怙杖顛倒怙撐", {"gù-chông-diēn-dò-gù-càng"}),
+        ("平", "十字路口", {"shib-síi-lú-kièu"}),
+    ):
+        assert _readings(lect, word) == readings, (lect, word)

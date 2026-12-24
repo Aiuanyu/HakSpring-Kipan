@@ -46081,8 +46081,7 @@ word,tl,tl_num,tl_notone,tl_abbrev,frequency,syllable_count,bitmask,lect
 "圓桌","bbièn-zóo","bbien3-zoo2","bbienzoo","bbz",36877,2,1,安
 "怨怪","bbiên-guâi","bbien5-guai5","bbienguai","bbg",36877,2,1,安
 "陰陽","rhǐm-rhiòng","rhim6-rhiong3","rhimrhiong","rhrh",36877,2,1,安
-"因由","rhǐn","rhin6","rhin","",36877,1,1,安
-"因由","rhiù","rhiu3","rhiu","",36877,1,1,安
+"因由","rhǐn-rhiù","rhin6-rhiu3","rhinrhiu","rhrh",36877,2,1,安
 "應付","ên-fû","en5-fu5","enfu","ef",36877,2,1,安
 "養成","rhiông-shìn","rhiong5-shin3","rhiongshin","rhsh",36877,2,1,安
 "優良","rhiǔ-liòng","rhiu6-liong3","rhiuliong","rhl",36877,2,1,安
@@ -46691,7 +46690,6 @@ word,tl,tl_num,tl_notone,tl_abbrev,frequency,syllable_count,bitmask,lect
 "手路菜","shiû-lù-còi","shiu5-lu3-coi3","shiulucoi","shlc",36822,3,1,大
 "屋側角","vûg-zêd-gôg","vug5-zed5-gog5","vugzedgog","vzg",36822,3,1,大
 "阿丑伯","ā-chiû-bâg","a7-chiu5-bag5","achiubag","achb",36822,3,1,大
-"搣衰人","sōi-ngǐn","soi7-ngin6","soingin","sng",36822,2,1,大
 "三字經","sǎm-síi-gǐn","sam6-sii2-gin6","samsiigin","ssg",36822,3,1,平
 "四神湯","sì-shin-tǒng","si3-shin1-tong6","sishintong","ssht",36822,3,1,平
 "幼稚園","rhiù-chí-vien","rhiu3-chi2-vien1","rhiuchivien","rhchv",36822,3,1,平
@@ -47279,7 +47277,7 @@ word,tl,tl_num,tl_notone,tl_abbrev,frequency,syllable_count,bitmask,lect
 "毋知人事","m̌-dī-ngǐn-sìi","m6-di7-ngin6-sii3","mdinginsii","mdngs",36744,4,1,大
 "毋識看過","m̌-shîd-kòn-gò","m6-shid5-kon3-go3","mshidkongo","mshkg",36744,4,1,大
 "成人長大","shǐn-ngǐn-zhông-tài","shin6-ngin6-zhong5-tai3","shinnginzhongtai","shngzht",36744,4,1,大
-"十字路口","shib-síi-lú","shib4-sii2-lu2","shibsiilu","shsl",36744,3,1,平
+"十字路口","shib-síi-lú-kièu","shib4-sii2-lu2-kieu3","shibsiilukieu","shslk",36744,4,1,平
 "腰骨痠軟","rhiǎu-gùd-sǒn-ngiěn","rhiau6-gud3-son6-ngien6","rhiaugudsonngien","rhgsng",36744,4,1,平
 "有時有日","rhiǔ-shi-rhiǔ-ngìd","rhiu6-shi1-rhiu6-ngid3","rhiushirhiungid","rhshrhng",36744,4,1,平
 "榮華富貴","rhiung-fa-fù-gùi","rhiung1-fa1-fu3-gui3","rhiungfafugui","rhffg",36744,4,1,平
@@ -68573,7 +68571,7 @@ word,tl,tl_num,tl_notone,tl_abbrev,frequency,syllable_count,bitmask,lect
 "養子","rhōng-zîi","rhong7-zii5","rhongzii","rhz",36422,2,3,大
 "縱慣勢","ziûng-guàn-shè","ziung5-guan3-she3","ziungguanshe","zgsh",36422,3,3,大
 "兩同年","liông-tǔng-ngiěn","liong5-tung6-ngien6","liongtungngien","ltng",36422,3,3,大
-"搣衰人","mêd-sōi-ngǐn","med5-soi7-ngin6","medsoingin","msng",36422,3,2,大
+"搣衰人","mêd-sōi-ngǐn","med5-soi7-ngin6","medsoingin","msng",36422,3,3,大
 "齧察","ngâd-câd","ngad5-cad5","ngadcad","ngc",36422,2,3,大
 "認人","ngìn-ngǐn","ngin3-ngin6","nginngin","ngng",36422,2,3,大
 "世細","shì-sè","shi3-se3","shise","shs",36422,2,3,大
@@ -75557,7 +75555,7 @@ word,tl,tl_num,tl_notone,tl_abbrev,frequency,syllable_count,bitmask,lect
 "潭鯆鯻","tǎm-pǔ-làd","tam6-pu6-lad3","tampulad","tpl",36272,3,1,南
 "蛇頭指","sǎ-těu-zìi","sa6-teu6-zii3","sateuzii","stz",36272,3,1,南
 "烏豆仔","vú-teu-è","vu2-teu1-e3","vuteue","vte",36272,3,1,南
-"瓦析仔","ngà-sàg","nga3-sag3","ngasag","ngs",36272,2,1,南
+"瓦析仔","ngà-sàg-è","nga3-sag3-e3","ngasage","ngse",36272,3,1,南
 "背弇弇","boi-kiěm-kiěm","boi1-kiem6-kiem6","boikiemkiem","bkk",36272,3,1,南
 "噭豺豺","gieu-sǎi-sǎi","gieu1-sai6-sai6","gieusaisai","gss",36272,3,1,南
 "賣鴨卵","mai-àb-lòn","mai1-ab3-lon3","maiablon","mal",36272,3,1,南
@@ -119341,11 +119339,12 @@ word,tl,tl_num,tl_notone,tl_abbrev,frequency,syllable_count,bitmask,lect
 "朝中無人莫做官","chěu-zhūng-mǒ-ngǐn-mòg-zò-guān","cheu6-zhung7-mo6-ngin6-mog3-zo3-guan7","cheuzhungmonginmogzoguan","chzhmngmzg",35000,4,1,大
 "草索䌈豆腐－－擐毋得","cô-sôg-tâg-tèu-fù-kuàn-m̌-dêd","co5-sog5-tag5-teu3-fu3-kuan3-m6-ded5","cosogtagteufukuanmded","csttfkmd",35000,4,1,大
 "醎草䌈豆腐－－擐毋得","hǎm-cô-tâg-tèu-fù-kuàn-m̌-dêd","ham6-co5-tag5-teu3-fu3-kuan3-m6-ded5","hamcotagteufukuanmded","hcttfkmd",35000,4,1,大
-"怙杖顛倒怙撐","gù-chông-diēn-dò-càng","gu3-chong5-dien7-do3-cang3","guchongdiendocang","gchddc",35000,4,1,大
+"怙杖顛倒怙撐","gù-chông-diēn-dò-gù-càng","gu3-chong5-dien7-do3-gu3-cang3","guchongdiendogucang","gchddgc",35000,4,1,大
 "釘礱無㓾雞，三個人罅挨","dēn-lǔng-mǒ-chǐ-giē-sām-gài-ngǐn-là-ē","den7-lung6-mo6-chi6-gie7-sam7-gai3-ngin6-la3-e7","denlungmochigiesamgainginlae","dlmchgsgngle",35000,4,1,大
 "捧人个飯碗毋贏","pǔng-ngǐn-gāi-pòn-vân-m̌-rhǎng","pung6-ngin6-gai7-pon3-van5-m6-rhang6","pungngingaiponvanmrhang","pnggpvmrh",35000,4,1,大
 "鬥當若豬來閹","dèu-dòng-ngiā-zhū-lǒi-rhām","deu3-dong3-ngia7-zhu7-loi6-rham7","deudongngiazhuloirham","ddngzhlrh",35000,4,1,大
 "花缽種菜－－無緣","fā-bâd-zhùng-còi-mǒ-rhěn","fa7-bad5-zhung3-coi3-mo6-rhen6","fabadzhungcoimorhen","fbzhcmrh",35000,4,1,大
+"地豆剝殼──還有醫","tì-tèu-bôg-kôg-hǎn-rhiū-rhī","ti3-teu3-bog5-kog5-han6-rhiu7-rhi7","titeubogkoghanrhiurhi","ttbkhrhrh",35000,4,1,大
 "火燒豬頭皮－－熟面","fô-shēu-zhū-těu-pǐ-shùg-mièn","fo5-sheu7-zhu7-teu6-pi6-shug3-mien3","fosheuzhuteupishugmien","fshzhtpshm",35000,4,1,大
 "湖鰍搵泥沙－－緊搵緊大條","fǔ-ciū-vùn-ně-sā-gîn-vùn-gîn-tài-tiǎu","fu6-ciu7-vun3-ne6-sa7-gin5-vun3-gin5-tai3-tiau6","fuciuvunnesaginvungintaitiau","fcvnsgvgtt",35000,4,1,大
 "隔山打鑼－－聽毋著","gâg-sān-dâ-lǒ-tēn-m̌-dô","gag5-san7-da5-lo6-ten7-m6-do5","gagsandalotenmdo","gsdltmd",35000,4,1,大
@@ -119395,7 +119394,6 @@ word,tl,tl_num,tl_notone,tl_abbrev,frequency,syllable_count,bitmask,lect
 "青瞑个看戲－－聽聲無見影","ciāng-miāng-gāi-kòn-hì-tēn-shāng-mǒ-gièn-rhâng","ciang7-miang7-gai7-kon3-hi3-ten7-shang7-mo6-gien3-rhang5","ciangmianggaikonhitenshangmogienrhang","cmgkhtshmgrh",35000,4,1,大
 "木匠擎枷－－自作自受","mûg-siòng-kiǎ-gā-cìi-zôg-cìi-shiù","mug5-siong3-kia6-ga7-cii3-zog5-cii3-shiu3","mugsiongkiagaciizogciishiu","mskgczcsh",35000,4,1,大
 "目珠花花，瓠看做菜瓜","mûg-zhū-fā-fā-pǔ-kòn-zò-còi-guā","mug5-zhu7-fa7-fa7-pu6-kon3-zo3-coi3-gua7","mugzhufafapukonzocoigua","mzhffpkzcg",35000,4,1,大
-"蚊腳－－無髀﹝比﹞","mún-giôg-mǒ-bî","mun2-giog5-mo6-bi5","mungiogmobi","mgmb",35000,4,1,大
 "蚊叼牛角－－無礙著","mún-diāu-ngiǔ-gôg-mǒ-ngài-dô","mun2-diau7-ngiu6-gog5-mo6-ngai3-do5","mundiaungiugogmongaido","mdnggmngd",35000,4,1,大
 "草巴蛇歸畚箕，毋當一尾青竹絲","cô-bā-shǎ-gūi-bùn-gī-m̌-dòng-rhîd-mūi-ciāng-zhûg-sī","co5-ba7-sha6-gui7-bun3-gi7-m6-dong3-rhid5-mui7-ciang7-zhug5-si7","cobashaguibungimdongrhidmuiciangzhugsi","cbshgbgmdrhmczhs",35000,4,1,大
 "南蛇鑽壁籬，毋死也脫層皮","nǎm-shǎ-zōn-biâg-lǐ-m̌-sî-rhā-tôd-cěn-pǐ","nam6-sha6-zon7-biag5-li6-m6-si5-rha7-tod5-cen6-pi6","namshazonbiaglimsirhatodcenpi","nshzblmsrhtcp",35000,4,1,大
@@ -140302,6 +140300,7 @@ word,tl,tl_num,tl_notone,tl_abbrev,frequency,syllable_count,bitmask,lect
 "古","gù","gu3","gu","",5100,1,64,平
 "哥","gǒ","go6","go","",5100,1,64,平
 "喺","--he","he1","he","",5000,1,64,四
+"哩","lé","le2","le","",5000,1,64,四
 "饋","kui","kui1","kui","",5000,1,64,四
 "企盤","kí-pǎn","ki2-pan6","kipan","kp",5000,2,64,四
 "客源翠","hàg-ngiěn-cui","hag3-ngien6-cui1","hagngiencui","hngc",5000,3,64,四
@@ -140311,6 +140310,7 @@ word,tl,tl_num,tl_notone,tl_abbrev,frequency,syllable_count,bitmask,lect
 "介面","gie-mien","gie1-mien1","giemien","gm",5000,2,64,四
 "猴","hěu","heu6","heu","",5000,1,64,四
 "喺","--he","he1","he","",5000,1,64,南
+"哩","lé","le2","le","",5000,1,64,南
 "饋","kui","kui1","kui","",5000,1,64,南
 "企盤","kí-pǎn","ki2-pan6","kipan","kp",5000,2,64,南
 "客源翠","hàg-ngiǎn-cui","hag3-ngian6-cui1","hagngiancui","hngc",5000,3,64,南
@@ -145184,7 +145184,6 @@ word,tl,tl_num,tl_notone,tl_abbrev,frequency,syllable_count,bitmask,lect
 "籠","lǒng","long6","long","",1100,1,64,四
 "囉","lo","lo1","lo","",1100,1,64,四
 "櫥","cu","cu1","cu","",1100,1,64,四
-"哩","lé","le2","le","",1100,1,64,四
 "瀝","làg","lag3","lag","",1100,1,64,四
 "瀝","lìd","lid3","lid","",1100,1,64,四
 "礦","kong","kong1","kong","",1100,1,64,四
