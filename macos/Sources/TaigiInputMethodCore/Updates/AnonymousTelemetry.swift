@@ -20,7 +20,7 @@ enum AnonymousTelemetry {
 
         let today = todayKey()
         let dateKey = SettingsStore.Keys.lastAnonymousTelemetryDate.name
-        if !force && defaults.string(forKey: dateKey) == today {
+        if !force, defaults.string(forKey: dateKey) == today {
             return
         }
 

@@ -41,15 +41,16 @@ enum LexiconVersion {
             URL(fileURLWithPath: "../assets/dictionaries/data_version.json"),
             URL(fileURLWithPath: "../../assets/dictionaries/data_version.json"),
             URL(fileURLWithPath: "../../../assets/dictionaries/data_version.json"),
-        ].compactMap { $0 }
+        ].compactMap(\.self)
 
         for url in candidateURLs {
             if let data = try? Data(contentsOf: url),
-               let wire = try? JSONDecoder().decode(Wire.self, from: data) {
+               let wire = try? JSONDecoder().decode(Wire.self, from: data)
+            {
                 return LexiconVersionInfo(
                     version: wire.hakspringDataVersion ?? "unknown",
                     builtAt: wire.builtAt ?? "",
-                    recordCount: wire.recordCount ?? 0
+                    recordCount: wire.recordCount ?? 0,
                 )
             }
         }
