@@ -13,7 +13,9 @@ struct ReleaseNoteEntry: Decodable, Sendable, Equatable, Identifiable {
     let title: String
     let sections: [ReleaseNoteSection]
 
-    var id: String { version }
+    var id: String {
+        version
+    }
 }
 
 private struct ReleaseNotesManifest: Decodable {
@@ -37,11 +39,12 @@ enum ReleaseNotesStore {
             URL(fileURLWithPath: "../assets/changelog/kipan-releases.json"),
             URL(fileURLWithPath: "../../assets/changelog/kipan-releases.json"),
             URL(fileURLWithPath: "../../../assets/changelog/kipan-releases.json"),
-        ].compactMap { $0 }
+        ].compactMap(\.self)
 
         for url in candidateURLs {
             if let data = try? Data(contentsOf: url),
-               let entries = decode(data: data) {
+               let entries = decode(data: data)
+            {
                 return entries
             }
         }
@@ -72,7 +75,8 @@ enum ReleaseNotesBannerState {
         guard !currentBase.isEmpty else { return false }
 
         guard let lastSeen = userDefaults.string(forKey: lastSeenVersionKey),
-              !lastSeen.isEmpty else {
+              !lastSeen.isEmpty
+        else {
             userDefaults.set(currentBase, forKey: lastSeenVersionKey)
             return false
         }

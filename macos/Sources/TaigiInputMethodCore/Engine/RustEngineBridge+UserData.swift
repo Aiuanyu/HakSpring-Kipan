@@ -21,7 +21,7 @@ extension RustEngineBridge {
         filter: String,
         limit: Int,
         offset: Int,
-        lect: UInt32 = 0
+        lect: UInt32 = 0,
     ) -> Taigi_Engine_CustomEntries? {
         var list = Taigi_Engine_ListCustomEntries()
         list.filter = filter
@@ -40,7 +40,7 @@ extension RustEngineBridge {
         id: String?,
         roman: String,
         hanji: String,
-        lect: UInt32 = 1
+        lect: UInt32 = 1,
     ) -> Taigi_Engine_CustomEntrySaved? {
         var save = Taigi_Engine_SaveCustomEntry()
         if let id {
@@ -207,7 +207,9 @@ extension RustEngineBridge {
             guard case let .backupImported(imported)? = userDataResult(.importBackup(backup), op: "importBackup") else {
                 return nil
             }
-            if !backup.more { return imported }
+            if !backup.more {
+                return imported
+            }
             offset = end
             part += 1
         }
