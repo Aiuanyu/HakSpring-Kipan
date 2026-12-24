@@ -6,7 +6,7 @@ Runs as root (`sudo -n python3 uinput.py`; /dev/uinput is root-only). Reads
 one command per line on stdin and answers `ok` once the keys are sent:
 
   text <characters>   US-layout characters, Shift added for the upper row
-  key <name>          enter / space / backspace / escape / tab / capslock / 0–9
+  key <name>          enter / space / backspace / escape / tab / capslock / 0–9 / ctrl+<digit>
 """
 
 from __future__ import annotations
@@ -35,16 +35,17 @@ def key_for(character: str) -> tuple[int, bool]:
     return getattr(ecodes, f"KEY_{name}"), shift
 
 
-def tap(device: UInput, code: int, shift: bool = False) -> None:
-    if shift:
-        device.write(ecodes.EV_KEY, ecodes.KEY_LEFTSHIFT, 1)
+def tap(device: UInput, code: int, shift: bool = False, control: bool = False) -> None:
+    held = [modifier for modifier, is_held in ((ecodes.KEY_LEFTSHIFT, shift), (ecodes.KEY_LEFTCTRL, control)) if is_held]
+    for modifier in held:
+        device.write(ecodes.EV_KEY, modifier, 1)
         device.syn()
     device.write(ecodes.EV_KEY, code, 1)
     device.syn()
     device.write(ecodes.EV_KEY, code, 0)
     device.syn()
-    if shift:
-        device.write(ecodes.EV_KEY, ecodes.KEY_LEFTSHIFT, 0)
+    for modifier in held:
+        device.write(ecodes.EV_KEY, modifier, 0)
         device.syn()
     time.sleep(KEY_GAP_S)
 
@@ -58,8 +59,9 @@ def main() -> int:
                 for character in argument:
                     tap(device, *key_for(character))
             elif command == "key":
-                name = argument.lower()
-                tap(device, getattr(ecodes, f"KEY_{NAMED_KEYS.get(name, name.upper())}"))
+                name = argument.lower().removeprefix("ctrl+")
+                code = getattr(ecodes, f"KEY_{NAMED_KEYS.get(name, name.upper())}")
+                tap(device, code, control=argument.lower().startswith("ctrl+"))
             else:
                 print(f"error unknown command {command!r}", flush=True)
                 continue

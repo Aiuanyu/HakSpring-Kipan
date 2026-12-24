@@ -113,7 +113,7 @@ def engine_launcher(prefix: Path) -> str:
         "#!/bin/sh\n"
         f"work=$(cat {shlex.quote(str(CURRENT_WORK))})\n"
         'IBUS_ADDRESS=$(ibus address) XDG_CONFIG_HOME="$work/config" XDG_DATA_HOME="$work/data" \\\n'
-        f"    TAIGIKEYBOARD_DATA_DIR={shlex.quote(str(prefix / 'share' / 'taigikeyboard'))} \\\n"
+        f'    TAIGIKEYBOARD_DATA_DIR="$work/{driver.engine_data_directory(Path()).name}" \\\n'
         f"    exec {shlex.quote(str(prefix / 'libexec' / 'ibus-engine-taigikeyboard'))} --ibus\n"
     )
 
@@ -268,7 +268,7 @@ class DesktopSession(Session):
             (self.work / "config" / "fcitx5" / "profile").write_text(driver.fcitx5_profile(), encoding="utf-8")
             self.spawn(["fcitx5", "--replace"], env={
                 **self.env,
-                **driver.prefix_environment(self.prefix),
+                **driver.prefix_environment(self.prefix, self.work),
                 "XDG_CONFIG_HOME": str(self.work / "config"),
                 "XDG_DATA_HOME": str(self.work / "data"),
             })

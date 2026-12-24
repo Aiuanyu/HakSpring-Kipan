@@ -40,6 +40,10 @@ KEYSYMS = {"enter": "Return", "space": "space", "backspace": "BackSpace", "escap
 # IBus / Fcitx5 release bit (`linux/fcitx5/src/engine.cpp` statesFor); a
 # release is traced as a `key` event too, and only presses are counted.
 RELEASE_MASK = 1 << 30
+# Control_L / Control_R: a chord step (`ctrl+5`) counts as one key, its digit.
+CONTROL_KEYSYMS = {0xFFE3, 0xFFE4}
+# Hakfa fork: dictionary/tools/build_taigi_fixture.py.
+TAIGI_FIXTURE = analyze.REPO_ROOT / "desktop" / "fixtures" / "taigi-dictionaries"
 # The first consumed key loads the lexicon synchronously (runtime.rs
 # `prepare_for_first_key`), seconds on a slow VM.
 KEYS_SETTLE_TIMEOUT_S = 60
@@ -71,11 +75,37 @@ def settings_document(settings: dict) -> dict:
     show_typed_text_first = settings.get("show_typed_text_first")
     if show_typed_text_first is not None:
         values["literalRomanCandidateEnabled"] = show_typed_text_first
+    # Hakfa fork: Kipan ships with no separator (HagPinPlus); Taigi is written with `-` and `--`.
+    syllable_separator = settings.get("syllable_separator")
+    if syllable_separator is not None:
+        values["syllableSeparator"] = syllable_separator
+    output_both_scripts = settings.get("output_both_scripts")
+    if output_both_scripts is not None:
+        values["outputBothScripts"] = output_both_scripts
     return {"revision": 1, "values": values}
 
 
-def prefix_environment(prefix: Path) -> dict[str, str]:
-    """Point Fcitx5, IBus and the engine at the test-mode install in `prefix`.
+def engine_data_directory(work: Path) -> Path:
+    """The scenario's `TAIGIKEYBOARD_DATA_DIR`."""
+    return work / "engine-data"
+
+
+def link_dictionary(scenario: dict, prefix: Path, work: Path) -> None:
+    """Point the engine data directory at the dictionary the scenario types against."""
+    source = (
+        TAIGI_FIXTURE
+        if scenario.get("dictionary") == analyze.TAIGI_DICTIONARY
+        else prefix / "share" / "taigikeyboard" / "dictionaries"
+    )
+    if not (source / "dictionary.bin").exists():
+        raise ScenarioError(f"no dictionary in {source}")
+    engine_data_directory(work).mkdir()
+    (engine_data_directory(work) / "dictionaries").symlink_to(source, target_is_directory=True)
+
+
+def prefix_environment(prefix: Path, work: Path) -> dict[str, str]:
+    """Point Fcitx5, IBus and the engine at the test-mode install in `prefix`,
+    and the engine at the scenario's dictionary in `work`.
 
     `FCITX_ADDON_DIRS` replaces Fcitx5's addon search path, so the system
     directories (keyboard, xim, the frontends) are listed after ours."""
@@ -90,7 +120,7 @@ def prefix_environment(prefix: Path) -> dict[str, str]:
         "FCITX_ADDON_DIRS": ":".join(addon_dirs),
         "XDG_DATA_DIRS": f"{prefix / 'share'}:/usr/local/share:/usr/share",
         "IBUS_COMPONENT_PATH": str(prefix / "share" / "ibus" / "component"),
-        "TAIGIKEYBOARD_DATA_DIR": str(prefix / "share" / "taigikeyboard"),
+        "TAIGIKEYBOARD_DATA_DIR": str(engine_data_directory(work)),
     }
 
 
@@ -123,7 +153,13 @@ class TraceReader:
         return self.events
 
     def pressed_key_count(self) -> int:
-        return sum(1 for e in self.refresh() if e.get("event") == "key" and not e.get("state", 0) & RELEASE_MASK)
+        return sum(
+            1
+            for e in self.refresh()
+            if e.get("event") == "key"
+            and not e.get("state", 0) & RELEASE_MASK
+            and e.get("keyval") not in CONTROL_KEYSYMS
+        )
 
 
 def wait_until(predicate, timeout_s: float, what: str) -> None:
@@ -155,10 +191,11 @@ class Session:
         (work / "config" / "taigikeyboard" / "settings.json").write_text(
             json.dumps(settings_document(scenario.get("settings", {}))), encoding="utf-8"
         )
+        link_dictionary(scenario, prefix, work)
         module = "fcitx" if framework == "fcitx5" else "ibus"
         self.env = env or {
             **os.environ,
-            **prefix_environment(prefix),
+            **prefix_environment(prefix, work),
             "HOME": str(work),
             "XDG_CONFIG_HOME": str(work / "config"),
             "XDG_DATA_HOME": str(work / "data"),
@@ -296,6 +333,8 @@ def drive(new_session, scenario: dict, out: Path) -> dict:
             session = new_session(work, out)
         except UnsupportedScenario as reason:
             return {"status": "skipped", "reason": str(reason)}
+        except ScenarioError as reason:
+            return {"status": "error", "reason": str(reason)}
         try:
             session.start()
             for index, step in enumerate(scenario.get("steps", [])):

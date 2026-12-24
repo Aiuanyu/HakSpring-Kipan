@@ -1,0 +1,10 @@
+{
+  "id": "hakfa-dual-script",
+  "source": "docs/hakfa/features.md, dual-script annotation: 客話 annotated with its reading, in the default square brackets (USER 2026-11-01); 教典: 客話, Sixian `hàg fa` (hag2 fa55).",
+  "settings": { "output": "hanji", "output_both_scripts": true },
+  "steps": [
+    { "type": "text", "value": "hagfa" },
+    { "type": "pick", "hanji": "客話", "tl": "hàgfa" }
+  ],
+  "expect": { "committed": "客話 [hàgfa]" }
+}

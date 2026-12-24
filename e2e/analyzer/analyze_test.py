@@ -148,7 +148,18 @@ class MatchesCellTests(unittest.TestCase):
 class ScenarioFileTests(unittest.TestCase):
     def test_repo_scenarios_are_well_formed(self) -> None:
         scenarios = analyze.load_scenarios(analyze.REPO_ROOT / "e2e" / "scenarios")
-        self.assertGreaterEqual(len(scenarios), 3)
+        # Both the shipped Hakfa dictionary and upstream's Taigi words are typed.
+        by_dictionary = [s.get("dictionary", analyze.SHIPPED_DICTIONARY) for s in scenarios.values()]
+        for dictionary in analyze.DICTIONARIES:
+            self.assertGreaterEqual(by_dictionary.count(dictionary), 3, dictionary)
+
+    def test_unknown_dictionary_names_the_file(self) -> None:
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        directory = Path(temporary.name)
+        (directory / "bad.json").write_text(json.dumps({"id": "bad", "dictionary": "klingon"}), encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "bad.json.*klingon"):
+            analyze.load_scenarios(directory)
 
     def test_unknown_step_type_names_the_file(self) -> None:
         temporary = tempfile.TemporaryDirectory()

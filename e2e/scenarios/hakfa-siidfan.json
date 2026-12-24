@@ -1,0 +1,10 @@
+{
+  "id": "hakfa-siidfan",
+  "source": "MOE Hakfa dictionary (教典) and the 115 basic certification list: 食飯, Sixian `siid fan` (siid5 fan55). Typed toneless; the first Hanji candidate is the word, and picking it commits the Hanji.",
+  "settings": { "output": "hanji" },
+  "steps": [
+    { "type": "text", "value": "siidfan" },
+    { "type": "pick", "hanji": "食飯", "tl": "siidfan" }
+  ],
+  "expect": { "first_hanji_candidate": { "hanji": "食飯", "tl": "siidfan" }, "committed": "食飯" }
+}
