@@ -2,11 +2,13 @@ package com.siansiansu.taigikeyboard.ime.dictionary
 
 import android.content.Context
 import com.siansiansu.taigikeyboard.BuildConfig
+import com.siansiansu.taigikeyboard.engine.ActiveLect
 import com.siansiansu.taigikeyboard.engine.RustEngineBridge
 import com.siansiansu.taigikeyboard.engine.dictionaryFilters
 import com.siansiansu.taigikeyboard.engine.isHanji
 import com.siansiansu.taigikeyboard.engine.searchByHanji
 import com.siansiansu.taigikeyboard.engine.searchWithSources
+import com.siansiansu.taigikeyboard.engine.syllableJoinerDisplay
 import com.siansiansu.taigikeyboard.engine.tlToPoj
 import com.siansiansu.taigikeyboard.ime.core.CompositionRoot
 import com.siansiansu.taigikeyboard.ime.core.Outcome
@@ -40,6 +42,11 @@ class LexiconService(
     override fun isHanji(text: String): Boolean = RustEngineBridge.isHanji(text)
 
     override fun dictionaryFilters(toggles: RustEngineBridge.DictionaryToggles): RustEngineBridge.DictionaryFilters = RustEngineBridge.dictionaryFilters(toggles)
+
+    override fun syllableJoinerDisplay(
+        roman: String,
+        joiner: String,
+    ): String = RustEngineBridge.syllableJoinerDisplay(roman, joiner)
 
     /** Romanization search with source metadata; `filterBitmask` comes from [dictionaryFilters]. */
     override suspend fun searchWithSources(
@@ -135,6 +142,7 @@ class LexiconService(
                     tl = row.roman,
                     hanji = row.hanji,
                     sources = row.sources,
+                    lect = ActiveLect.current,
                 )
             }.take(limit)
 }

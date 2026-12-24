@@ -118,6 +118,14 @@ public nonisolated struct Taigi_Engine_PhoneticsRequest: Sendable {
     set {method = .extractConvertibleTarget(newValue)}
   }
 
+  public var syllableJoinerDisplay: Taigi_Engine_SyllableJoinerDisplay {
+    get {
+      if case .syllableJoinerDisplay(let v)? = method {return v}
+      return Taigi_Engine_SyllableJoinerDisplay()
+    }
+    set {method = .syllableJoinerDisplay(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public nonisolated enum OneOf_Method: Equatable, Sendable {
@@ -135,6 +143,7 @@ public nonisolated struct Taigi_Engine_PhoneticsRequest: Sendable {
     case convertPunctToRomance(Taigi_Engine_ConvertPunctToRomance)
     case convertPunctToHan(Taigi_Engine_ConvertPunctToHan)
     case extractConvertibleTarget(Taigi_Engine_ExtractConvertibleTarget)
+    case syllableJoinerDisplay(Taigi_Engine_SyllableJoinerDisplay)
 
   }
 
@@ -293,6 +302,26 @@ public nonisolated struct Taigi_Engine_ExtractConvertibleTarget: Sendable {
   // methods supported on all messages.
 
   public var textBeforeCursor: String = String()
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
+}
+
+/// `SyllableJoinerDisplay` (Hakfa fork) — a dictionary romanization with its
+/// syllable hyphens rendered as the Syllable Separator setting asks, for a page
+/// that shows readings outside the candidate list (dictionary search). `joiner`
+/// is the setting's: `""` (None: HagPinPlus 連寫, an apostrophe where the run
+/// would misread) or `" "` (Space). Under Hyphen the reading is shown as stored
+/// and nothing is asked. Answers `StringResult`.
+public nonisolated struct Taigi_Engine_SyllableJoinerDisplay: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var roman: String = String()
+
+  public var joiner: String = String()
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -524,7 +553,7 @@ fileprivate nonisolated let _protobuf_package = "taigi.engine"
 
 nonisolated extension Taigi_Engine_PhoneticsRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".PhoneticsRequest"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{4}\u{d}tl_to_poj\0\u{4}\u{5}get_tone_variations\0\u{4}\u{f}tl_display_to_tps\0\u{3}is_tps_tone_mark\0\u{3}tps_input_adjust\0\u{4}\u{5}is_attaching_punctuation\0\u{3}external_lookup_digit_form\0\u{3}convert_kipan_two_lines\0\u{3}convert_punct_to_romance\0\u{3}convert_punct_to_han\0\u{3}extract_convertible_target\0\u{b}normalize_tone\0\u{b}normalize_to_tl\0\u{b}restore_tone\0\u{b}contains_tps\0\u{b}poj_to_tl\0\u{b}normalize_input\0\u{b}derive_notone\0\u{b}derive_abbrev\0\u{b}derive_custom_search_keys\0\u{b}derive_custom_query_key\0\u{b}strip_tone\0\u{b}nfd_preprocess_for_lookup\0\u{b}tl_numeric_to_tps\0\u{c}\u{a}\u{1}\u{c}\u{c}\u{1}\u{c}\u{e}\u{1}\u{c}\u{f}\u{1}\u{c}\u{10}\u{1}\u{c}\u{14}\u{1}\u{c}\u{15}\u{1}\u{c}\u{16}\u{1}\u{c}\u{17}\u{1}\u{c}\u{1e}\u{1}\u{c}\u{b}\u{1}\u{c}\u{13}\u{1}\u{c} \u{1}")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{4}\u{d}tl_to_poj\0\u{4}\u{5}get_tone_variations\0\u{4}\u{f}tl_display_to_tps\0\u{3}is_tps_tone_mark\0\u{3}tps_input_adjust\0\u{4}\u{5}is_attaching_punctuation\0\u{3}external_lookup_digit_form\0\u{3}convert_kipan_two_lines\0\u{3}convert_punct_to_romance\0\u{3}convert_punct_to_han\0\u{3}extract_convertible_target\0\u{3}syllable_joiner_display\0\u{b}normalize_tone\0\u{b}normalize_to_tl\0\u{b}restore_tone\0\u{b}contains_tps\0\u{b}poj_to_tl\0\u{b}normalize_input\0\u{b}derive_notone\0\u{b}derive_abbrev\0\u{b}derive_custom_search_keys\0\u{b}derive_custom_query_key\0\u{b}strip_tone\0\u{b}nfd_preprocess_for_lookup\0\u{b}tl_numeric_to_tps\0\u{c}\u{a}\u{1}\u{c}\u{c}\u{1}\u{c}\u{e}\u{1}\u{c}\u{f}\u{1}\u{c}\u{10}\u{1}\u{c}\u{14}\u{1}\u{c}\u{15}\u{1}\u{c}\u{16}\u{1}\u{c}\u{17}\u{1}\u{c}\u{1e}\u{1}\u{c}\u{b}\u{1}\u{c}\u{13}\u{1}\u{c} \u{1}")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -675,6 +704,19 @@ nonisolated extension Taigi_Engine_PhoneticsRequest: SwiftProtobuf.Message, Swif
           self.method = .extractConvertibleTarget(v)
         }
       }()
+      case 46: try {
+        var v: Taigi_Engine_SyllableJoinerDisplay?
+        var hadOneofValue = false
+        if let current = self.method {
+          hadOneofValue = true
+          if case .syllableJoinerDisplay(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.method = .syllableJoinerDisplay(v)
+        }
+      }()
       default: break
       }
     }
@@ -729,6 +771,10 @@ nonisolated extension Taigi_Engine_PhoneticsRequest: SwiftProtobuf.Message, Swif
     case .extractConvertibleTarget?: try {
       guard case .extractConvertibleTarget(let v)? = self.method else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 45)
+    }()
+    case .syllableJoinerDisplay?: try {
+      guard case .syllableJoinerDisplay(let v)? = self.method else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 46)
     }()
     case nil: break
     }
@@ -1076,6 +1122,41 @@ nonisolated extension Taigi_Engine_ExtractConvertibleTarget: SwiftProtobuf.Messa
 
   public static func ==(lhs: Taigi_Engine_ExtractConvertibleTarget, rhs: Taigi_Engine_ExtractConvertibleTarget) -> Bool {
     if lhs.textBeforeCursor != rhs.textBeforeCursor {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+nonisolated extension Taigi_Engine_SyllableJoinerDisplay: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".SyllableJoinerDisplay"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}roman\0\u{1}joiner\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularStringField(value: &self.roman) }()
+      case 2: try { try decoder.decodeSingularStringField(value: &self.joiner) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if !self.roman.isEmpty {
+      try visitor.visitSingularStringField(value: self.roman, fieldNumber: 1)
+    }
+    if !self.joiner.isEmpty {
+      try visitor.visitSingularStringField(value: self.joiner, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Taigi_Engine_SyllableJoinerDisplay, rhs: Taigi_Engine_SyllableJoinerDisplay) -> Bool {
+    if lhs.roman != rhs.roman {return false}
+    if lhs.joiner != rhs.joiner {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

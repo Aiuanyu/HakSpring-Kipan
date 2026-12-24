@@ -17,6 +17,7 @@ import com.siansiansu.taigikeyboard.engine.proto.KipanTwoLinesResult
 import com.siansiansu.taigikeyboard.engine.proto.PhoneticsRequest
 import com.siansiansu.taigikeyboard.engine.proto.PhoneticsResponse
 import com.siansiansu.taigikeyboard.engine.proto.StringResult
+import com.siansiansu.taigikeyboard.engine.proto.SyllableJoinerDisplay
 import com.siansiansu.taigikeyboard.engine.proto.TlDisplayToTps
 import com.siansiansu.taigikeyboard.engine.proto.TlToPoj
 import com.siansiansu.taigikeyboard.engine.proto.TpsAdjustResult
@@ -92,6 +93,22 @@ fun RustEngineBridge.isAttachingPunctuation(text: String): Boolean {
 fun RustEngineBridge.externalLookupDigitForm(reading: String): String {
     val payload = ExternalLookupDigitForm.newBuilder().setReading(reading).build()
     return stringDispatch({ it.externalLookupDigitForm = payload }, reading, "externalLookupDigitForm")
+}
+
+/**
+ * Hakfa fork: a dictionary reading with its syllable hyphens written as [joiner] (`""` = 連寫
+ * with an apostrophe where it would misread, `" "`). The reading as stored when the engine fails.
+ */
+fun RustEngineBridge.syllableJoinerDisplay(
+    roman: String,
+    joiner: String,
+): String {
+    val payload = SyllableJoinerDisplay
+        .newBuilder()
+        .setRoman(roman)
+        .setJoiner(joiner)
+        .build()
+    return stringDispatch({ it.syllableJoinerDisplay = payload }, roman, "syllableJoinerDisplay")
 }
 
 fun RustEngineBridge.convertPunctToRomance(text: String): String {

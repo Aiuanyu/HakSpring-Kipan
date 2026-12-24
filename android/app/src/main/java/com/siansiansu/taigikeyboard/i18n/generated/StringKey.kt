@@ -152,6 +152,7 @@ enum class StringKey(
     DICTIONARY_LEARNING_RECORDS_WRITE_FAILED(R.string.i18n_dictionary_learningRecordsWriteFailed),
     DICTIONARY_LEARNING_RECORDS_ADD_TO_CUSTOM_DICTIONARY(R.string.i18n_dictionary_learningRecordsAddToCustomDictionary),
     DICTIONARY_LEARNING_RECORDS_ADDED_TO_CUSTOM_DICTIONARY(R.string.i18n_dictionary_learningRecordsAddedToCustomDictionary),
+    DICTIONARY_SEARCH_BAR_PLACEHOLDER(R.string.i18n_dictionary_searchBarPlaceholder),
     DICTIONARY_HAKSPRING_DESCRIPTION(R.string.i18n_dictionary_hakspringDescription),
     HOME_APP_HEADER_TITLE(R.string.i18n_home_appHeaderTitle),
     HOME_SETUP_KEYBOARD(R.string.i18n_home_setupKeyboard),

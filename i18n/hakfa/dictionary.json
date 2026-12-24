@@ -273,6 +273,25 @@
     "kautianAltReading": {
       "hakha": "又讀"
     },
+    "searchBarPlaceholder": {
+      "comment": "Kipan: placeholder of the dictionary search bar at the top of the Android Manage Dictionaries page.",
+      "scope": {
+        "platforms": [
+          "android"
+        ],
+        "surfaces": [
+          "host"
+        ]
+      },
+      "values": {
+        "hakha": "查詞：漢字、羅馬字都做得",
+        "taiha": "揣詞：漢字、羅馬字攏會使",
+        "en": "Hanji or romanization",
+        "ja": "検索：漢字・ローマ字どちらも可",
+        "tailo": "Hàn-jī, lô-má-jī lóng ē-sái",
+        "poj": "Hàn-jī, lô-má-jī lóng ē-sái"
+      }
+    },
     "hakspringDescription": {
       "scope": {
         "platforms": [

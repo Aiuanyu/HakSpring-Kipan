@@ -133,8 +133,7 @@ internal fun SearchResultRow(
         }
 
         if (isExpanded) {
-            val chhoeUrl = result.chhoeUrl()
-            val moeUrl = result.moeUrl()
+            val hakspringUrl = result.hakspringUrl()
             Row(
                 modifier =
                     Modifier
@@ -143,11 +142,11 @@ internal fun SearchResultRow(
                         .padding(bottom = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                if (moeUrl != null) {
+                if (hakspringUrl != null) {
                     TextButton(onClick = {
                         onToggle()
                         try {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, moeUrl.toUri()))
+                            context.startActivity(Intent(Intent.ACTION_VIEW, hakspringUrl.toUri()))
                         } catch (_: Exception) {
                         }
                     }) {
@@ -157,24 +156,7 @@ internal fun SearchResultRow(
                             modifier = Modifier.size(AppStyle.smallIconSize),
                         )
                         Spacer(Modifier.width(4.dp))
-                        Text(L10n.dictionaryLookupMoe)
-                    }
-                }
-                if (chhoeUrl != null) {
-                    TextButton(onClick = {
-                        onToggle()
-                        try {
-                            context.startActivity(Intent(Intent.ACTION_VIEW, chhoeUrl.toUri()))
-                        } catch (_: Exception) {
-                        }
-                    }) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_open_in_new),
-                            contentDescription = null,
-                            modifier = Modifier.size(AppStyle.smallIconSize),
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text(L10n.dictionaryLookupChhoe)
+                        Text(L10n.commonHakspringDict)
                     }
                 }
             }

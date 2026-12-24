@@ -155,5 +155,16 @@ public interface PhoneticsRequestOrBuilder extends
    */
   com.siansiansu.taigikeyboard.engine.proto.ExtractConvertibleTarget getExtractConvertibleTarget();
 
+  /**
+   * <code>.taigi.engine.SyllableJoinerDisplay syllable_joiner_display = 46;</code>
+   * @return Whether the syllableJoinerDisplay field is set.
+   */
+  boolean hasSyllableJoinerDisplay();
+  /**
+   * <code>.taigi.engine.SyllableJoinerDisplay syllable_joiner_display = 46;</code>
+   * @return The syllableJoinerDisplay.
+   */
+  com.siansiansu.taigikeyboard.engine.proto.SyllableJoinerDisplay getSyllableJoinerDisplay();
+
   public com.siansiansu.taigikeyboard.engine.proto.PhoneticsRequest.MethodCase getMethodCase();
 }

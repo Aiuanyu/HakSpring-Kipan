@@ -1,10 +1,12 @@
 package com.siansiansu.taigikeyboard.ime.dictionary
 
+import com.siansiansu.taigikeyboard.engine.ActiveLect
 import com.siansiansu.taigikeyboard.engine.RustEngineBridge
 import com.siansiansu.taigikeyboard.ime.core.Outcome
 import com.siansiansu.taigikeyboard.ime.core.logging.NullLoggerBackend
 import com.siansiansu.taigikeyboard.ime.settings.StubEngineSettings
 import com.siansiansu.taigikeyboard.ime.settings.StubEngineSettingsProvider
+import com.siansiansu.taigikeyboard.ime.settings.SyllableSeparator
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -36,6 +38,11 @@ class DictionarySearchServiceTest {
                         DictionarySource.entries.toSet() - DictionarySource.KAUTIAN
                     },
             )
+
+        override fun syllableJoinerDisplay(
+            roman: String,
+            joiner: String,
+        ): String = roman.replace("-", joiner)
 
         override suspend fun searchWithSources(
             input: String,
@@ -79,7 +86,7 @@ class DictionarySearchServiceTest {
         id: Int,
         roman: String,
         vararg sources: DictionarySource,
-    ) = DictionarySearchResult(id = id, roman = roman, tl = roman, hanji = "字", sources = sources.toList())
+    ) = DictionarySearchResult(id = id, roman = roman, tl = roman, hanji = "字", sources = sources.toList(), lect = ActiveLect.HOILIUG)
 
     private val myWord = CustomDictionaryWord(roman = "taigi", hanji = "我的台語")
 
@@ -148,6 +155,33 @@ class DictionarySearchServiceTest {
         assertEquals(RustEngineBridge.LexiconInputMode.TPS, DictionarySearchService.lexiconMode("tps"))
         assertEquals(RustEngineBridge.LexiconInputMode.TL, DictionarySearchService.lexiconMode("english"))
         assertEquals(RustEngineBridge.LexiconInputMode.POJ, DictionarySearchService.lexiconMode("garbage"))
+    }
+
+    @Test
+    fun `readings follow the Syllable Separator and the looked-up reading does not`() =
+        runTest {
+            suspend fun search(
+                separator: SyllableSeparator,
+                inputMode: String = "tl",
+            ) = service(
+                StubEngineSettings(inputMode = inputMode, syllableSeparator = separator),
+                lexicon = FakeLexicon(listOf(row(1, "hag-fa", DictionarySource.KAUTIAN))),
+                userData = FakeUserData(emptyList()),
+            ).search("hagfa").single()
+
+            assertEquals("hagfa", search(SyllableSeparator.NONE).roman)
+            assertEquals("hag fa", search(SyllableSeparator.SPACE).roman)
+            assertEquals("hag-fa", search(SyllableSeparator.HYPHEN).roman)
+            assertEquals("hag-fa", search(SyllableSeparator.NONE, inputMode = "tps").roman)
+            assertEquals("hag-fa", search(SyllableSeparator.NONE).tl)
+        }
+
+    @Test
+    fun `a result opens HakSpring by Hanji in the lect it was found in, else by reading`() {
+        val withHanji = row(1, "hag-fa", DictionarySource.KAUTIAN).copy(hanji = "客話")
+
+        assertEquals("https://hakspring.pages.dev/?musiid=hak&ca=%E5%AE%A2%E8%A9%B1&kiong=ha", withHanji.hakspringUrl())
+        assertEquals("https://hakspring.pages.dev/?musiid=hak&ca=hag-fa&kiong=ha", withHanji.copy(hanji = null).hakspringUrl())
     }
 
     // CROSS-PLATFORM INVARIANT — mirrors iOS DictionarySearchServiceTests

@@ -9,8 +9,8 @@ use protos::engine::phonetics_request::Method;
 use protos::engine::phonetics_response::Result as PhonResult;
 use protos::engine::{
     AppConfig, BoolResult, ExternalLookupDigitForm, GetToneVariations, IsAttachingPunctuation,
-    IsTpsToneMark, PhoneticsRequest, PhoneticsResponse, StringResult, TlDisplayToTps, TlToPoj,
-    ToneVariationsResult, TpsAdjustResult, TpsInputAdjust,
+    IsTpsToneMark, PhoneticsRequest, PhoneticsResponse, StringResult, SyllableJoinerDisplay,
+    TlDisplayToTps, TlToPoj, ToneVariationsResult, TpsAdjustResult, TpsInputAdjust,
 };
 
 // ---------------- helpers ----------------
@@ -282,6 +282,23 @@ fn external_lookup_digit_form_folds_o_dot_and_nasal_marker() {
             reading: reading.to_string(),
         }));
         assert_eq!(string_result(&resp), expected, "{reading:?}");
+    }
+}
+
+#[test]
+fn syllable_joiner_display_renders_the_separator_setting() {
+    // trace: `hpp::hpp_boundary` — `xi` + `ien` would read as one syllable, so
+    // None writes an apostrophe; `hag` + `fa` cannot misread.
+    for (roman, joiner, expected) in [
+        ("hag-fa", "", "hagfa"),
+        ("xi-ien", "", "xi'ien"),
+        ("hag-fa", " ", "hag fa"),
+    ] {
+        let resp = run(Method::SyllableJoinerDisplay(SyllableJoinerDisplay {
+            roman: roman.to_string(),
+            joiner: joiner.to_string(),
+        }));
+        assert_eq!(string_result(&resp), expected, "{roman:?} {joiner:?}");
     }
 }
 

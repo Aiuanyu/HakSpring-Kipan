@@ -1,5 +1,5 @@
 //! Dictionary Search: a search field, the first five hits, each with its source
-//! badges and a menu to look the reading up in the MOE dictionary or ChhoeTaigi. Built
+//! badges and a menu to look the word up on HakSpring (客源翠). Built
 //! but UNLISTED (not released yet, USER 2026-08-21): reached only by
 //! `--pane dictionarySearch`.
 //! The lookup (`taigi_desktop_core::engine::dictionary_search`) — the
@@ -24,8 +24,7 @@ const SECONDARY_OPACITY: f64 = 0.65;
 const BADGE_GAP: f64 = 4.0;
 
 /// The lookup a result's menu offers.
-const MOE_ITEM: &str = "moe";
-const CHHOE_ITEM: &str = "chhoe";
+const HAKSPRING_ITEM: &str = "hakspring";
 
 #[derive(Clone)]
 pub enum Message {
@@ -248,38 +247,20 @@ fn result_row(
             .map(|key| (format!("{key:?}"), cards::badge(strings.resolve(*key))))
             .collect::<Vec<_>>(),
     );
-    // The URLs travel WITH the callback, not an index into a list a
+    // The URL travels WITH the callback, not an index into a list a
     // background completion may have replaced by the time the menu is
     // used.
-    let moe = result.moe_url();
-    let chhoe = result.chhoe_url();
-    let mut items = Vec::new();
-    if moe.is_some() {
-        items.push(MenuItem::item(
-            MOE_ITEM,
-            strings.resolve(StringKey::DictionaryLookupMoe),
-        ));
-    }
-    if chhoe.is_some() {
-        items.push(MenuItem::item(
-            CHHOE_ITEM,
-            strings.resolve(StringKey::DictionaryLookupChhoe),
-        ));
-    }
-    let lookup = if items.is_empty() {
-        View::empty()
-    } else {
-        Button::new()
+    let lookup = match result.hakspring_url() {
+        None => View::empty(),
+        Some(url) => Button::new()
             .content(FontIcon::new().glyph(LOOKUP_GLYPH))
             .menu(Menu::new(
-                items,
-                context.callback(move |item: String| {
-                    let url = if item == MOE_ITEM { &moe } else { &chhoe };
-                    // A menu item that silently does nothing reads as a
-                    // broken one; an empty URL is one no item offered.
-                    WindowMessage::OpenUrl(url.clone().unwrap_or_default())
-                }),
-            ))
+                vec![MenuItem::item(
+                    HAKSPRING_ITEM,
+                    strings.resolve(StringKey::CommonHakspringDict),
+                )],
+                context.callback(move |_: String| WindowMessage::OpenUrl(url.clone())),
+            )),
     };
     cards::frame(
         Grid::new()

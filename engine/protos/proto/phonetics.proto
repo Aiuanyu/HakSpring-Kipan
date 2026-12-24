@@ -52,6 +52,7 @@ message PhoneticsRequest {
     ConvertPunctToRomance convert_punct_to_romance = 43;
     ConvertPunctToHan convert_punct_to_han = 44;
     ExtractConvertibleTarget extract_convertible_target = 45;
+    SyllableJoinerDisplay syllable_joiner_display = 46;
   }
 }
 
@@ -130,6 +131,17 @@ message ConvertPunctToRomance { string text = 1; }
 message ConvertPunctToHan { string text = 1; }
 
 message ExtractConvertibleTarget { string text_before_cursor = 1; }
+
+// `SyllableJoinerDisplay` (Hakfa fork) — a dictionary romanization with its
+// syllable hyphens rendered as the Syllable Separator setting asks, for a page
+// that shows readings outside the candidate list (dictionary search). `joiner`
+// is the setting's: `""` (None: HagPinPlus 連寫, an apostrophe where the run
+// would misread) or `" "` (Space). Under Hyphen the reading is shown as stored
+// and nothing is asked. Answers `StringResult`.
+message SyllableJoinerDisplay {
+  string roman = 1;
+  string joiner = 2;
+}
 
 // =========================================================================
 // Response envelope
