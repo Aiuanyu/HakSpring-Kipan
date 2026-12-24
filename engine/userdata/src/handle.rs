@@ -40,6 +40,12 @@ pub struct UserDataHandle {
 /// Hakfa fork: the largest backup file the engine joins from parts.
 const MAX_BACKUP_FILE_BYTES: usize = 64 * 1024 * 1024;
 
+impl Default for UserDataHandle {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl UserDataHandle {
     /// A handle of its own, for tests that must not share the process one (Hakfa fork: public for
     /// `engine/dispatch`'s lect-sync tests).

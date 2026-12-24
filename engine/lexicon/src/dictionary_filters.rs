@@ -213,10 +213,7 @@ mod tests {
             "lect 0 leaves bits 27+ clear"
         );
         for lect in 1..=7u32 {
-            let with = dictionary_filter_bitmask(&DictionarySourceToggles {
-                lect,
-                ..base.clone()
-            });
+            let with = dictionary_filter_bitmask(&DictionarySourceToggles { lect, ..base });
             assert_eq!(
                 with & !(WIRE_LECT_MASK << WIRE_LECT_SHIFT),
                 without,

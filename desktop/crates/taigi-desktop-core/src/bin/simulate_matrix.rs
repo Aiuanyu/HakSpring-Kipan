@@ -6,16 +6,11 @@
 
 use serde::{Deserialize, Serialize};
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use taigi_desktop_core::dictionary_artifacts::DictionaryArtifacts;
 use taigi_desktop_core::engine::{self, CommitContinuousArgs, CommitScript};
-use taigi_desktop_core::platform::DesktopPlatform;
-use taigi_desktop_core::settings::{
-    CandidateDisplayMode, EngineSettings, InputMode, SyllableSeparator,
-};
-
-const PLATFORM: DesktopPlatform = DesktopPlatform::MacOS;
+use taigi_desktop_core::settings::{CandidateDisplayMode, EngineSettings, SyllableSeparator};
 
 #[derive(Serialize, Deserialize, Debug, Clone)]
 struct CandidateSnapshot {
@@ -301,7 +296,6 @@ fn main() {
             let mut steps = Vec::new();
 
             // 1. 逐鍵 append
-            let mut final_transition = None;
             for ch in tc.input.chars() {
                 let s = ch.to_string();
                 let tr = engine::append(&s, &prof.settings, gen).expect("append 成功");
@@ -330,8 +324,6 @@ fn main() {
                     candidate_count: cands.len(),
                     top_candidates: top,
                 });
-
-                final_transition = Some(tr);
             }
 
             // 2. 模擬確認選字 (首選 commit)

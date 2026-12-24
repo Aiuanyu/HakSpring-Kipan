@@ -91,11 +91,11 @@ fn align_chars(expected: &[char], actual: &[char]) -> Vec<AlignmentOp> {
     let n = actual.len();
     let mut dp = vec![vec![0usize; n + 1]; m + 1];
 
-    for i in 0..=m {
-        dp[i][0] = i;
+    for (i, row) in dp.iter_mut().enumerate() {
+        row[0] = i;
     }
-    for j in 0..=n {
-        dp[0][j] = j;
+    for (j, cell) in dp[0].iter_mut().enumerate() {
+        *cell = j;
     }
 
     for i in 1..=m {
@@ -165,7 +165,7 @@ fn is_char_in_lexicon(ch: char) -> bool {
         engine::ALL_SOURCES_ENABLED_SEARCH_BITMASK,
     );
     rows.iter()
-        .any(|r| r.hanji.as_deref().map_or(false, |h| h.contains(ch)))
+        .any(|r| r.hanji.as_deref().is_some_and(|h| h.contains(ch)))
 }
 
 fn check_phrase_in_lexicon(phrase: &str) -> bool {
@@ -176,7 +176,7 @@ fn check_phrase_in_lexicon(phrase: &str) -> bool {
         engine::ALL_SOURCES_ENABLED_SEARCH_BITMASK,
     );
     rows.iter()
-        .any(|r| r.hanji.as_deref().map_or(false, |h| h == phrase))
+        .any(|r| r.hanji.as_deref().is_some_and(|h| h == phrase))
 }
 
 fn extract_phrase_for_char(exp_hanji: &str, exp_roman: &str, char_idx: usize) -> Option<String> {

@@ -121,7 +121,6 @@ pub(super) fn app_config(settings: &EngineSettings) -> AppConfig {
         hanji_conversion: (settings.input_mode == InputMode::Tps).then(|| HanjiConversion {
             toggles: Some(dictionary_toggles(&settings.dictionary_sources)),
         }),
-        ..Default::default()
     }
 }
 

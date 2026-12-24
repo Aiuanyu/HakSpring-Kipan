@@ -220,7 +220,7 @@ impl ComposingManager {
                     .raw_input
                     .chars()
                     .last()
-                    .map_or(false, |c| c.is_ascii_digit())
+                    .is_some_and(|c| c.is_ascii_digit())
                 {
                     self.delete_backward(executor);
                 }
@@ -247,7 +247,7 @@ impl ComposingManager {
                         .raw_input
                         .chars()
                         .last()
-                        .map_or(false, |c| c.is_ascii_digit())
+                        .is_some_and(|c| c.is_ascii_digit())
                     {
                         self.delete_backward(executor);
                     }
@@ -259,7 +259,7 @@ impl ComposingManager {
                             .raw_input
                             .chars()
                             .last()
-                            .map_or(false, |c| c.is_ascii_digit())
+                            .is_some_and(|c| c.is_ascii_digit())
                         {
                             self.delete_backward(executor);
                         }

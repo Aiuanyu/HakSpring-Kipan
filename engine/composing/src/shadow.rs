@@ -356,13 +356,13 @@ fn separator_layers(canonical: &str, mode: InputMode) -> SeparatorLayers {
     }
 }
 
+/// `(shadow, hyphen_runs, forced_separators)` of one raw buffer.
+type RawSeparators = (String, Vec<(usize, usize)>, Vec<(usize, char)>);
+
 /// Extract `(shadow, hyphen_runs, forced_separators)` for `raw` without
 /// needing a `SyllableInventory`, used when learning a single-segment phrase
 /// with typed `-` / `+` / `=` markers.
-pub(crate) fn separators_for_raw(
-    raw: &str,
-    mode: InputMode,
-) -> (String, Vec<(usize, usize)>, Vec<(usize, char)>) {
+pub(crate) fn separators_for_raw(raw: &str, mode: InputMode) -> RawSeparators {
     let lower = lookup_form(raw);
     let (canonical, _) = canonicalize_poj_shadow(&lower, mode);
     let layers = separator_layers(&canonical, mode);
