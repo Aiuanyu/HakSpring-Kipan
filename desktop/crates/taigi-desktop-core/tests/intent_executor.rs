@@ -4,33 +4,21 @@
 //! session tests (`taigi-linux-core/tests/session_characterisation.rs`) pin
 //! the same paths end to end through that shell's adapter.
 
-use std::path::PathBuf;
-use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
+mod common;
 
+use std::sync::Arc;
+
+use common::{engine_lock, hakfa_engine_lock, EngineGuard};
 use taigi_desktop_core::composing::{
     insert_symbol, pass_through_may_consume, perform_intent, represent_list, CandidateSource,
     ComposingEffectExecutor, ComposingManager, EngineNextWord, IntentSurface, SystemClock,
 };
-use taigi_desktop_core::dictionary_artifacts::DictionaryArtifacts;
-use taigi_desktop_core::engine::{self, Effect};
+use taigi_desktop_core::engine::Effect;
 use taigi_desktop_core::keys::{
     CandidateNavigation, CaretDirection, ComposingKeyIntent, KeyEventSnapshot, KeyModifiers,
     TpsKeyCapIndex,
 };
 use taigi_desktop_core::settings::{keys, InputMode, SettingsDocument, StaticSettingsProvider};
-
-/// One lock, one lexicon install: the engine is one per process.
-fn engine_lock() -> MutexGuard<'static, ()> {
-    static LOCK: Mutex<()> = Mutex::new(());
-    static INSTALLED: OnceLock<()> = OnceLock::new();
-    let guard = LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-    INSTALLED.get_or_init(|| {
-        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../assets/dictionaries");
-        let artifacts = DictionaryArtifacts::locate(&dir).expect("repo dictionaries present");
-        engine::lexicon_install(&artifacts, 1).expect("lexicon installs");
-    });
-    guard
-}
 
 /// Blocks of 100 so one manager's own session bumps never reach the next.
 fn fresh_generation() -> u64 {
@@ -105,7 +93,7 @@ impl IntentSurface for Surface {
 }
 
 struct Rig {
-    _engine: MutexGuard<'static, ()>,
+    _engine: EngineGuard,
     settings: SettingsDocument,
     manager: ComposingManager,
     list: CandidateSource,
@@ -113,7 +101,15 @@ struct Rig {
 }
 
 fn new_rig(is_auto_space_enabled: bool) -> Rig {
-    let engine = engine_lock();
+    rig_over(engine_lock(), is_auto_space_enabled)
+}
+
+/// The same rig over the dictionary Kipan ships.
+fn new_hakfa_rig(is_auto_space_enabled: bool) -> Rig {
+    rig_over(hakfa_engine_lock(), is_auto_space_enabled)
+}
+
+fn rig_over(engine: EngineGuard, is_auto_space_enabled: bool) -> Rig {
     let mut settings = SettingsDocument::default();
     settings.set_bool(&keys::IS_AUTO_SPACE_ENABLED, is_auto_space_enabled);
     // The surface's slot mapping assumes the §34 literal at cell 0, so Show
@@ -429,7 +425,7 @@ fn punctuation_mid_composition_commits_the_composed_sentence_then_the_mark() {
     // Hakfa fork (USER 2026-10-31): typing punctuation sends the sentence the engine composed for all
     // of the pending input (and teaches it, as a pick) instead of the romanization as typed.
     // trace (read by running): `ngaigiongzu` composes 𠊎薑著; Hanji earns no auto space.
-    let mut rig = new_rig(true);
+    let mut rig = new_hakfa_rig(true);
     rig.type_word("ngaigiongzu");
     let key = KeyEventSnapshot::text(",", KeyModifiers::NONE);
     assert!(rig.run(ComposingKeyIntent::CommitThenInsert(",".to_owned()), &key));

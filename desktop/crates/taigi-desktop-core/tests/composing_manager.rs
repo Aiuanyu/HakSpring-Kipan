@@ -7,35 +7,25 @@
 //! Same singleton discipline as `engine_roundtrip.rs`: one lock, one fresh
 //! generation block per test.
 
-use std::path::PathBuf;
-use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
+mod common;
 
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
+
+use common::{engine_lock, hakfa_engine_lock};
 use taigi_desktop_core::composing::{
     CandidateCommitOutcome, CandidateFetchOutcome, CandidateScript, Clock, ComposingEffectExecutor,
     ComposingManager, ComposingSessionCoordinator, ContextToken, NextWordPort, TpsKeyOutcome,
 };
-use taigi_desktop_core::dictionary_artifacts::DictionaryArtifacts;
-use taigi_desktop_core::engine::{self, ContinuousCandidate, Effect};
+use taigi_desktop_core::engine::{ContinuousCandidate, Effect};
 use taigi_desktop_core::keys::CaretDirection;
 use taigi_desktop_core::settings::{
     keys, CandidateDisplayMode, EngineSettings, InputMode, SettingsDocument, SettingsProvider,
+    SyllableSeparator,
 };
 use taigi_desktop_core::symbols::SymbolTable;
 
 // MARK: - Fixtures
-
-fn engine_lock() -> MutexGuard<'static, ()> {
-    static LOCK: Mutex<()> = Mutex::new(());
-    static INSTALLED: OnceLock<()> = OnceLock::new();
-    let guard = LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-    INSTALLED.get_or_init(|| {
-        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../assets/dictionaries");
-        let artifacts = DictionaryArtifacts::locate(&dir).expect("repo dictionaries present");
-        engine::lexicon_install(&artifacts, 1).expect("lexicon installs");
-    });
-    guard
-}
 
 /// Blocks of 100 so a manager's own `start_new_session` bumps never reach
 /// the next test's block.
@@ -712,8 +702,11 @@ fn commit_candidate_consuming_the_whole_buffer_writes_the_document_and_ends() {
 fn commit_candidate_roman_output_writes_the_romanization_and_alternate_writes_the_other() {
     let _lock = engine_lock();
     let mut rig = rig();
-    rig.settings
-        .edit(|doc| doc.set_bool(&keys::IS_HANJI_FIRST, false));
+    rig.settings.edit(|doc| {
+        doc.set_bool(&keys::IS_HANJI_FIRST, false);
+        // Kipan ships with no separator (HagPinPlus); TL is written with one.
+        doc.set_choice(&keys::SYLLABLE_SEPARATOR, SyllableSeparator::Hyphen);
+    });
     rig.type_text("taigi");
     let taigi = rig.candidate("台語");
     let (outcome, committed) = rig.commit(&taigi, CandidateScript::Primary);
@@ -1111,6 +1104,8 @@ fn e5_a_mark_that_is_alphabetic_keeps_the_character_from_next_word() {
 /// E5 on picked symbols: every symbol of the shipped table reaches the
 /// next-word context under the per-scalar gate, as every one did under the
 /// Mac's per-grapheme one before P11e — the change never reached the picker.
+/// Kipan's full-width space is the one exception: the gate forwards no
+/// whitespace, whatever its width.
 #[test]
 fn e5_every_bundled_symbol_reaches_next_word() {
     let rig = rig();
@@ -1119,7 +1114,11 @@ fn e5_every_bundled_symbol_reaches_next_word() {
     for symbol in &symbols {
         rig.manager.note_character_typed_outside_composition(symbol);
     }
-    assert_eq!(rig.memory.reported(), symbols);
+    let marks: Vec<&str> = symbols
+        .into_iter()
+        .filter(|symbol| *symbol != "\u{3000}")
+        .collect();
+    assert_eq!(rig.memory.reported(), marks);
 }
 
 /// Roadmap E4, settled P11d: a format character is document text, so the
@@ -1309,7 +1308,7 @@ fn hakfa_tone_digit_scheme_standard_and_scale() {
     use taigi_desktop_core::keys::ToneInputScheme;
     use taigi_desktop_core::settings::Lect;
 
-    let _lock = engine_lock();
+    let _lock = hakfa_engine_lock();
     let mut rig = rig();
 
     // 1. 方案 3：符號編號（Standard）
@@ -1435,7 +1434,7 @@ fn hakfa_tone_digit_scheme_standard_and_scale() {
 fn hakfa_continuous_composition_and_stepwise_picks() {
     use taigi_desktop_core::settings::Lect;
 
-    let _lock = engine_lock();
+    let _lock = hakfa_engine_lock();
     let mut rig = rig();
     rig.settings.edit(|doc| {
         doc.set_choice(&keys::LECT, Lect::Xiien);
@@ -1517,7 +1516,7 @@ fn hakfa_continuous_composition_and_stepwise_picks() {
 fn hakfa_six_lects_curated_words_and_raoping_sub_toggles() {
     use taigi_desktop_core::settings::Lect;
 
-    let _lock = engine_lock();
+    let _lock = hakfa_engine_lock();
     let mut rig = rig();
 
     // 1. 愛灣語加詞（curated）：四縣／南四縣 `喺 --he`（打 he）、海陸 `喺 hē`（打 he）、大埔 `哶 mē`（打 me）、饒平 `喺 --he`（打 he）
