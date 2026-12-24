@@ -526,14 +526,18 @@ mod tests {
         let mut source = CandidateSource::default();
         source.set(vec![full_abbrev.clone()], &manager);
         assert_eq!(
-            source.whole_input_sentence(6).map(|(c, _)| c.display_text.as_str()),
+            source
+                .whole_input_sentence(6)
+                .map(|(c, _)| c.display_text.as_str()),
             Some("客源翠簡拼")
         );
 
         // Multi-syllable partial prefix (e.g. `siih` -> 字型 [sii hǐn]) is accepted:
         source.set(vec![partial_multi], &manager);
         assert_eq!(
-            source.whole_input_sentence(4).map(|(c, _)| c.display_text.as_str()),
+            source
+                .whole_input_sentence(4)
+                .map(|(c, _)| c.display_text.as_str()),
             Some("字型")
         );
 

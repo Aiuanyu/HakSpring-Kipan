@@ -4,11 +4,11 @@
 //! byte-identical.
 
 use crate::custom_dictionary::SearchKeyDeriver;
-use crate::sync_ledger;
 use crate::database::{
     immediate_transaction, is_taken_over, mark_taken_over, user_version, JournalMode, StoreSchema,
     UserDataDatabase, UserDataDatabaseError,
 };
+use crate::sync_ledger;
 use phonetics::api::CustomSearchKey;
 use rusqlite::{params, Connection, OptionalExtension};
 use std::collections::HashMap;
@@ -168,7 +168,10 @@ impl LearnedPhraseStore {
     /// Hakfa fork (各腔互學): writes the phrases the lect sync copied, in one transaction, without
     /// overflowing the async write queue. A pair that is already a row is left alone; a new row is
     /// noted in the sync ledger as a copy, so the sync never offers it on.
-    pub fn learn_phrase_copies(&self, pairs: &[(String, String)]) -> Result<(), UserDataDatabaseError> {
+    pub fn learn_phrase_copies(
+        &self,
+        pairs: &[(String, String)],
+    ) -> Result<(), UserDataDatabaseError> {
         if pairs.is_empty() {
             return Ok(());
         }
@@ -216,14 +219,22 @@ impl LearnedPhraseStore {
     /// the larger `learn_count` and has its search keys refreshed; a new pair is inserted with its keys
     /// (and may evict past the cap). Every pair is claimed in the sync ledger as the user's own evidence.
     /// Returns the pairs merged.
-    pub fn import_merge(&self, rows: Vec<(String, String, i64)>) -> Result<usize, UserDataDatabaseError> {
+    pub fn import_merge(
+        &self,
+        rows: Vec<(String, String, i64)>,
+    ) -> Result<usize, UserDataDatabaseError> {
         let mut candidates = Vec::with_capacity(rows.len());
         for (hanji, canonical_tl, count) in rows {
             if hanji.is_empty() || canonical_tl.is_empty() {
                 continue;
             }
             if let Some(keys) = (self.derive_search_keys)(&canonical_tl).filter(|k| !k.is_empty()) {
-                candidates.push((hanji, canonical_tl, count.clamp(1, Self::MAX_LEARN_COUNT), keys));
+                candidates.push((
+                    hanji,
+                    canonical_tl,
+                    count.clamp(1, Self::MAX_LEARN_COUNT),
+                    keys,
+                ));
             }
         }
         if candidates.is_empty() {
@@ -335,14 +346,21 @@ impl LearnedPhraseStore {
                 ))?;
                 let mut rows: Vec<LearnedPhraseRow> = prefix_stmt
                     .query_map(
-                        params![query_key.family, query_key.form, query_key.key, limit as i64],
+                        params![
+                            query_key.family,
+                            query_key.form,
+                            query_key.key,
+                            limit as i64
+                        ],
                         decode_row,
                     )?
                     .collect::<rusqlite::Result<_>>()?;
 
                 if rows.len() < limit {
-                    let mut seen: std::collections::HashSet<(String, String)> =
-                        rows.iter().map(|r| (r.hanji.clone(), r.canonical_tl.clone())).collect();
+                    let mut seen: std::collections::HashSet<(String, String)> = rows
+                        .iter()
+                        .map(|r| (r.hanji.clone(), r.canonical_tl.clone()))
+                        .collect();
                     let remaining = (limit - rows.len()) as i64;
                     // 2. Substring / Infix query.
                     let mut substr_stmt = connection.prepare_cached(&format!(
@@ -391,21 +409,22 @@ impl LearnedPhraseStore {
     /// the Hakfa initial derivation (v1 → v2: Hakfa `ch-` preserved in Tl family)
     /// or the engine has not taken the file over yet, then records the version and takeover.
     pub fn rederive_search_keys_if_needed(&self) -> Result<(), UserDataDatabaseError> {
-        let stored: Option<Vec<(i64, String)>> = self.database.perform::<_, UserDataDatabaseError>(|connection| {
-            let version = user_version(connection)?;
-            if version >= SCHEMA_VERSION && is_taken_over(connection)? {
-                return Ok(None);
-            }
-            let mut statement = connection.prepare(&format!(
-                "SELECT id, roman FROM {TABLE_NAME};"
-            ))?;
-            let rows = statement.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
-            let mut list = Vec::new();
-            for r in rows {
-                list.push(r?);
-            }
-            Ok(Some(list))
-        })?;
+        let stored: Option<Vec<(i64, String)>> = self
+            .database
+            .perform::<_, UserDataDatabaseError>(|connection| {
+                let version = user_version(connection)?;
+                if version >= SCHEMA_VERSION && is_taken_over(connection)? {
+                    return Ok(None);
+                }
+                let mut statement =
+                    connection.prepare(&format!("SELECT id, roman FROM {TABLE_NAME};"))?;
+                let rows = statement.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?;
+                let mut list = Vec::new();
+                for r in rows {
+                    list.push(r?);
+                }
+                Ok(Some(list))
+            })?;
 
         let Some(stored) = stored else {
             return Ok(());
@@ -421,20 +440,21 @@ impl LearnedPhraseStore {
             }
         }
 
-        self.database.perform::<_, UserDataDatabaseError>(move |connection| {
-            immediate_transaction(connection, |connection| {
-                for (id, roman) in &stored {
-                    if let Some(keys) = derived_by_roman.get(roman) {
-                        delete_search_keys(connection, *id)?;
-                        write_search_keys(connection, *id, keys)?;
+        self.database
+            .perform::<_, UserDataDatabaseError>(move |connection| {
+                immediate_transaction(connection, |connection| {
+                    for (id, roman) in &stored {
+                        if let Some(keys) = derived_by_roman.get(roman) {
+                            delete_search_keys(connection, *id)?;
+                            write_search_keys(connection, *id, keys)?;
+                        }
                     }
-                }
-                let version = user_version(connection)?;
-                connection.pragma_update(None, "user_version", version.max(SCHEMA_VERSION))?;
-                mark_taken_over(connection)?;
-                Ok(())
+                    let version = user_version(connection)?;
+                    connection.pragma_update(None, "user_version", version.max(SCHEMA_VERSION))?;
+                    mark_taken_over(connection)?;
+                    Ok(())
+                })
             })
-        })
     }
 
     /// What launch or open runs once the file is open: the takeover's key re-derivation.

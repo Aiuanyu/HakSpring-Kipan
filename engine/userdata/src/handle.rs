@@ -3,8 +3,8 @@
 //! is the engine's (`docs/contributing/rust-migration-policy.md` §6); where the
 //! files live is the platform's. Plan: `docs/architecture/user-data-engine-roadmap.md`.
 
-use std::path::PathBuf;
 use std::collections::HashMap;
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex, Once, OnceLock};
 
 use protos::engine::{
@@ -118,7 +118,10 @@ impl UserDataHandle {
         if crate::paths::lect_file_suffix(lect).is_none() {
             return Some(Arc::clone(&opened.stores));
         }
-        let mut lects = opened.lects.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let mut lects = opened
+            .lects
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         let stores = lects.entry(lect).or_insert_with(|| {
             let stores = opened
                 .stores
@@ -492,7 +495,10 @@ pub(crate) mod tests {
         // 海陸 learns into files of its own, so neither sees the other's words.
         let directory = tempfile::tempdir().unwrap();
         let handle = UserDataHandle::new();
-        assert!(handle.stores_for_lect(2).is_none(), "nothing before the open");
+        assert!(
+            handle.stores_for_lect(2).is_none(),
+            "nothing before the open"
+        );
         opened(handle.handle(&open_request(directory.path())).unwrap());
 
         let sixian = handle.stores_for_lect(1).unwrap();
@@ -503,7 +509,10 @@ pub(crate) mod tests {
             Arc::ptr_eq(&hailu, &handle.stores_for_lect(2).unwrap()),
             "opened once, kept"
         );
-        assert!(Arc::ptr_eq(&sixian.custom_dictionary, &hailu.custom_dictionary));
+        assert!(Arc::ptr_eq(
+            &sixian.custom_dictionary,
+            &hailu.custom_dictionary
+        ));
 
         sixian.frequency.record("海陸", "hòi-liùg");
         sixian.learned_phrases.learn_phrase("海陸", "hòi-liùg");
@@ -514,15 +523,28 @@ pub(crate) mod tests {
         assert_eq!(sixian.learned_phrases.all_rows().unwrap().len(), 1);
         assert!(hailu.learned_phrases.all_rows().unwrap().is_empty());
 
-        for name in ["user_frequency.db", "user_frequency.hoiliug.db", "learned_phrases.hoiliug.db", "user_association.hoiliug.db"] {
+        for name in [
+            "user_frequency.db",
+            "user_frequency.hoiliug.db",
+            "learned_phrases.hoiliug.db",
+            "user_association.hoiliug.db",
+        ] {
             assert!(directory.path().join(name).exists(), "{name}");
         }
-        assert!(!directory.path().join("custom_dictionary.hoiliug.db").exists());
+        assert!(!directory
+            .path()
+            .join("custom_dictionary.hoiliug.db")
+            .exists());
     }
 
-    fn answer(handle: &UserDataHandle, method: user_data_request::Method) -> user_data_response::Result {
+    fn answer(
+        handle: &UserDataHandle,
+        method: user_data_request::Method,
+    ) -> user_data_response::Result {
         handle
-            .handle(&UserDataRequest { method: Some(method) })
+            .handle(&UserDataRequest {
+                method: Some(method),
+            })
             .unwrap()
             .result
             .unwrap()
@@ -537,40 +559,57 @@ pub(crate) mod tests {
         let directory = tempfile::tempdir().unwrap();
         let handle = UserDataHandle::new();
         opened(handle.handle(&open_request(directory.path())).unwrap());
-        handle.stores_for_lect(1).unwrap().frequency.record("海", "hòi");
-        handle.stores_for_lect(1).unwrap().frequency.record("山", "sân");
-        handle.stores_for_lect(2).unwrap().frequency.record("海", "hói");
+        handle
+            .stores_for_lect(1)
+            .unwrap()
+            .frequency
+            .record("海", "hòi");
+        handle
+            .stores_for_lect(1)
+            .unwrap()
+            .frequency
+            .record("山", "sân");
+        handle
+            .stores_for_lect(2)
+            .unwrap()
+            .frequency
+            .record("海", "hói");
 
-        let list = |lect| {
-            match answer(
-                &handle,
-                user_data_request::Method::ListLearningRecords(ListLearningRecords {
-                    kind: LearningRecordKind::Frequency as i32,
-                    limit: 50,
-                    lect,
-                    ..ListLearningRecords::default()
-                }),
-            ) {
-                user_data_response::Result::LearningRecords(records) => records
-                    .records
-                    .into_iter()
-                    .map(|record| (record.text, record.tl))
-                    .collect::<Vec<_>>(),
-                other => panic!("expected records, got {other:?}"),
-            }
+        let list = |lect| match answer(
+            &handle,
+            user_data_request::Method::ListLearningRecords(ListLearningRecords {
+                kind: LearningRecordKind::Frequency as i32,
+                limit: 50,
+                lect,
+                ..ListLearningRecords::default()
+            }),
+        ) {
+            user_data_response::Result::LearningRecords(records) => records
+                .records
+                .into_iter()
+                .map(|record| (record.text, record.tl))
+                .collect::<Vec<_>>(),
+            other => panic!("expected records, got {other:?}"),
         };
         assert_eq!(list(0).len(), 2, "no lect named = 四縣");
         assert_eq!(list(1), list(0));
         assert_eq!(list(2), vec![("海".to_owned(), "hói".to_owned())]);
         assert!(list(6).is_empty(), "南四縣 has learned nothing yet");
 
-        let counts = match answer(&handle, user_data_request::Method::CountLearning(CountLearning::default())) {
+        let counts = match answer(
+            &handle,
+            user_data_request::Method::CountLearning(CountLearning::default()),
+        ) {
             user_data_response::Result::LearningCounts(counts) => counts,
             other => panic!("expected counts, got {other:?}"),
         };
-        let frequency: Vec<(u32, u32)> = counts.lects.iter().map(|c| (c.lect, c.frequency)).collect();
+        let frequency: Vec<(u32, u32)> =
+            counts.lects.iter().map(|c| (c.lect, c.frequency)).collect();
         // No lect named: every shipped lect, in the project's order 四南海大平安.
-        assert_eq!(frequency, vec![(1, 2), (6, 0), (2, 1), (3, 0), (4, 0), (5, 0)]);
+        assert_eq!(
+            frequency,
+            vec![(1, 2), (6, 0), (2, 1), (3, 0), (4, 0), (5, 0)]
+        );
 
         // clearing 海陸 leaves 四縣 alone
         answer(

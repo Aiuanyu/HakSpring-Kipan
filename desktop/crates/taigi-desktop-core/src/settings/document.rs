@@ -1058,7 +1058,10 @@ mod tests {
         assert_eq!(Lect::Ngiaupin.next_among(all), Lect::Zhioon);
         assert_eq!(Lect::Zhioon.next_among(all), Lect::Xiien);
         // a lect switched off is skipped; with nothing else on, the lect stays
-        assert_eq!(Lect::Xiien.next_among(&[Lect::Xiien, Lect::Hoiliug]), Lect::Hoiliug);
+        assert_eq!(
+            Lect::Xiien.next_among(&[Lect::Xiien, Lect::Hoiliug]),
+            Lect::Hoiliug
+        );
         assert_eq!(Lect::Xiien.next_among(&[Lect::Xiien]), Lect::Xiien);
     }
 
@@ -1078,9 +1081,21 @@ mod tests {
                 Lect::Ngiaupin,
             ]
         );
-        assert_eq!(doc.effective_lect(), Lect::Xiien, "the next available one after 詔安");
-        assert_eq!(doc.dictionary_sources().lect, Lect::Xiien, "the engine gets the effective lect");
-        assert_eq!(doc.choice(&keys::LECT), Lect::Zhioon, "the stored choice is not rewritten");
+        assert_eq!(
+            doc.effective_lect(),
+            Lect::Xiien,
+            "the next available one after 詔安"
+        );
+        assert_eq!(
+            doc.dictionary_sources().lect,
+            Lect::Xiien,
+            "the engine gets the effective lect"
+        );
+        assert_eq!(
+            doc.choice(&keys::LECT),
+            Lect::Zhioon,
+            "the stored choice is not rewritten"
+        );
         doc.set_bool(&keys::lect_enabled(Lect::Zhioon), true);
         assert_eq!(doc.effective_lect(), Lect::Zhioon);
     }
@@ -1109,10 +1124,16 @@ mod tests {
         assert!(!doc.engine_settings().meinong_tones);
         doc.set_bool(&keys::IS_MEINONG_ENABLED, true);
         assert!(doc.dictionary_sources().meinong);
-        assert!(!doc.engine_settings().meinong_tones, "the readings switch does not write 33");
+        assert!(
+            !doc.engine_settings().meinong_tones,
+            "the readings switch does not write 33"
+        );
         doc.set_bool(&keys::IS_TONE33_ENABLED, true);
         doc.set_bool(&keys::IS_MEINONG_ENABLED, false);
-        assert!(doc.engine_settings().meinong_tones, "and the tones need not the readings");
+        assert!(
+            doc.engine_settings().meinong_tones,
+            "and the tones need not the readings"
+        );
         assert!(!doc.dictionary_sources().meinong);
         doc.reset_dictionary_sources();
         assert!(!doc.engine_settings().meinong_tones);

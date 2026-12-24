@@ -740,7 +740,9 @@ fn row_exists(
 ) -> rusqlite::Result<bool> {
     connection
         .query_row(
-            &format!("SELECT 1 FROM {TABLE_NAME} WHERE roman = ? AND hanzi = ? AND lect = ? LIMIT 1;"),
+            &format!(
+                "SELECT 1 FROM {TABLE_NAME} WHERE roman = ? AND hanzi = ? AND lect = ? LIMIT 1;"
+            ),
             params![identity.roman, identity.hanji, identity.lect as i64],
             |_| Ok(()),
         )
@@ -754,9 +756,12 @@ fn row_exists(
 fn word_stored(connection: &Connection, row: &CustomDictionaryRow) -> rusqlite::Result<bool> {
     let canonical = |roman: &str| phonetics::api::canonical_tl_form(roman, InputMode::Tl);
     let wanted = canonical(&row.roman);
-    let mut statement =
-        connection.prepare(&format!("SELECT roman FROM {TABLE_NAME} WHERE hanzi = ? AND lect = ?;"))?;
-    let romans = statement.query_map(params![row.hanji, row.lect as i64], |stored| stored.get::<_, String>(0))?;
+    let mut statement = connection.prepare(&format!(
+        "SELECT roman FROM {TABLE_NAME} WHERE hanzi = ? AND lect = ?;"
+    ))?;
+    let romans = statement.query_map(params![row.hanji, row.lect as i64], |stored| {
+        stored.get::<_, String>(0)
+    })?;
     for roman in romans {
         if canonical(&roman?) == wanted {
             return Ok(true);

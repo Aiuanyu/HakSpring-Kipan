@@ -200,7 +200,9 @@ impl UserDataHandle {
         let hanji = save.hanji.trim();
         let lect = if save.lect == 0 { 1 } else { save.lect };
         let row = match save.id.as_deref() {
-            Some(id) if !id.is_empty() => CustomDictionaryRow::with_id_and_lect(id, roman, hanji, lect),
+            Some(id) if !id.is_empty() => {
+                CustomDictionaryRow::with_id_and_lect(id, roman, hanji, lect)
+            }
             _ => CustomDictionaryRow::new_with_lect(roman, hanji, lect),
         };
         if let Err(error) = dictionary.upsert(&row) {
@@ -1113,7 +1115,12 @@ mod tests {
             .unwrap();
         let restore = |bytes: Vec<u8>| match call(
             &target,
-            user_data_request::Method::ImportBackup(ImportBackup { backup: bytes, lect: 0, part: 0, more: false }),
+            user_data_request::Method::ImportBackup(ImportBackup {
+                backup: bytes,
+                lect: 0,
+                part: 0,
+                more: false,
+            }),
         ) {
             user_data_response::Result::BackupImported(imported) => imported,
             other => panic!("expected an import, got {other:?}"),

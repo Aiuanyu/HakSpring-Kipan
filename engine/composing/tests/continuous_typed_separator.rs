@@ -553,7 +553,10 @@ fn pick_lead(engine: &mut Engine, cfg: &AppConfig, hanji: &str) -> ComposingResp
 #[test]
 fn both_scripts_merges_separator_picks_immediately_in_preedit_and_commit() {
     let _lock = engine_install_lock();
-    install_rows(&both_scripts_rows(), &["tng2", "lai5", "khi3", "tai5", "uan5"]);
+    install_rows(
+        &both_scripts_rows(),
+        &["tng2", "lai5", "khi3", "tai5", "uan5"],
+    );
 
     for (raw, sep, expected_final) in [
         ("tng-lai", SyllableSeparator::None, "轉來 [tńglâi]"),

@@ -217,7 +217,10 @@ fn num_face(reading: &str, form: SpellingForm) -> (String, Vec<u32>) {
 /// owner for the rule `normalize_input` (default tone 4 vs 1) and the
 /// desktop Telex pair keys (`composing::telex`) both apply.
 pub fn is_stop_coda(c: char) -> bool {
-    matches!(c.to_ascii_lowercase(), 'p' | 't' | 'k' | 'h' | 'b' | 'd' | 'g')
+    matches!(
+        c.to_ascii_lowercase(),
+        'p' | 't' | 'k' | 'h' | 'b' | 'd' | 'g'
+    )
 }
 
 pub fn strip_tone_mark(text: &str) -> (String, String) {

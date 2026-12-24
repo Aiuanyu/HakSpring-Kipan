@@ -1016,9 +1016,9 @@ mod tests {
             }
         }
         // 客話企盤中，⌃' 在組成中（非 TPS）作為強制切音節標記 Input("'")；未組成時交給 host。
-        let control_apostrophe =
-            KeyEventSnapshot::chord(Some("'"), "'", KeyModifiers::CONTROL);
-        let tl_bindings = ComposingKeyBindings::resolve(&Default::default(), ToneInputScheme::Standard);
+        let control_apostrophe = KeyEventSnapshot::chord(Some("'"), "'", KeyModifiers::CONTROL);
+        let tl_bindings =
+            ComposingKeyBindings::resolve(&Default::default(), ToneInputScheme::Standard);
         assert_eq!(
             ComposingKeyIntent::intent(&control_apostrophe, true, true, &tl_bindings, mac),
             ComposingKeyIntent::Input("'".into())
@@ -1356,7 +1356,10 @@ mod tests {
         // 在客話企盤中，Standard 的候選窗選字鍵也是數字鍵。
         assert_eq!(
             classify(&text("3"), true, true),
-            ComposingKeyIntent::SelectCandidateSlot { slot: 2, flip: false }
+            ComposingKeyIntent::SelectCandidateSlot {
+                slot: 2,
+                flip: false
+            }
         );
     }
 

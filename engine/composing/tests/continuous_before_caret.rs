@@ -163,6 +163,12 @@ fn pending_snapshot_slices_at_caret_under_before_caret() {
         );
     }
     // caret at byte 5 ("taigi"): before_caret gives the prefix; flag off keeps the whole tail.
-    assert_eq!(engine.pending_snapshot_at_pos(&config, true).listed_raw, "taigi");
-    assert_eq!(engine.pending_snapshot_at_pos(&config, false).listed_raw, "taigibun");
+    assert_eq!(
+        engine.pending_snapshot_at_pos(&config, true).listed_raw,
+        "taigi"
+    );
+    assert_eq!(
+        engine.pending_snapshot_at_pos(&config, false).listed_raw,
+        "taigibun"
+    );
 }

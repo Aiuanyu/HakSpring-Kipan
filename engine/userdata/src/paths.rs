@@ -43,7 +43,10 @@ pub fn lect_file_suffix(lect: u32) -> Option<String> {
 
 /// `user_frequency.db` → `user_frequency.hoiliug.db`.
 fn with_suffix(path: &Path, suffix: &str) -> PathBuf {
-    let stem = path.file_stem().and_then(|stem| stem.to_str()).unwrap_or("user_data");
+    let stem = path
+        .file_stem()
+        .and_then(|stem| stem.to_str())
+        .unwrap_or("user_data");
     let name = match path.extension().and_then(|extension| extension.to_str()) {
         Some(extension) => format!("{stem}.{suffix}.{extension}"),
         None => format!("{stem}.{suffix}"),
@@ -94,13 +97,34 @@ mod tests {
         let mut paths = UserDataPaths::in_directory(Path::new("/data"));
         paths.association = PathBuf::from("/files/user_association.db");
         let hailu = paths.for_lect(2);
-        assert_eq!(hailu.frequency, PathBuf::from("/data/user_frequency.hoiliug.db"));
-        assert_eq!(hailu.learned_phrases, PathBuf::from("/data/learned_phrases.hoiliug.db"));
-        assert_eq!(hailu.association, PathBuf::from("/files/user_association.hoiliug.db"));
+        assert_eq!(
+            hailu.frequency,
+            PathBuf::from("/data/user_frequency.hoiliug.db")
+        );
+        assert_eq!(
+            hailu.learned_phrases,
+            PathBuf::from("/data/learned_phrases.hoiliug.db")
+        );
+        assert_eq!(
+            hailu.association,
+            PathBuf::from("/files/user_association.hoiliug.db")
+        );
         assert_eq!(hailu.custom_dictionary, paths.custom_dictionary);
-        assert_eq!(paths.for_lect(3).frequency, PathBuf::from("/data/user_frequency.taibu.db"));
-        assert_eq!(paths.for_lect(4).frequency, PathBuf::from("/data/user_frequency.ngiaupin.db"));
-        assert_eq!(paths.for_lect(5).frequency, PathBuf::from("/data/user_frequency.zhioon.db"));
-        assert_eq!(paths.for_lect(7).frequency, PathBuf::from("/data/user_frequency.lect7.db"));
+        assert_eq!(
+            paths.for_lect(3).frequency,
+            PathBuf::from("/data/user_frequency.taibu.db")
+        );
+        assert_eq!(
+            paths.for_lect(4).frequency,
+            PathBuf::from("/data/user_frequency.ngiaupin.db")
+        );
+        assert_eq!(
+            paths.for_lect(5).frequency,
+            PathBuf::from("/data/user_frequency.zhioon.db")
+        );
+        assert_eq!(
+            paths.for_lect(7).frequency,
+            PathBuf::from("/data/user_frequency.lect7.db")
+        );
     }
 }

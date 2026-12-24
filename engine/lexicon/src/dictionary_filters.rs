@@ -202,12 +202,26 @@ mod tests {
     #[test]
     fn lect_rides_wire_bits_27_to_29_and_zero_changes_nothing() {
         use crate::dictionary_reader::Filter;
-        let base = DictionarySourceToggles { kautian: true, ..all_off() };
+        let base = DictionarySourceToggles {
+            kautian: true,
+            ..all_off()
+        };
         let without = dictionary_filter_bitmask(&base);
-        assert_eq!(without >> WIRE_LECT_SHIFT, 0, "lect 0 leaves bits 27+ clear");
+        assert_eq!(
+            without >> WIRE_LECT_SHIFT,
+            0,
+            "lect 0 leaves bits 27+ clear"
+        );
         for lect in 1..=7u32 {
-            let with = dictionary_filter_bitmask(&DictionarySourceToggles { lect, ..base.clone() });
-            assert_eq!(with & !(WIRE_LECT_MASK << WIRE_LECT_SHIFT), without, "only the lect bits move");
+            let with = dictionary_filter_bitmask(&DictionarySourceToggles {
+                lect,
+                ..base.clone()
+            });
+            assert_eq!(
+                with & !(WIRE_LECT_MASK << WIRE_LECT_SHIFT),
+                without,
+                "only the lect bits move"
+            );
             assert_eq!(Filter::from_enabled_bitmask(with).lect as u32, lect);
         }
         // values above 7 are masked, never spill into bits 30-31

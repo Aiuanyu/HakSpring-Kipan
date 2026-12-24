@@ -339,8 +339,7 @@ fn separator_layers(canonical: &str, mode: InputMode) -> SeparatorLayers {
         if !barriers.contains(&projected) {
             barriers.push(projected);
         }
-        if matches!(marker, '+' | '=')
-            && !forced_separators.iter().any(|&(at, _)| at == projected)
+        if matches!(marker, '+' | '=') && !forced_separators.iter().any(|&(at, _)| at == projected)
         {
             forced_separators.push((projected, marker));
         }
@@ -668,8 +667,10 @@ pub(crate) fn left_anchored_keys_and_restrictions(
         mode == InputMode::Tl
             && max_single_end.is_some_and(|max_end| {
                 matches!(lowered.get(end..max_end), Some("m" | "n" | "ng"))
-                    && valid_span_endings_lowered_with_barriers(&lowered, end, inv, mode, 1, barriers)
-                        .contains(&max_end)
+                    && valid_span_endings_lowered_with_barriers(
+                        &lowered, end, inv, mode, 1, barriers,
+                    )
+                    .contains(&max_end)
             })
     };
 
@@ -1377,9 +1378,7 @@ fn fused_shadow_with_barriers(
 pub(crate) fn custom_toneless_key(roman: &str, mode: InputMode) -> Option<String> {
     let reading = match mode {
         InputMode::Tps => roman.to_owned(),
-        InputMode::Tl | InputMode::Poj | InputMode::English => {
-            roman.replace([' ', '+', '='], "-")
-        }
+        InputMode::Tl | InputMode::Poj | InputMode::English => roman.replace([' ', '+', '='], "-"),
     };
     let toneless = strip_tones_for_mode(&fused_shadow(&reading, mode), mode);
     if toneless.is_empty() {

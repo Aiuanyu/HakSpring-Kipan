@@ -87,7 +87,10 @@ fn a_bundle_carries_every_lects_learning_and_the_custom_dictionary_with_its_lect
     let target = open(to.path());
     let imported = import(&target, file);
     assert_eq!(imported.refusal, protos::engine::BackupRefusal::None as i32);
-    assert_eq!(imported.lects, 6, "one section per shipped lect (四南海大平安)");
+    assert_eq!(
+        imported.lects, 6,
+        "one section per shipped lect (四南海大平安)"
+    );
     assert_eq!(imported.custom_dictionary, 2);
     assert_eq!(imported.learned_phrases, 1);
 

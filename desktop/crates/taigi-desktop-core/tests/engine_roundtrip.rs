@@ -189,7 +189,6 @@ fn tl_display_to_tps_spells_a_reading_in_tps() {
     );
 }
 
-
 #[test]
 fn hakfa_fetch_candidates_for_ngai_and_fadseu() {
     let _engine = engine();
@@ -204,7 +203,10 @@ fn hakfa_fetch_candidates_for_ngai_and_fadseu() {
         .expect("continuous phase answers with a list");
     println!(
         "candidates for ngai: {:?}",
-        candidates.iter().map(|c| (&c.display_text, &c.hanji, &c.canonical_tl)).collect::<Vec<_>>()
+        candidates
+            .iter()
+            .map(|c| (&c.display_text, &c.hanji, &c.canonical_tl))
+            .collect::<Vec<_>>()
     );
     engine::reset(generation);
 
@@ -217,7 +219,10 @@ fn hakfa_fetch_candidates_for_ngai_and_fadseu() {
         .expect("continuous phase answers with a list");
     println!(
         "candidates for fadseu: {:?}",
-        candidates.iter().map(|c| (&c.display_text, &c.hanji, &c.canonical_tl)).collect::<Vec<_>>()
+        candidates
+            .iter()
+            .map(|c| (&c.display_text, &c.hanji, &c.canonical_tl))
+            .collect::<Vec<_>>()
     );
     engine::reset(generation);
 }
@@ -572,7 +577,10 @@ fn default_toggles_resolve_their_badge_sources() {
 
 #[test]
 fn hakfa_slot_keys_are_digits_and_letters_remain_inputs() {
-    use taigi_desktop_core::keys::{CandidateSlotKeySet, ComposingKeyBindings, ComposingKeyIntent, KeyEventSnapshot, KeyModifiers};
+    use taigi_desktop_core::keys::{
+        CandidateSlotKeySet, ComposingKeyBindings, ComposingKeyIntent, KeyEventSnapshot,
+        KeyModifiers,
+    };
     use taigi_desktop_core::platform::DesktopPlatform;
     const PLATFORM: DesktopPlatform = DesktopPlatform::MacOS;
     let bindings = ComposingKeyBindings::default();
@@ -582,12 +590,18 @@ fn hakfa_slot_keys_are_digits_and_letters_remain_inputs() {
     let key1 = KeyEventSnapshot::text("1", KeyModifiers::NONE);
     assert_eq!(
         ComposingKeyIntent::intent(&key1, true, true, &bindings, PLATFORM),
-        ComposingKeyIntent::SelectCandidateSlot { slot: 0, flip: false }
+        ComposingKeyIntent::SelectCandidateSlot {
+            slot: 0,
+            flip: false
+        }
     );
     let key2 = KeyEventSnapshot::text("2", KeyModifiers::NONE);
     assert_eq!(
         ComposingKeyIntent::intent(&key2, true, true, &bindings, PLATFORM),
-        ComposingKeyIntent::SelectCandidateSlot { slot: 1, flip: false }
+        ComposingKeyIntent::SelectCandidateSlot {
+            slot: 1,
+            flip: false
+        }
     );
 
     // 候選窗開啟時：字母 f, d, q, z, x, v 保持為輸入字母，絕不誤觸選字

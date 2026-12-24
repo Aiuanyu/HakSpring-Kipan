@@ -52,7 +52,8 @@ impl SyncReport {
             SkipReason::Ambiguous => self.skipped_ambiguous += 1,
         }
         if self.skipped_examples.len() < SKIP_EXAMPLES {
-            self.skipped_examples.push((hanji.to_owned(), target, reason));
+            self.skipped_examples
+                .push((hanji.to_owned(), target, reason));
         }
     }
 }
@@ -63,7 +64,10 @@ pub(crate) type Readings<'a> = dyn Fn(&str, u32) -> Vec<String> + 'a;
 /// What the target lect would do with one source row.
 enum Outcome {
     /// The reading to write, and whether it was composed from several dictionary words.
-    Copy { tl: String, composed: bool },
+    Copy {
+        tl: String,
+        composed: bool,
+    },
     Skip(SkipReason),
 }
 
@@ -86,7 +90,12 @@ fn distinct(mut readings: Vec<String>) -> Vec<String> {
 
 /// The reading of `piece` that is sure: the only one, or, of several, the only one whose
 /// toneless face is the source reading's for the same characters (`hint`).
-fn sure_reading(readings: &Readings<'_>, piece: &str, target: u32, hint: Option<&str>) -> Option<String> {
+fn sure_reading(
+    readings: &Readings<'_>,
+    piece: &str,
+    target: u32,
+    hint: Option<&str>,
+) -> Option<String> {
     let mut found = distinct(readings(piece, target));
     if found.len() > 1 {
         let hint = hint?;
@@ -97,21 +106,30 @@ fn sure_reading(readings: &Readings<'_>, piece: &str, target: u32, hint: Option<
 
 /// The toneless face of the source reading's syllables `from..to`, when the reading has one
 /// syllable per character (otherwise there is no sure alignment, so no hint).
-fn source_hint(source_syllables: &[String], chars: usize, from: usize, to: usize) -> Option<String> {
-    (source_syllables.len() == chars).then(|| {
-        phonetics::api::toneless_reading_key(&source_syllables[from..to].join("-"))
-    })
+fn source_hint(
+    source_syllables: &[String],
+    chars: usize,
+    from: usize,
+    to: usize,
+) -> Option<String> {
+    (source_syllables.len() == chars)
+        .then(|| phonetics::api::toneless_reading_key(&source_syllables[from..to].join("-")))
 }
 
 fn outcome(readings: &Readings<'_>, hanji: &str, target: u32, source_tl: &str) -> Outcome {
     let chars: Vec<char> = hanji.chars().collect();
-    let syllables: Vec<String> = phonetics::api::tl_syllables(source_tl).map(str::to_owned).collect();
+    let syllables: Vec<String> = phonetics::api::tl_syllables(source_tl)
+        .map(str::to_owned)
+        .collect();
     let whole_hint = source_hint(&syllables, chars.len(), 0, chars.len());
     // The word as a whole, if the target dictionary has it.
     let whole = distinct(readings(hanji, target));
     if !whole.is_empty() {
         return match sure_reading(readings, hanji, target, whole_hint.as_deref()) {
-            Some(tl) => Outcome::Copy { tl, composed: false },
+            Some(tl) => Outcome::Copy {
+                tl,
+                composed: false,
+            },
             None => Outcome::Skip(SkipReason::Ambiguous),
         };
     }
@@ -124,7 +142,9 @@ fn outcome(readings: &Readings<'_>, hanji: &str, target: u32, source_tl: &str) -
     best[0] = Some(Vec::new());
     let mut saw_ambiguous_piece = false;
     for i in 0..n {
-        let Some(prefix) = best[i].clone() else { continue };
+        let Some(prefix) = best[i].clone() else {
+            continue;
+        };
         for j in (i + 1..=n).rev() {
             let piece: String = chars[i..j].iter().collect();
             if distinct(readings(&piece, target)).is_empty() {
@@ -137,13 +157,19 @@ fn outcome(readings: &Readings<'_>, hanji: &str, target: u32, source_tl: &str) -
             };
             let mut candidate = prefix.clone();
             candidate.push(reading);
-            if best[j].as_ref().is_none_or(|current| candidate.len() < current.len()) {
+            if best[j]
+                .as_ref()
+                .is_none_or(|current| candidate.len() < current.len())
+            {
                 best[j] = Some(candidate);
             }
         }
     }
     match best[n].take() {
-        Some(pieces) => Outcome::Copy { tl: pieces.join("-"), composed: true },
+        Some(pieces) => Outcome::Copy {
+            tl: pieces.join("-"),
+            composed: true,
+        },
         None if saw_ambiguous_piece => Outcome::Skip(SkipReason::Ambiguous),
         None => Outcome::Skip(SkipReason::Missing),
     }
@@ -223,13 +249,26 @@ pub(crate) fn sync(
             target_have_phrases.insert(*lect, have_phrases);
             target_have_words.insert(*lect, have_words);
             target_have_associations.insert(*lect, have_associations);
-            let phrases = all_phrases.into_iter().filter(|pair| !copied_phrases.contains(pair)).collect();
-            let words = all_words.into_iter().filter(|pair| !copied_words.contains(pair)).collect();
+            let phrases = all_phrases
+                .into_iter()
+                .filter(|pair| !copied_phrases.contains(pair))
+                .collect();
+            let words = all_words
+                .into_iter()
+                .filter(|pair| !copied_words.contains(pair))
+                .collect();
             let associations = all_associations
                 .into_iter()
                 .filter(|key| !copied_associations.contains(key))
                 .collect();
-            (*lect, Learned { phrases, words, associations })
+            (
+                *lect,
+                Learned {
+                    phrases,
+                    words,
+                    associations,
+                },
+            )
         })
         .collect();
 
@@ -259,7 +298,9 @@ pub(crate) fn sync(
             for (hanji, source_tl) in &from.phrases {
                 match outcome(&cached_readings, hanji, *target, source_tl) {
                     Outcome::Skip(reason) => report.skip(hanji, *target, reason),
-                    Outcome::Copy { tl, .. } if have_phrases.contains(&(hanji.clone(), tl.clone())) => {
+                    Outcome::Copy { tl, .. }
+                        if have_phrases.contains(&(hanji.clone(), tl.clone())) =>
+                    {
                         report.already_present += 1;
                     }
                     Outcome::Copy { tl, composed } => {
@@ -267,7 +308,10 @@ pub(crate) fn sync(
                         report.composed += u32::from(composed);
                         have_phrases.insert((hanji.clone(), tl.clone()));
                         if !dry_run {
-                            pending_phrases.entry(*target).or_default().push((hanji.clone(), tl));
+                            pending_phrases
+                                .entry(*target)
+                                .or_default()
+                                .push((hanji.clone(), tl));
                         }
                     }
                 }
@@ -279,7 +323,9 @@ pub(crate) fn sync(
             for (word, source_tl) in &from.words {
                 match outcome(&cached_readings, word, *target, source_tl) {
                     Outcome::Skip(reason) => report.skip(word, *target, reason),
-                    Outcome::Copy { tl, .. } if have_words.contains(&(word.clone(), tl.clone())) => {
+                    Outcome::Copy { tl, .. }
+                        if have_words.contains(&(word.clone(), tl.clone())) =>
+                    {
                         report.already_present += 1;
                     }
                     Outcome::Copy { tl, composed } => {
@@ -287,7 +333,10 @@ pub(crate) fn sync(
                         report.composed += u32::from(composed);
                         have_words.insert((word.clone(), tl.clone()));
                         if !dry_run {
-                            pending_words.entry(*target).or_default().push((word.clone(), tl));
+                            pending_words
+                                .entry(*target)
+                                .or_default()
+                                .push((word.clone(), tl));
                         }
                     }
                 }
@@ -379,7 +428,9 @@ mod tests {
         ])
     }
 
-    fn readings_from(dict: HashMap<(&'static str, u32), Vec<&'static str>>) -> impl Fn(&str, u32) -> Vec<String> {
+    fn readings_from(
+        dict: HashMap<(&'static str, u32), Vec<&'static str>>,
+    ) -> impl Fn(&str, u32) -> Vec<String> {
         move |hanji, lect| {
             dict.iter()
                 .find(|((word, l), _)| *word == hanji && *l == lect)
@@ -416,15 +467,36 @@ mod tests {
         let report = sync(&handle, &[1, 2], false, &readings).unwrap();
 
         let hailu = handle.stores_for_lect(2).unwrap();
-        let words: Vec<_> = hailu.frequency.all_rows().unwrap().into_iter().map(|r| (r.word, r.tl)).collect();
-        assert!(words.contains(&("海".into(), "hói".into())), "海陸 reading, not the 四縣 one: {words:?}");
+        let words: Vec<_> = hailu
+            .frequency
+            .all_rows()
+            .unwrap()
+            .into_iter()
+            .map(|r| (r.word, r.tl))
+            .collect();
+        assert!(
+            words.contains(&("海".into(), "hói".into())),
+            "海陸 reading, not the 四縣 one: {words:?}"
+        );
         assert!(words.contains(&("行".into(), "hàng".into())));
-        assert!(!words.iter().any(|(word, _)| word == "四縣"), "no such word in 海陸");
-        let phrases: Vec<_> = hailu.learned_phrases.all_rows().unwrap().into_iter().map(|r| (r.hanji, r.canonical_tl)).collect();
+        assert!(
+            !words.iter().any(|(word, _)| word == "四縣"),
+            "no such word in 海陸"
+        );
+        let phrases: Vec<_> = hailu
+            .learned_phrases
+            .all_rows()
+            .unwrap()
+            .into_iter()
+            .map(|r| (r.hanji, r.canonical_tl))
+            .collect();
         assert_eq!(phrases, vec![("海陸".to_owned(), "hói-liug".to_owned())]);
         assert_eq!((report.added_words, report.added_phrases), (2, 1));
         assert_eq!(report.skipped_missing, 1);
-        assert_eq!(report.skipped_examples, vec![("四縣".into(), 2, SkipReason::Missing)]);
+        assert_eq!(
+            report.skipped_examples,
+            vec![("四縣".into(), 2, SkipReason::Missing)]
+        );
     }
 
     #[test]
@@ -440,31 +512,60 @@ mod tests {
 
         assert_eq!(report.skipped_ambiguous, 1);
         assert_eq!(report.added_words, 0);
-        assert!(handle.stores_for_lect(1).unwrap().frequency.all_rows().unwrap().is_empty());
+        assert!(handle
+            .stores_for_lect(1)
+            .unwrap()
+            .frequency
+            .all_rows()
+            .unwrap()
+            .is_empty());
     }
 
     #[test]
     fn a_dry_run_counts_and_writes_nothing() {
         let directory = tempfile::tempdir().unwrap();
         let handle = opened_handle(directory.path());
-        handle.stores_for_lect(1).unwrap().frequency.record("海", "hòi");
+        handle
+            .stores_for_lect(1)
+            .unwrap()
+            .frequency
+            .record("海", "hòi");
         let readings = readings_from(dictionary());
 
         let preview = sync(&handle, &[1, 2], true, &readings).unwrap();
 
         assert_eq!(preview.added_words, 1);
-        assert!(handle.stores_for_lect(2).unwrap().frequency.all_rows().unwrap().is_empty());
+        assert!(handle
+            .stores_for_lect(2)
+            .unwrap()
+            .frequency
+            .all_rows()
+            .unwrap()
+            .is_empty());
         // the real run then does what the preview said
         let done = sync(&handle, &[1, 2], false, &readings).unwrap();
         assert_eq!(done.added_words, 1);
-        assert_eq!(handle.stores_for_lect(2).unwrap().frequency.all_rows().unwrap().len(), 1);
+        assert_eq!(
+            handle
+                .stores_for_lect(2)
+                .unwrap()
+                .frequency
+                .all_rows()
+                .unwrap()
+                .len(),
+            1
+        );
     }
 
     #[test]
     fn what_the_target_has_is_left_alone_and_a_second_run_adds_nothing() {
         let directory = tempfile::tempdir().unwrap();
         let handle = opened_handle(directory.path());
-        handle.stores_for_lect(1).unwrap().frequency.record("海", "hòi");
+        handle
+            .stores_for_lect(1)
+            .unwrap()
+            .frequency
+            .record("海", "hòi");
         let hailu = handle.stores_for_lect(2).unwrap();
         for _ in 0..5 {
             hailu.frequency.record("海", "hói");
@@ -477,14 +578,24 @@ mod tests {
         assert_eq!(first.added_words, 0);
         assert!(first.already_present >= 1);
         assert_eq!(second.added_words, 0);
-        let row = hailu.frequency.all_rows().unwrap().into_iter().find(|r| r.word == "海").unwrap();
+        let row = hailu
+            .frequency
+            .all_rows()
+            .unwrap()
+            .into_iter()
+            .find(|r| r.word == "海")
+            .unwrap();
         assert_eq!(row.count, 5, "the target's own count is not raised");
     }
 
     /// A pure lookup over a small table, for the composition cases.
-    fn table(entries: &[(&'static str, u32, &[&'static str])]) -> impl Fn(&str, u32) -> Vec<String> {
-        let entries: Vec<(&'static str, u32, Vec<&'static str>)> =
-            entries.iter().map(|(w, l, tls)| (*w, *l, tls.to_vec())).collect();
+    fn table(
+        entries: &[(&'static str, u32, &[&'static str])],
+    ) -> impl Fn(&str, u32) -> Vec<String> {
+        let entries: Vec<(&'static str, u32, Vec<&'static str>)> = entries
+            .iter()
+            .map(|(w, l, tls)| (*w, *l, tls.to_vec()))
+            .collect();
         move |hanji, lect| {
             entries
                 .iter()
@@ -505,7 +616,10 @@ mod tests {
     fn a_word_the_target_lacks_is_composed_from_its_dictionary_words() {
         // 一下 is not a headword in 海陸, but 一 and 下 are: typing it there gives rhid-hā.
         let readings = table(&[("一", 2, &["rhid"]), ("下", 2, &["hā"])]);
-        assert_eq!(copied(outcome(&readings, "一下", 2, "ìd-ha")), Some(("rhid-hā".into(), true)));
+        assert_eq!(
+            copied(outcome(&readings, "一下", 2, "ìd-ha")),
+            Some(("rhid-hā".into(), true))
+        );
     }
 
     #[test]
@@ -517,9 +631,15 @@ mod tests {
             ("一下子", 2, &["rhid-hā-zii"]),
             ("子", 2, &["zii"]),
         ]);
-        assert_eq!(copied(outcome(&readings, "一下", 2, "ìd-ha")), Some(("rhid-hā".into(), false)));
+        assert_eq!(
+            copied(outcome(&readings, "一下", 2, "ìd-ha")),
+            Some(("rhid-hā".into(), false))
+        );
         // 一下子 is a headword itself, taken whole rather than as 一下 + 子
-        assert_eq!(copied(outcome(&readings, "一下子", 2, "ìd-ha-zii")), Some(("rhid-hā-zii".into(), false)));
+        assert_eq!(
+            copied(outcome(&readings, "一下子", 2, "ìd-ha-zii")),
+            Some(("rhid-hā-zii".into(), false))
+        );
     }
 
     #[test]
@@ -532,37 +652,64 @@ mod tests {
         ));
         // a character no dictionary word of the target covers: missing
         let readings = table(&[("一", 2, &["rhid"])]);
-        assert!(matches!(outcome(&readings, "一鬱", 2, "ìd-rhud"), Outcome::Skip(SkipReason::Missing)));
+        assert!(matches!(
+            outcome(&readings, "一鬱", 2, "ìd-rhud"),
+            Outcome::Skip(SkipReason::Missing)
+        ));
     }
 
     #[test]
     fn the_source_readings_toneless_face_picks_among_several_readings() {
         // 長 reads chòng or zhóng in 海陸. The word was learned as zhong in 四縣, so it is zhóng.
         let readings = table(&[("長", 2, &["chòng", "zhóng"])]);
-        assert_eq!(copied(outcome(&readings, "長", 2, "zhòng")), Some(("zhóng".into(), false)));
+        assert_eq!(
+            copied(outcome(&readings, "長", 2, "zhòng")),
+            Some(("zhóng".into(), false))
+        );
         // with no matching face, still ambiguous
-        assert!(matches!(outcome(&readings, "長", 2, "tiòng"), Outcome::Skip(SkipReason::Ambiguous)));
+        assert!(matches!(
+            outcome(&readings, "長", 2, "tiòng"),
+            Outcome::Skip(SkipReason::Ambiguous)
+        ));
     }
 
     #[test]
     fn what_is_not_hanji_is_never_composed() {
         let readings = table(&[("一", 2, &["rhid"])]);
-        assert!(matches!(outcome(&readings, "一Gemini", 2, "ìd"), Outcome::Skip(SkipReason::Missing)));
-        assert!(matches!(outcome(&readings, "一1", 2, "ìd"), Outcome::Skip(SkipReason::Missing)));
+        assert!(matches!(
+            outcome(&readings, "一Gemini", 2, "ìd"),
+            Outcome::Skip(SkipReason::Missing)
+        ));
+        assert!(matches!(
+            outcome(&readings, "一1", 2, "ìd"),
+            Outcome::Skip(SkipReason::Missing)
+        ));
     }
 
     #[test]
     fn composed_words_are_counted_in_the_report() {
         let directory = tempfile::tempdir().unwrap();
         let handle = opened_handle(directory.path());
-        handle.stores_for_lect(1).unwrap().frequency.record("一下", "ìd-ha");
+        handle
+            .stores_for_lect(1)
+            .unwrap()
+            .frequency
+            .record("一下", "ìd-ha");
         let readings = table(&[("一", 2, &["rhid"]), ("下", 2, &["hā"])]);
 
         let report = sync(&handle, &[1, 2], false, &readings).unwrap();
 
         assert_eq!((report.added_words, report.composed), (1, 1), "{report:?}");
-        let rows = handle.stores_for_lect(2).unwrap().frequency.all_rows().unwrap();
-        assert_eq!((rows[0].word.as_str(), rows[0].tl.as_str()), ("一下", "rhid-hā"));
+        let rows = handle
+            .stores_for_lect(2)
+            .unwrap()
+            .frequency
+            .all_rows()
+            .unwrap();
+        assert_eq!(
+            (rows[0].word.as_str(), rows[0].tl.as_str()),
+            ("一下", "rhid-hā")
+        );
     }
 
     #[test]
@@ -570,8 +717,16 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let handle = opened_handle(directory.path());
         // Lect 1 and Lect 2 both learned "海"; Lect 3 has not.
-        handle.stores_for_lect(1).unwrap().frequency.record("海", "hòi");
-        handle.stores_for_lect(2).unwrap().frequency.record("海", "hói");
+        handle
+            .stores_for_lect(1)
+            .unwrap()
+            .frequency
+            .record("海", "hòi");
+        handle
+            .stores_for_lect(2)
+            .unwrap()
+            .frequency
+            .record("海", "hói");
         let dict = HashMap::from([
             (("海", 1), vec!["hòi"]),
             (("海", 2), vec!["hói"]),
@@ -581,11 +736,17 @@ mod tests {
 
         // First sync among [1, 2, 3]: Lect 3 should receive "海" exactly once!
         let first = sync(&handle, &[1, 2, 3], false, &readings).unwrap();
-        assert_eq!(first.added_words, 1, "Lect 3 receives 海 once, not twice from both 1 and 2: {first:?}");
+        assert_eq!(
+            first.added_words, 1,
+            "Lect 3 receives 海 once, not twice from both 1 and 2: {first:?}"
+        );
 
         // Second sync immediately after: must add 0 words (strictly idempotent).
         let second = sync(&handle, &[1, 2, 3], false, &readings).unwrap();
-        assert_eq!(second.added_words, 0, "Second sync must add nothing: {second:?}");
+        assert_eq!(
+            second.added_words, 0,
+            "Second sync must add nothing: {second:?}"
+        );
     }
 
     #[test]
@@ -594,18 +755,23 @@ mod tests {
         // `hóng`. `hen` settles nothing in 3. 2's copy `hóng` WOULD settle it, but a copy is not the
         // user's evidence: it is not offered on, so 3 stays without it and a second sync finds
         // nothing new either.
-        let dict = HashMap::from([
-            (("行", 2), vec!["hóng"]),
-            (("行", 3), vec!["hàng", "hóng"]),
-        ]);
+        let dict = HashMap::from([(("行", 2), vec!["hóng"]), (("行", 3), vec!["hàng", "hóng"])]);
         let readings = readings_from(dict);
         let directory = tempfile::tempdir().unwrap();
         let handle = opened_handle(directory.path());
-        handle.stores_for_lect(1).unwrap().frequency.record("行", "hen");
+        handle
+            .stores_for_lect(1)
+            .unwrap()
+            .frequency
+            .record("行", "hen");
 
         sync(&handle, &[1, 2, 3], false, &readings).unwrap();
         let second = sync(&handle, &[1, 2, 3], false, &readings).unwrap();
-        assert_eq!((second.added_words, second.added_phrases), (0, 0), "{second:?}");
+        assert_eq!(
+            (second.added_words, second.added_phrases),
+            (0, 0),
+            "{second:?}"
+        );
 
         let second_lect = handle.stores_for_lect(2).unwrap();
         second_lect.frequency.open_blocking();
@@ -615,7 +781,10 @@ mod tests {
         );
         let third = handle.stores_for_lect(3).unwrap();
         third.frequency.open_blocking();
-        assert!(third.frequency.all_rows().unwrap().is_empty(), "no chained copy into 3");
+        assert!(
+            third.frequency.all_rows().unwrap().is_empty(),
+            "no chained copy into 3"
+        );
     }
 
     #[test]
@@ -654,7 +823,10 @@ mod tests {
         assert_eq!(hailu.frequency.copied_pairs().unwrap().len(), 1);
 
         hailu.frequency.record("海", "hói"); // the user's own pick of the copied pair
-        assert!(hailu.frequency.copied_pairs().unwrap().is_empty(), "now theirs");
+        assert!(
+            hailu.frequency.copied_pairs().unwrap().is_empty(),
+            "now theirs"
+        );
     }
 
     #[test]

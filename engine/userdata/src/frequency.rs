@@ -2,11 +2,11 @@
 //! the former Swift `UserFrequencyStore`; SQL byte-identical.
 
 use crate::capacity::LearningCapacity;
-use crate::sync_ledger;
 use crate::database::{
     has_column, immediate_transaction, table_exists, JournalMode, StoreSchema, UserDataDatabase,
     UserDataDatabaseError,
 };
+use crate::sync_ledger;
 use rusqlite::{params, params_from_iter, Connection};
 use std::path::PathBuf;
 

@@ -12,9 +12,9 @@ use composing::api::ComposingError;
 use composing::{ConversionFrequency, PendingSnapshot, UserRows};
 use nextword::NextWordError;
 use protos::engine::{
-    user_data_request, user_data_response, composing_request, next_word_request, response, AppConfig, ComposingRequest, ComposingResponse,
-    ErrorCode, NextWordRequest, NextWordResponse, RawNextWordPrediction, Response, Source,
-    UserDataRequest,
+    composing_request, next_word_request, response, user_data_request, user_data_response,
+    AppConfig, ComposingRequest, ComposingResponse, ErrorCode, NextWordRequest, NextWordResponse,
+    RawNextWordPrediction, Response, Source, UserDataRequest,
 };
 use ranking::{ContextRanks, FrequencyData, FrequencyMap, CONTEXT_RANK_USER};
 use userdata::{
@@ -65,9 +65,7 @@ fn respond_sync_lects(id: u32, sync: &protos::engine::SyncLects) -> Response {
             query: hanji.to_owned(),
             input_mode: protos::engine::InputMode::Tl as i32,
             limit: 50,
-            enabled_sources_bitmask: 0x0FFF
-                | (1 << 12)
-                | (lect << userdata_lect_shift()),
+            enabled_sources_bitmask: 0x0FFF | (1 << 12) | (lect << userdata_lect_shift()),
         };
         lexicon::api::search_by_hanji(request)
             .map(|response| {
@@ -80,7 +78,8 @@ fn respond_sync_lects(id: u32, sync: &protos::engine::SyncLects) -> Response {
             })
             .unwrap_or_default()
     };
-    let Some(report) = super::lect_sync::sync(UserDataHandle::instance(), &lects, sync.dry_run, &readings)
+    let Some(report) =
+        super::lect_sync::sync(UserDataHandle::instance(), &lects, sync.dry_run, &readings)
     else {
         log::warn!("lect sync refused (id={id}): user data is not open yet");
         return Response {
@@ -96,27 +95,35 @@ fn respond_sync_lects(id: u32, sync: &protos::engine::SyncLects) -> Response {
             hanji,
             target_lect,
             reason: match reason {
-                super::lect_sync::SkipReason::Missing => protos::engine::SyncSkipReason::SyncSkipMissing,
-                super::lect_sync::SkipReason::Ambiguous => protos::engine::SyncSkipReason::SyncSkipAmbiguous,
+                super::lect_sync::SkipReason::Missing => {
+                    protos::engine::SyncSkipReason::SyncSkipMissing
+                }
+                super::lect_sync::SkipReason::Ambiguous => {
+                    protos::engine::SyncSkipReason::SyncSkipAmbiguous
+                }
             } as i32,
         })
         .collect();
     Response {
         id,
         error: ErrorCode::Ok as i32,
-        payload: Some(response::Payload::UserData(protos::engine::UserDataResponse {
-            result: Some(user_data_response::Result::LectsSynced(protos::engine::LectsSynced {
-                dry_run: sync.dry_run,
-                added_phrases: report.added_phrases,
-                added_words: report.added_words,
-                already_present: report.already_present,
-                skipped_missing: report.skipped_missing,
-                skipped_ambiguous: report.skipped_ambiguous,
-                composed: report.composed,
-                added_associations: report.added_associations,
-                skipped_examples,
-            })),
-        })),
+        payload: Some(response::Payload::UserData(
+            protos::engine::UserDataResponse {
+                result: Some(user_data_response::Result::LectsSynced(
+                    protos::engine::LectsSynced {
+                        dry_run: sync.dry_run,
+                        added_phrases: report.added_phrases,
+                        added_words: report.added_words,
+                        already_present: report.already_present,
+                        skipped_missing: report.skipped_missing,
+                        skipped_ambiguous: report.skipped_ambiguous,
+                        composed: report.composed,
+                        added_associations: report.added_associations,
+                        skipped_examples,
+                    },
+                )),
+            },
+        )),
     }
 }
 

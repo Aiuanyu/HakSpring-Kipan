@@ -420,8 +420,14 @@ fn selected_abbreviation_outranks_selected_partial_prefix_end_to_end() {
             ..Fetch::default()
         },
     );
-    let pos_abbrev = hanji.iter().position(|h| h == "魔卡").expect("魔卡 present");
-    let pos_partial = hanji.iter().position(|h| h == "毋肯").expect("毋肯 present");
+    let pos_abbrev = hanji
+        .iter()
+        .position(|h| h == "魔卡")
+        .expect("魔卡 present");
+    let pos_partial = hanji
+        .iter()
+        .position(|h| h == "毋肯")
+        .expect("毋肯 present");
     assert!(
         pos_abbrev < pos_partial,
         "selected abbreviation 魔卡 (pos {pos_abbrev}) must outrank selected partial prefix 毋肯 (pos {pos_partial}); got {hanji:?}"

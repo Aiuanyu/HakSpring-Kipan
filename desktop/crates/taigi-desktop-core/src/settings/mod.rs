@@ -38,8 +38,9 @@ pub use choices::{
 };
 pub use document::{SettingsDocument, SettingsKey};
 pub use engine_settings::{
-    next_input_mode, BracketTemplate, CandidateDisplayMode, DictionarySourceToggles, EngineSettings, InputMode,
-    InputModeRequest, KautianSubcollections, Romanization, SyllableSeparator,
+    next_input_mode, BracketTemplate, CandidateDisplayMode, DictionarySourceToggles,
+    EngineSettings, InputMode, InputModeRequest, KautianSubcollections, Romanization,
+    SyllableSeparator,
 };
 pub use font_selection::{set_stored_font_selection, stored_font_selection, StoredFontSelection};
 

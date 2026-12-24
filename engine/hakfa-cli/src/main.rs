@@ -1,7 +1,7 @@
-use std::io::{self, Write};
-use std::path::Path;
 use lexicon::dictionary_reader::{DictionaryReader, Filter, WIRE_LECT_SHIFT};
 use lexicon::prefix_index::PrefixIndex;
+use std::io::{self, Write};
+use std::path::Path;
 
 /// Lect names for the prompt and the candidate list (code → Hakfa self-name; 0 = every lect).
 fn lect_name(lect: u32) -> &'static str {
@@ -16,7 +16,11 @@ fn lect_name(lect: u32) -> &'static str {
 /// `ToggleLect`: the same one-key round trip the desktop shells bind (四縣 ↔ 海陸), from
 /// "every lect" it starts at 四縣.
 fn next_lect(lect: u32) -> u32 {
-    if lect == 1 { 2 } else { 1 }
+    if lect == 1 {
+        2
+    } else {
+        1
+    }
 }
 
 /// Source bits 0-11 and the variant bit on, wanted lect on wire bits 27-29 — the same
@@ -29,14 +33,24 @@ fn main() {
     // `--dict <dir>` picks the dictionary folder (default output/hakfa, the shipped Sixian one;
     // `dictionary/output/hakfa-all` is the merged all-lect build), `--lect N` the starting lect.
     let args: Vec<String> = std::env::args().collect();
-    let arg_after = |flag: &str| args.iter().position(|a| a == flag).and_then(|i| args.get(i + 1));
-    let mut lect: u32 = arg_after("--lect").and_then(|v| v.parse().ok()).unwrap_or(0);
+    let arg_after = |flag: &str| {
+        args.iter()
+            .position(|a| a == flag)
+            .and_then(|i| args.get(i + 1))
+    };
+    let mut lect: u32 = arg_after("--lect")
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(0);
     let repo_root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .parent()
         .unwrap()
         .parent()
         .unwrap();
-    let dict_dir = repo_root.join(arg_after("--dict").map(String::as_str).unwrap_or("output/hakfa"));
+    let dict_dir = repo_root.join(
+        arg_after("--dict")
+            .map(String::as_str)
+            .unwrap_or("output/hakfa"),
+    );
     let fst_path = dict_dir.join("dictionary.fst");
     let bin_path = dict_dir.join("dictionary.bin");
 
@@ -125,7 +139,8 @@ fn main() {
 
         for rowid in rowids {
             if let Some(record) = dict.record(rowid) {
-                if !DictionaryReader::passes_filter(record.bitmask, record.kautian_subtag, &filter) {
+                if !DictionaryReader::passes_filter(record.bitmask, record.kautian_subtag, &filter)
+                {
                     continue;
                 }
                 if let Some(hanzi) = &record.hanji {
@@ -140,7 +155,11 @@ fn main() {
 
         candidates.sort_by(|a, b| b.0.cmp(&a.0));
 
-        println!("  找到 {} 筆候選詞（{}，顯示前 10 筆）：", candidates.len(), lect_name(lect));
+        println!(
+            "  找到 {} 筆候選詞（{}，顯示前 10 筆）：",
+            candidates.len(),
+            lect_name(lect)
+        );
         for (i, (freq, hanzi, tl)) in candidates.iter().take(10).enumerate() {
             println!("    {}. {} [{}] (詞頻: {})", i + 1, hanzi, tl, freq);
         }

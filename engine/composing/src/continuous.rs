@@ -1768,8 +1768,7 @@ mod tests {
             Some(i)
         } else {
             candidates.iter().position(|x| {
-                is_same_full_span_word(x)
-                    && roman_reading_eq(&x.roman, &slot0_cand.roman)
+                is_same_full_span_word(x) && roman_reading_eq(&x.roman, &slot0_cand.roman)
             })
         };
         let slot0 = match promote_idx {
@@ -1782,7 +1781,10 @@ mod tests {
                 && (x.canonical_tl == slot0.canonical_tl || x.roman == slot0.roman))
         });
         candidates.insert(0, slot0);
-        assert_eq!(candidates[0].variant, 1, "Slot 0 candidate must preserve variant = 1");
+        assert_eq!(
+            candidates[0].variant, 1,
+            "Slot 0 candidate must preserve variant = 1"
+        );
     }
 
     // ----- v3.5.8 S2 — synth_consumed_span trailing-hyphen guard -----

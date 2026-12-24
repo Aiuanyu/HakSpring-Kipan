@@ -17,13 +17,13 @@
 //! fresh install types with, so the cross-platform alignment has one home.
 
 use super::choices::{
-    AppearanceMode, CandidateFontChoice, CandidateLayout, CandidateSizeChoice, KeyboardLayout, Lect,
-    SettingChoice, SettingsPane,
+    AppearanceMode, CandidateFontChoice, CandidateLayout, CandidateSizeChoice, KeyboardLayout,
+    Lect, SettingChoice, SettingsPane,
 };
 use super::document::SettingsKey;
 use super::engine_settings::{
-    CandidateDisplayMode, DictionarySourceToggles, EngineSettings, InputMode, Romanization,
-    BracketTemplate, SyllableSeparator,
+    BracketTemplate, CandidateDisplayMode, DictionarySourceToggles, EngineSettings, InputMode,
+    Romanization, SyllableSeparator,
 };
 use crate::strings::DisplayLanguage;
 
@@ -94,7 +94,8 @@ pub const IS_TAOYUAN_ENABLED: SettingsKey<bool> =
 /// Hakfa fork: the lect the dictionary answers in (四縣 `xiien`, 海陸 `hoiliug`).
 /// Not in `GENERAL_KEYS`: the General pane's reset must not switch lect under the user, like the
 /// display language. Read by the key path (`key_path.rs`) so macOS sends it in the snapshot.
-pub const LECT: SettingsKey<Lect> = SettingsKey::new("lect", ENGINE_DEFAULTS.dictionary_sources.lect);
+pub const LECT: SettingsKey<Lect> =
+    SettingsKey::new("lect", ENGINE_DEFAULTS.dictionary_sources.lect);
 /// Hakfa fork: the Annotate in Brackets template per lead order. Not in `GENERAL_KEYS`: they have
 /// their own page, and the General pane's reset leaves them.
 pub const ANNOTATION_TEMPLATE_HANJI_FIRST: SettingsKey<BracketTemplate> = SettingsKey::new(

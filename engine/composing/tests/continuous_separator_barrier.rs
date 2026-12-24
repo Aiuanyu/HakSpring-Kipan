@@ -13,37 +13,106 @@ use protos::engine::{
 };
 
 use crate::common::{
-    build_dictionary_fst, build_tkdb_v4, commit_text, config,
-    empty_association_bin, install_lexicon, req, Fetch, Row,
+    build_dictionary_fst, build_tkdb_v4, commit_text, config, empty_association_bin,
+    install_lexicon, req, Fetch, Row,
 };
 use test_support::{engine_install_lock, write_fst_set, write_temp};
 
 fn hakfa_rows() -> Vec<Row> {
     vec![
-        Row { toneless_key: "ngid", hanji: "日", tl: "ngìd", syll: 1, freq: 5000 },
-        Row { toneless_key: "xin", hanji: "新", tl: "xīn", syll: 1, freq: 5000 },
-        Row { toneless_key: "xin", hanji: "先", tl: "xīn", syll: 1, freq: 4000 },
-        Row { toneless_key: "ngiad", hanji: "月", tl: "ngiàd", syll: 1, freq: 5000 },
-        Row { toneless_key: "i", hanji: "異", tl: "ì", syll: 1, freq: 3000 },
-        Row { toneless_key: "xi", hanji: "細", tl: "xì", syll: 1, freq: 2000 },
-        Row { toneless_key: "ngi", hanji: "你", tl: "ngì", syll: 1, freq: 2000 },
-        Row { toneless_key: "a", hanji: "仔", tl: "à", syll: 1, freq: 2000 },
-        Row { toneless_key: "di", hanji: "在", tl: "dì", syll: 1, freq: 2000 },
-        Row { toneless_key: "n", hanji: "恩", tl: "ǹ", syll: 1, freq: 1000 },
+        Row {
+            toneless_key: "ngid",
+            hanji: "日",
+            tl: "ngìd",
+            syll: 1,
+            freq: 5000,
+        },
+        Row {
+            toneless_key: "xin",
+            hanji: "新",
+            tl: "xīn",
+            syll: 1,
+            freq: 5000,
+        },
+        Row {
+            toneless_key: "xin",
+            hanji: "先",
+            tl: "xīn",
+            syll: 1,
+            freq: 4000,
+        },
+        Row {
+            toneless_key: "ngiad",
+            hanji: "月",
+            tl: "ngiàd",
+            syll: 1,
+            freq: 5000,
+        },
+        Row {
+            toneless_key: "i",
+            hanji: "異",
+            tl: "ì",
+            syll: 1,
+            freq: 3000,
+        },
+        Row {
+            toneless_key: "xi",
+            hanji: "細",
+            tl: "xì",
+            syll: 1,
+            freq: 2000,
+        },
+        Row {
+            toneless_key: "ngi",
+            hanji: "你",
+            tl: "ngì",
+            syll: 1,
+            freq: 2000,
+        },
+        Row {
+            toneless_key: "a",
+            hanji: "仔",
+            tl: "à",
+            syll: 1,
+            freq: 2000,
+        },
+        Row {
+            toneless_key: "di",
+            hanji: "在",
+            tl: "dì",
+            syll: 1,
+            freq: 2000,
+        },
+        Row {
+            toneless_key: "n",
+            hanji: "恩",
+            tl: "ǹ",
+            syll: 1,
+            freq: 1000,
+        },
     ]
 }
 
 fn build_hakfa_syllables_fst() -> std::path::PathBuf {
     let keys: Vec<Vec<u8>> = [
-        "tl:ngid4", "tl:ngid",
-        "tl:xin1", "tl:xin",
-        "tl:ngiad4", "tl:ngiad",
-        "tl:i4", "tl:i",
-        "tl:xi4", "tl:xi",
-        "tl:ngi4", "tl:ngi",
-        "tl:a4", "tl:a",
-        "tl:di4", "tl:di",
-        "tl:n4", "tl:n",
+        "tl:ngid4",
+        "tl:ngid",
+        "tl:xin1",
+        "tl:xin",
+        "tl:ngiad4",
+        "tl:ngiad",
+        "tl:i4",
+        "tl:i",
+        "tl:xi4",
+        "tl:xi",
+        "tl:ngi4",
+        "tl:ngi",
+        "tl:a4",
+        "tl:a",
+        "tl:di4",
+        "tl:di",
+        "tl:n4",
+        "tl:n",
     ]
     .iter()
     .map(|s| s.as_bytes().to_vec())
@@ -104,12 +173,8 @@ fn started(raw: &str, cfg: &AppConfig) -> Engine {
 }
 
 fn single(engine: &mut Engine, cfg: &AppConfig, hanji: &str) -> protos::engine::CandidateMessage {
-    let resp = requests::handle(
-        &req(Method::FetchAtPos(FetchAtPos::default())),
-        engine,
-        cfg,
-    )
-    .expect("FetchAtPos");
+    let resp = requests::handle(&req(Method::FetchAtPos(FetchAtPos::default())), engine, cfg)
+        .expect("FetchAtPos");
     let cands = resp.continuous.expect("continuous").candidates;
     cands
         .iter()
@@ -274,8 +339,8 @@ fn no_separator_unchanged() {
 
 #[test]
 fn four_segments_equals_learns_and_recalls() {
-    use composing::{CommitScript as CS, Intent};
     use crate::common::fetch_hanji;
+    use composing::{CommitScript as CS, Intent};
     use lexicon::LearnedEntry;
 
     let _lock = engine_install_lock();

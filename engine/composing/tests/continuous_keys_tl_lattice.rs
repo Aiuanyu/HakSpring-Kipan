@@ -101,7 +101,12 @@ fn straddled_prefix_guard_tps_and_tl_not_poj() {
     // `kata` against {ka, kat, ta, a}: ta runs past kat, which rescues `ka`.
     let samples = ["ka1", "kat4", "ta1", "a1"];
     for (inv, mode, family, keeps_ka) in [
-        (build_inventory(&samples), phonetics::InputMode::Tl, "tl", true),
+        (
+            build_inventory(&samples),
+            phonetics::InputMode::Tl,
+            "tl",
+            true,
+        ),
         (
             build_poj_inventory(&samples),
             phonetics::InputMode::Poj,
@@ -241,10 +246,16 @@ fn nasal_tail_prefix_survives_only_for_syllabic_m() {
     };
     let tam = keys("tam");
     assert!(tam.contains(&"tl:tam".to_string()), "got {tam:?}");
-    assert!(tam.contains(&"tl:ta".to_string()), "`ta` must survive beside `tam`, got {tam:?}");
+    assert!(
+        tam.contains(&"tl:ta".to_string()),
+        "`ta` must survive beside `tam`, got {tam:?}"
+    );
     let tai = keys("tai");
     assert!(tai.contains(&"tl:tai".to_string()), "got {tai:?}");
-    assert!(!tai.contains(&"tl:ta".to_string()), "`ta` must stay suppressed in `tai`, got {tai:?}");
+    assert!(
+        !tai.contains(&"tl:ta".to_string()),
+        "`ta` must stay suppressed in `tai`, got {tai:?}"
+    );
     assert!(keys("ta").contains(&"tl:ta".to_string()));
 }
 
@@ -258,5 +269,8 @@ fn nasal_tail_prefix_covers_ng_too() {
             .map(|(_, k)| k)
             .collect();
     assert!(tang.contains(&"tl:tang".to_string()), "got {tang:?}");
-    assert!(tang.contains(&"tl:ta".to_string()), "`ta` must survive beside `tang`, got {tang:?}");
+    assert!(
+        tang.contains(&"tl:ta".to_string()),
+        "`ta` must survive beside `tang`, got {tang:?}"
+    );
 }

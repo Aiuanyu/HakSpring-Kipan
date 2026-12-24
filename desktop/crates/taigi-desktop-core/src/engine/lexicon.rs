@@ -520,11 +520,26 @@ mod tests {
         let toggles = DictionarySourceToggles::DEFAULT;
         assert_eq!(toggles.lect, Lect::Xiien, "a fresh install answers in 四縣");
         assert_eq!(dictionary_toggles(&toggles).lect, 1);
-        let hailu = DictionarySourceToggles { lect: Lect::Hoiliug, ..toggles.clone() };
+        let hailu = DictionarySourceToggles {
+            lect: Lect::Hoiliug,
+            ..toggles.clone()
+        };
         assert_eq!(dictionary_toggles(&hailu).lect, 2);
-        let south = DictionarySourceToggles { lect: Lect::Namxiian, ..toggles.clone() };
+        let south = DictionarySourceToggles {
+            lect: Lect::Namxiian,
+            ..toggles.clone()
+        };
         assert_eq!(dictionary_toggles(&south).lect, 6);
-        assert!(!dictionary_toggles(&toggles).meinong, "Meinong is off by default");
-        assert!(dictionary_toggles(&DictionarySourceToggles { meinong: true, ..toggles.clone() }).meinong);
+        assert!(
+            !dictionary_toggles(&toggles).meinong,
+            "Meinong is off by default"
+        );
+        assert!(
+            dictionary_toggles(&DictionarySourceToggles {
+                meinong: true,
+                ..toggles.clone()
+            })
+            .meinong
+        );
     }
 }

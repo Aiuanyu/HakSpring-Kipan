@@ -435,14 +435,20 @@ fn punctuation_mid_composition_commits_the_composed_sentence_then_the_mark() {
     assert!(rig.run(ComposingKeyIntent::CommitThenInsert(",".to_owned()), &key));
     let calls = rig.surface.calls.clone();
     assert!(
-        calls.iter().any(|call| call.starts_with("commit ") && call.contains('薑')),
+        calls
+            .iter()
+            .any(|call| call.starts_with("commit ") && call.contains('薑')),
         "{calls:?}"
     );
     assert!(
         !calls.iter().any(|call| call.contains("ngǎi")),
         "the romanization is not what is written: {calls:?}"
     );
-    assert_eq!(calls.last().map(String::as_str), Some("insert \"，\""), "{calls:?}");
+    assert_eq!(
+        calls.last().map(String::as_str),
+        Some("insert \"，\""),
+        "{calls:?}"
+    );
 }
 
 #[test]
@@ -456,7 +462,9 @@ fn punctuation_after_a_half_typed_syllable_or_an_abbreviation_commits_as_typed()
         assert!(rig.run(ComposingKeyIntent::CommitThenInsert(",".to_owned()), &key));
         let calls = rig.surface.calls.clone();
         assert!(
-            calls.iter().any(|call| call.starts_with(&format!("commit {typed}"))),
+            calls
+                .iter()
+                .any(|call| call.starts_with(&format!("commit {typed}"))),
             "`{typed}` is written as typed: {calls:?}"
         );
     }
@@ -472,7 +480,10 @@ fn a_digit_or_space_after_a_composition_keeps_committing_as_typed() {
         let key = KeyEventSnapshot::text(mark, KeyModifiers::NONE);
         assert!(rig.run(ComposingKeyIntent::CommitThenInsert(mark.to_owned()), &key));
         assert!(
-            rig.surface.calls.iter().any(|call| call.starts_with("commit ") && !call.contains('薑')),
+            rig.surface
+                .calls
+                .iter()
+                .any(|call| call.starts_with("commit ") && !call.contains('薑')),
             "{mark:?}: {:?}",
             rig.surface.calls
         );
@@ -643,7 +654,11 @@ fn the_caret_jumps_refetch_a_tl_window_cut_at_the_caret_and_shut_a_tps_one() {
         &no_key()
     ));
     assert_eq!(rig.manager.raw_input(), "tsiah");
-    assert_eq!(rig.list.len(), shown, "the caret at the end lists the whole tail");
+    assert_eq!(
+        rig.list.len(),
+        shown,
+        "the caret at the end lists the whole tail"
+    );
     drop(rig);
 
     let mut rig = new_tps_rig();

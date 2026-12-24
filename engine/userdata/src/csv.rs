@@ -100,15 +100,29 @@ impl CustomDictionaryCSV {
                             4 => ngiaupin = &r.roman,
                             5 => zhioon = &r.roman,
                             0 => {
-                                if xiien.is_empty() { xiien = &r.roman; }
-                                if namxiian.is_empty() { namxiian = &r.roman; }
-                                if hoiliug.is_empty() { hoiliug = &r.roman; }
-                                if taibu.is_empty() { taibu = &r.roman; }
-                                if ngiaupin.is_empty() { ngiaupin = &r.roman; }
-                                if zhioon.is_empty() { zhioon = &r.roman; }
+                                if xiien.is_empty() {
+                                    xiien = &r.roman;
+                                }
+                                if namxiian.is_empty() {
+                                    namxiian = &r.roman;
+                                }
+                                if hoiliug.is_empty() {
+                                    hoiliug = &r.roman;
+                                }
+                                if taibu.is_empty() {
+                                    taibu = &r.roman;
+                                }
+                                if ngiaupin.is_empty() {
+                                    ngiaupin = &r.roman;
+                                }
+                                if zhioon.is_empty() {
+                                    zhioon = &r.roman;
+                                }
                             }
                             _ => {
-                                if xiien.is_empty() { xiien = &r.roman; }
+                                if xiien.is_empty() {
+                                    xiien = &r.roman;
+                                }
                             }
                         }
                     }
@@ -173,7 +187,10 @@ impl CustomDictionaryCSV {
 
             if is_header {
                 is_header = false;
-                let first_lower = columns.first().map(|s| s.to_ascii_lowercase()).unwrap_or_default();
+                let first_lower = columns
+                    .first()
+                    .map(|s| s.to_ascii_lowercase())
+                    .unwrap_or_default();
                 if first_lower == "hanzi" || first_lower == "hanji" || first_lower == "諸夏字" {
                     let mut map = Vec::new();
                     map.push(None); // column 0 is hanzi
@@ -209,7 +226,11 @@ impl CustomDictionaryCSV {
                 for (idx, lect_opt) in map.iter().enumerate().skip(1) {
                     if idx < columns.len() && !columns[idx].is_empty() {
                         if let Some(lect) = *lect_opt {
-                            rows.push(CustomDictionaryRow::new_with_lect(&columns[idx], &hanzi, lect));
+                            rows.push(CustomDictionaryRow::new_with_lect(
+                                &columns[idx],
+                                &hanzi,
+                                lect,
+                            ));
                         }
                     }
                 }
@@ -217,10 +238,18 @@ impl CustomDictionaryCSV {
                 if columns.len() >= 3 {
                     let lect = columns[2].parse::<u32>().unwrap_or(1);
                     if !columns[0].is_empty() {
-                        rows.push(CustomDictionaryRow::new_with_lect(&columns[0], &columns[1], lect));
+                        rows.push(CustomDictionaryRow::new_with_lect(
+                            &columns[0],
+                            &columns[1],
+                            lect,
+                        ));
                     }
                 } else if columns.len() >= 2 && !columns[0].is_empty() {
-                    rows.push(CustomDictionaryRow::new_with_lect(&columns[0], &columns[1], 1));
+                    rows.push(CustomDictionaryRow::new_with_lect(
+                        &columns[0],
+                        &columns[1],
+                        1,
+                    ));
                 }
             }
         }
