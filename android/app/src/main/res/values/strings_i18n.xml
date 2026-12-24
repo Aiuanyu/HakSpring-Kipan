@@ -145,6 +145,7 @@
     <string name="i18n_dictionary_learningRecordsWriteFailed">改學習紀錄失敗</string>
     <string name="i18n_dictionary_learningRecordsAddToCustomDictionary">加入自訂詞庫</string>
     <string name="i18n_dictionary_learningRecordsAddedToCustomDictionary">既經加入自訂詞庫</string>
+    <string name="i18n_dictionary_searchBarPlaceholder">尋辭典：打漢字還係羅馬字</string>
     <string name="i18n_dictionary_hakspringDescription">整理頂高教典、認證詞彙个綜合型學習網站系統</string>
     <string name="i18n_home_appHeaderTitle">客源翠企盤</string>
     <string name="i18n_home_setupKeyboard">企盤愛打開正做得使用</string>

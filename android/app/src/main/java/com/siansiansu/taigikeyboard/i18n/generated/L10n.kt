@@ -290,6 +290,8 @@ object L10n {
         @Composable get() = stringRes(StringKey.DICTIONARY_LEARNING_RECORDS_ADD_TO_CUSTOM_DICTIONARY)
     val dictionaryLearningRecordsAddedToCustomDictionary: String
         @Composable get() = stringRes(StringKey.DICTIONARY_LEARNING_RECORDS_ADDED_TO_CUSTOM_DICTIONARY)
+    val dictionarySearchBarPlaceholder: String
+        @Composable get() = stringRes(StringKey.DICTIONARY_SEARCH_BAR_PLACEHOLDER)
     val dictionaryHakspringDescription: String
         @Composable get() = stringRes(StringKey.DICTIONARY_HAKSPRING_DESCRIPTION)
     val homeAppHeaderTitle: String

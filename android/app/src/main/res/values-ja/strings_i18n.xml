@@ -145,6 +145,7 @@
     <string name="i18n_dictionary_learningRecordsWriteFailed">学習記録を変更できませんでした</string>
     <string name="i18n_dictionary_learningRecordsAddToCustomDictionary">カスタム辞書に追加</string>
     <string name="i18n_dictionary_learningRecordsAddedToCustomDictionary">カスタム辞書に追加しました</string>
+    <string name="i18n_dictionary_searchBarPlaceholder">辞典を検索：漢字またはローマ字</string>
     <string name="i18n_dictionary_hakspringDescription">上記の教育客語辞典、客語認証語彙を整理した総合学習ウェブサイトシステム</string>
     <string name="i18n_home_appHeaderTitle">客源翠企盤</string>
     <string name="i18n_home_setupKeyboard">キーボードを有効にして使い始めましょう</string>
