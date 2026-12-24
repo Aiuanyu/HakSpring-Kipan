@@ -42,6 +42,8 @@ iOS, Windows and Linux settings windows still show the upstream toggle; the engi
 
 ## Rebuilding
 
+New words and the coverage check: [new-words.md](new-words.md).
+
 When HakSpring's certification or MOE data changes: in HakSpring run `python3 process_all_data.py` (it rebuilds the supplement last), then in Kipan `node dictionary/sources/official/hakspring/extract_and_build.js`.
 
 Set `HAKSPRING_ROOT` to build from another HakSpring checkout, e.g. a worktree whose data is not on `main` yet: `HAKSPRING_ROOT=../HakSpring-supp node dictionary/sources/official/hakspring/extract_and_build.js`.
