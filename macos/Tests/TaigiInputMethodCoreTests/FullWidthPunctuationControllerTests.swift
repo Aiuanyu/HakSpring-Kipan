@@ -110,14 +110,11 @@ final class FullWidthPunctuationControllerTests: XCTestCase {
 
     func testSwappingModesAfterAnArmedAutoSpace_stillSwaps() throws {
         // A commit in roman-first mode arms the auto-space swap, then the user
-        // flips to hanji-first before typing the punctuation. The swap still
-        // wins: the word in front of the caret is the romanization that commit
-        // wrote, and a display mode changed afterwards does not rewrite it.
-        // The full-width map serves the NEXT Hanji word, not this one — so the
-        // document reads `taigi, `, half-width, exactly as it would have
-        // without the flip. Auto-space (OFF by default) is turned on because
-        // an armed space is what this case is about: the arm exists only where
-        // the commit earned one.
+        // flips to hanji-first before typing the punctuation. The armed space
+        // is still ours to replace, and the mark takes the width of the mode it
+        // is typed in: `taigi，`, the same mark the flip gives when no space was
+        // armed. Auto-space (OFF by default) is turned on because an armed
+        // space is what this case is about.
         let session = try composedSession(configure: { $0.isAutoSpaceEnabled = true })
         session.client.documentTextForReads = ""
         session.client.selectedRangeToReturn = NSRange(location: 0, length: 0)
@@ -130,7 +127,7 @@ final class FullWidthPunctuationControllerTests: XCTestCase {
         )
 
         XCTAssertTrue(handled)
-        XCTAssertEqual(session.client.insertedTexts, [", "], "the armed space is still ours")
+        XCTAssertEqual(session.client.insertedTexts, ["，"], "the armed space is still ours")
     }
 
     // MARK: - Mid-composition (one mutation with the commit)
