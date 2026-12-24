@@ -17,6 +17,7 @@ on:
       - 'engine/**'
       - 'dictionary/output/dictionary.csv'
       - 'assets/dictionaries/**'
+      - 'desktop/fixtures/taigi-dictionaries/**'
       - '.github/workflows/engine.yml'
   push:
     branches: [main]
@@ -24,6 +25,7 @@ on:
       - 'engine/**'
       - 'dictionary/output/dictionary.csv'
       - 'assets/dictionaries/**'
+      - 'desktop/fixtures/taigi-dictionaries/**'
       - '.github/workflows/engine.yml'
 
 permissions:

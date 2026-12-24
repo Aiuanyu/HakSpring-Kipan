@@ -208,6 +208,12 @@ class PlatformSelectionTests(SelectorTestCase):
         self.assertEqual(selection.engine_crates, ["composing", "lexicon", "dispatch"])
         self.assertEqual(set(selection.commands), {"engine", "desktop"})
 
+    def test_taigi_fixture_selects_every_suite_that_types_against_it(self) -> None:
+        selection = self.select("desktop/fixtures/taigi-dictionaries/dictionary.bin")
+
+        self.assertEqual(selection.engine_crates, ["composing", "lexicon", "dispatch"])
+        self.assertLessEqual({"engine", "desktop", "linux", "macos-rust", "macos"}, set(selection.commands))
+
     def test_dictionary_output_selects_composing_and_lexicon(self) -> None:
         selection = self.select("dictionary/output/dictionary.csv")
 
