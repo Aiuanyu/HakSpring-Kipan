@@ -97,3 +97,9 @@ def test_words_the_source_once_gave_too_few_syllables():
         ("平", "十字路口", {"shib-síi-lú-kièu"}),
     ):
         assert _readings(lect, word) == readings, (lect, word)
+
+
+def test_a_synonym_in_tortoise_shell_brackets_leaves_the_headword():
+    # gip-16094 蚊腳－－無髀﹝比﹞ `mún giôg -- mǒ bî (bî)`
+    assert _readings("大", "蚊腳－－無髀") == {"mún-giôg-mǒ-bî"}
+    assert not [r["word"] for r in ROWS if set("﹝﹞") & set(r["word"])]
