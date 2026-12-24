@@ -20,7 +20,14 @@ class PunctuationInDocumentTest {
         assertEquals("u，", Field().pick("u").key("，").document)
         assertEquals("u、", Field().pick("u").key("、").document)
         assertEquals("u』", Field().pick("u").key("』").document)
-        assertEquals("u，，", Field().pick("u").key("，").key("，").document)
+        assertEquals(
+            "u，，",
+            Field()
+                .pick("u")
+                .key("，")
+                .key("，")
+                .document,
+        )
     }
 
     @Test
@@ -35,20 +42,49 @@ class PunctuationInDocumentTest {
     @Test
     fun `half-width marks keep the space after them, chains included`() {
         // <Set:hanji=off> u1?! · u?!
-        assertEquals("u?! ", Field().pick("u").key("?").key("!").document)
+        assertEquals(
+            "u?! ",
+            Field()
+                .pick("u")
+                .key("?")
+                .key("!")
+                .document,
+        )
         assertEquals("u?! ", Field().sentence("u", "?").key("!").document)
     }
 
     @Test
     fun `a space the user typed is never swapped away`() {
-        assertEquals("u ，", Field().pick("u", earnsAutoSpace = false).key(" ").key("，").document)
+        assertEquals(
+            "u ，",
+            Field()
+                .pick("u", earnsAutoSpace = false)
+                .key(" ")
+                .key("，")
+                .document,
+        )
         // The letter in between used the arm up.
-        assertEquals("u a ，", Field().pick("u").key("a").key(" ").key("，").document)
+        assertEquals(
+            "u a ，",
+            Field()
+                .pick("u")
+                .key("a")
+                .key(" ")
+                .key("，")
+                .document,
+        )
     }
 
     @Test
     fun `a selection is replaced, not swapped`() {
-        assertEquals("u ，", Field().pick("u").select("ab").key("，").document)
+        assertEquals(
+            "u ，",
+            Field()
+                .pick("u")
+                .select("ab")
+                .key("，")
+                .document,
+        )
     }
 
     /** A text field at the end of its text, with the arm `TaigiKeyboard` keeps between events. */
