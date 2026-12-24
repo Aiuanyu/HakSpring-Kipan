@@ -74,4 +74,4 @@ A run goes on past a failure and reports each kind once, with a count; twelve ki
 - **Windows and Linux shells**, and any real application, window or font.
 - **Android** — its key handling is Kotlin (`TextInputKeyHandler.kt`) and shares only the engine.
 - TPS: not typed yet.
-- Whether the *right* candidate is ranked first: that is `evaluate_golden`.
+- Whether the *right* candidate is ranked first: that is `evaluate_golden`, and, on real articles, [copy typing](../../tools/hakfa/copy-typing/README.md) (`copy.rs`).

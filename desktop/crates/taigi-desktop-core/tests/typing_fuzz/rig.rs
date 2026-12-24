@@ -82,6 +82,8 @@ pub struct Offer {
     /// Its place in the list, the literal romanization included.
     pub cell: usize,
     pub hanji: Option<String>,
+    /// How many of the pending letters it stands for.
+    pub span_end: usize,
 }
 
 /// Settings that change under the manager's feet, as `settings.json` does.
@@ -198,6 +200,7 @@ impl Rig {
                 Some(Offer {
                     cell,
                     hanji: candidate.nonempty_hanji().map(str::to_owned),
+                    span_end: candidate.consumed_span_end as usize,
                 })
             })
             .collect()
@@ -209,6 +212,11 @@ impl Rig {
             .zip(0..)
             .find(|(_, slot)| self.surface.index_for_key_slot(*slot) == Some(cell))
             .map(|(digit, _)| digit)
+    }
+
+    /// Text that reaches the field past the input method.
+    pub fn host_writes(&mut self, text: &str) {
+        self.surface.host_types(text);
     }
 
     /// Runs one action and answers every promise it broke.
