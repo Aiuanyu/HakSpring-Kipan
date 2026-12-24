@@ -219,7 +219,8 @@ tasks.register<Exec>("checkGlossVersion") {
     commandLine("python3", "tools/check_hakfa_gloss_version.py")
 }
 
-tasks.matching { it.name in setOf("packageDebug", "packageRelease", "packageDebugBundle", "packageReleaseBundle") }
+tasks
+    .matching { it.name in setOf("packageDebug", "packageRelease", "packageDebugBundle", "packageReleaseBundle") }
     .configureEach { dependsOn("checkGlossVersion") }
 
 tasks.register("printVersionCode") {
