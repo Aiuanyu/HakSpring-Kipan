@@ -21,7 +21,7 @@ Look at the candidates before merging. A new word can push a homophone down, as 
 
 ## Coverage check
 
-`tools/hakfa/coverage.py` lists what HakSpring can look up and Kipan cannot type, by lect and by source. `--list` prints every word, `--reasons` also prints the accepted exceptions. It fails when a word is missing and nobody has written down why.
+`tools/hakfa/coverage.py` lists what HakSpring can look up and Kipan cannot type, by lect and by source. `--list` prints every word, `--reasons` also prints the accepted exceptions. It exits 1 when a word is missing and nobody has written down why, and 2 when it could not check: a source has no file, or `hakspring.csv` and the binaries do not match. Like the build, it reads the newest complete certification year and the newest dictionary date.
 
 Accepted exceptions live in `tools/hakfa/coverage-exceptions.json`, each with its reason:
 
@@ -35,9 +35,9 @@ The check covers headwords and plain readings. A row whose reading column holds 
 
 ## Watching for new data
 
-`.github/workflows/hakspring-watch.yml` runs daily and by hand (*Run workflow*). When HakSpring's `main` has a newer `data_version` than `assets/dictionaries/data_version.json`, it rebuilds the dictionary, pushes `chore/hakspring-<data version>` and opens a draft PR with the row counts and the coverage result. It never merges, and it does nothing when that branch already exists.
+`.github/workflows/hakspring-watch.yml` runs daily and by hand (*Run workflow*). When HakSpring's `main` has a newer `data_version` than `assets/dictionaries/data_version.json`, it rebuilds the dictionary, pushes `chore/hakspring-<data version>` and opens a draft PR with the row counts and the coverage result. It never merges, and it does nothing when that branch already has a PR, open or closed. A branch without one gets its PR on the next run; the branch itself is not touched again.
 
-- It uses the built-in `GITHUB_TOKEN` only. Opening a PR needs *Settings → Actions → General → Allow GitHub Actions to create and approve pull requests*. While that is off, the workflow opens an issue that links to the rebuilt branch.
+- It uses the built-in `GITHUB_TOKEN` only. Opening a PR needs *Settings → Actions → General → Allow GitHub Actions to create and approve pull requests*. While that is off, or when GitHub refuses for any other reason, the run fails on purpose and its summary carries a link that opens the PR from the rebuilt branch. It keeps failing daily until the PR exists.
 - GitHub does not start CI for a PR opened by that token. Close and reopen the PR to start it.
 - Scheduled runs start once the workflow is on `main`.
 - HakSpring must bump `data_version` for a change to be noticed; its own rules require that.

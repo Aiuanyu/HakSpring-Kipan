@@ -20,6 +20,7 @@ on:
       - 'dictionary/sources/official/hakspring/*.js'
       - 'tools/hakfa/coverage.py'
       - 'tools/hakfa/coverage-exceptions.json'
+      - 'tools/hakfa/propose-dictionary.sh'
 
 permissions:
   contents: read
@@ -135,7 +136,6 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
-      issues: write
     env:
       GH_TOKEN: ${{ github.token }}
       VERSION: ${{ needs.rebuild.outputs.version }}
@@ -149,44 +149,4 @@ jobs:
           path: ${{ runner.temp }}/out
 
       - name: Open a draft PR
-        run: |
-          set -euo pipefail
-          branch="chore/hakspring-$VERSION"
-          # One proposal per version, whether the branch came from here or from a person.
-          if git ls-remote --exit-code origin "refs/heads/$branch" > /dev/null; then
-            echo "$branch already exists: nothing to do" | tee -a "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          out="$RUNNER_TEMP/out"
-          title="chore(dictionary): 客源翠資料換到 $VERSION"
-          git switch -c "$branch"
-          git apply --index "$out/dictionary.patch"
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -q -m "$title" -m "用客源翠 main 个 $COMMIT 重做詞庫，毋曾動著程式。"
-          git push origin "$branch"
-          {
-            echo "客源翠个資料換版了，用 Aiuanyu/HakSpring@$COMMIT 重做企盤詞庫。這係自動開个草稿，愛人看過正合。"
-            echo
-            echo '詞條增減（加、減、檔案）摎覆蓋檢查：'
-            echo
-            echo '```'
-            cat "$out/rows.txt"
-            echo
-            cat "$out/coverage.txt"
-            echo '```'
-            echo
-            echo '- `association.bin` 無重做。'
-            echo '- 機器人開个 PR 毋會自動跑 CI：對這隻 PR 撳 Close 再 Reopen 就會跑。'
-            echo '- 規則摎檢查步驟：`docs/hakfa/new-words.md`。'
-          } > body.md
-          # Refused until the repository allows Actions to create pull requests; the
-          # rebuilt branch is pushed either way, so the reminder links straight to it.
-          if ! gh pr create --draft --base main --head "$branch" --title "$title" --body-file body.md; then
-            {
-              echo "重做好个詞庫在 \`$branch\`，毋過機器人無權限開 PR。請對這裡開：$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/main...$branch?expand=1"
-              echo
-              cat body.md
-            } > issue.md
-            gh issue create --title "$title" --body-file issue.md
-          fi
+        run: bash tools/hakfa/propose-dictionary.sh "$RUNNER_TEMP/out"
