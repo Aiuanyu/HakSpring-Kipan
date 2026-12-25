@@ -26,4 +26,8 @@ extension StringResolver {
     func dictionaryImportResult(imported: Int, skipped: Int) -> String {
         format(.dictionaryImportResult, Int64(imported), Int64(skipped))
     }
+
+    func dictionaryClearLearningRecordsConfirmMessage(lect: String) -> String {
+        format(.dictionaryClearLearningRecordsConfirmMessage, lect)
+    }
 }

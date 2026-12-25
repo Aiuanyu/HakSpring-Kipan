@@ -215,6 +215,9 @@ struct UserDataFilterField: View {
 /// The Custom Dictionary page's CSV pair and its delete-everything row. Its one caller
 /// since the frequency / association pages were removed, kept a separate view because the
 /// page it serves is already long enough without three more rows inline.
+///
+/// `onDelete` asks rather than deletes: the page confirms it first
+/// (`CustomDictionaryPageModel.isConfirmingDeleteAll`).
 struct UserDataActionsSection: View {
     @Environment(DisplayLanguageStore.self) private var language
 

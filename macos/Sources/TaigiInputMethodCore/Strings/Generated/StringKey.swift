@@ -194,6 +194,8 @@ enum StringKey: String {
     case dictionaryLearningRecordsAddToCustomDictionary = "i18n_dictionary_learningRecordsAddToCustomDictionary"
     case dictionaryLearningRecordsAddedToCustomDictionary = "i18n_dictionary_learningRecordsAddedToCustomDictionary"
     case dictionaryHakspringDescription = "i18n_dictionary_hakspringDescription"
+    case dictionaryDeleteAllConfirmMessage = "i18n_dictionary_deleteAllConfirmMessage"
+    case dictionaryClearLearningRecordsConfirmMessage = "i18n_dictionary_clearLearningRecordsConfirmMessage"
     case homeAppHeaderTitle = "i18n_home_appHeaderTitle"
     case homeAboutKeyboard = "i18n_home_aboutKeyboard"
     case homeAboutIntroProject = "i18n_home_aboutIntroProject"
