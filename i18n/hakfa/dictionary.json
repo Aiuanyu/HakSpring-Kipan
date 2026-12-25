@@ -294,6 +294,45 @@
         "tailo": "Tsíng-lí tíng-bīn ê kàu-kheh-tián, jīm-tsìng sû-luī ê tsong-ha̍p-hîng ha̍k-si̍p bāng-tsām hē-thóng",
         "poj": "Chéng-lí téng-bīn ê kàu-kheh-tián, jīn-chèng sû-luī ê chong-ha̍p-hêng ha̍k-si̍p bāng-chām hē-thóng"
       }
+    },
+    "deleteAllConfirmMessage": {
+      "scope": {
+        "platforms": [
+          "macos"
+        ],
+        "surfaces": [
+          "host"
+        ]
+      },
+      "values": {
+        "hakha": "確定愛刪除全部自訂詞無？刪忒過後無法度復原。",
+        "taiha": "確定欲刪除所有自訂詞？刪除後無法度復原。",
+        "en": "Delete all custom words? This cannot be undone.",
+        "ja": "すべてのカスタム単語を削除しますか？削除後は元に戻せません。",
+        "tailo": "Khak-tīng beh san-tû sóo-iú tsū-tīng-sû? San-tû āu bô-huat-tōo ho̍k-guân.",
+        "poj": "Khak-tēng beh san-tû só͘-iú chū-tēng-sû? San-tû āu bô-hoat-tō͘ ho̍k-goân."
+      }
+    },
+    "clearLearningRecordsConfirmMessage": {
+      "scope": {
+        "platforms": [
+          "macos"
+        ],
+        "surfaces": [
+          "host"
+        ]
+      },
+      "placeholders": {
+        "lect": "string"
+      },
+      "values": {
+        "hakha": "確定愛刪除「{lect}」个全部學習紀錄無？刪忒過後無法度復原，毋會影響自訂詞摎別腔。",
+        "taiha": "確定欲刪除「{lect}」的所有學習紀錄？刪除後無法度復原，袂影響自訂詞佮別腔。",
+        "en": "Delete all learning records for {lect}? This cannot be undone. Custom words and other lects are unaffected.",
+        "ja": "「{lect}」の学習記録をすべて削除しますか？削除後は元に戻せません。カスタム単語や他の腔調には影響しません。",
+        "tailo": "Khak-tīng beh san-tû \"{lect}\" ê sóo-iú ha̍k-si̍p kì-lio̍k? San-tû āu bô-huat-tōo ho̍k-guân, buē íng-hióng tsū-tīng-sû kah pa̍t khiunn.",
+        "poj": "Khak-tēng beh san-tû \"{lect}\" ê só͘-iú ha̍k-si̍p kì-lio̍k? San-tû āu bô-hoat-tō͘ ho̍k-goân, bōe éng-hióng chū-tēng-sû kah pa̍t khiuⁿ."
+      }
     }
   }
 }

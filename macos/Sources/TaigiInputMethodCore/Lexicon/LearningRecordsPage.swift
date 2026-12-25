@@ -58,6 +58,11 @@ final class LearningRecordsPageModel {
 
     var message: UserDataPageMessage?
 
+    /// Delete Learning Records is waiting on its confirmation; the dialog's
+    /// Cancel, Escape and dismissal set this back to false. Asked first for
+    /// Custom Dictionary's Delete All reason (`isConfirmingDeleteAll`).
+    var isConfirmingClearAll = false
+
     /// Hakfa fork: the preview of 各腔互學, shown for the user to confirm; nil when none is pending.
     var syncPreview: Taigi_Engine_LectsSynced?
 
@@ -159,11 +164,30 @@ final class LearningRecordsPageModel {
         }
     }
 
-    /// Empties every learning store — word frequency, learned phrases, and the
-    /// next-word association no page lists — in one request, on the click (no
-    /// confirmation, USER 2026-10-16): the engine attempts each even when an
-    /// earlier one fails, and only a failure raises the alert. The list
-    /// reloads either way, as desktop-core's `clear_all_job` asks.
+    /// Asks before Delete Learning Records runs. Nothing to ask while the
+    /// page is busy — it could not start anyway.
+    func askClearAll() {
+        guard !activity.isWorking else { return }
+        isConfirmingClearAll = true
+    }
+
+    /// Runs Delete Learning Records once confirmed, at most once. The flag is
+    /// taken synchronously, before the dialog's dismissal writes false through
+    /// its binding (`CustomDictionaryPageModel.confirmDeleteAll`). The
+    /// returned task is what a test awaits.
+    @discardableResult
+    func confirmClearAll() -> Task<Void, Never>? {
+        guard isConfirmingClearAll else { return nil }
+        isConfirmingClearAll = false
+        return Task { await clearAll() }
+    }
+
+    /// Empties every learning store of the selected lect — word frequency,
+    /// learned phrases, and the next-word association no page lists — in one
+    /// request, once confirmed via `askClearAll()` / `confirmClearAll()`: the
+    /// engine attempts each even when an earlier one fails, and only a failure
+    /// raises the alert. The list reloads either way, as desktop-core's
+    /// `clear_all_job` asks.
     func clearAll() async {
         await perform(failure: .dictionaryClearLearningRecordsFailed) {
             try $0.clearLearningRecords()
@@ -394,7 +418,7 @@ struct LearningRecordsPage: View {
 
             Section {
                 WideActionRow(titleKey: .dictionaryClearLearningRecords, role: .destructive) {
-                    Task { await model.clearAll() }
+                    model.askClearAll()
                 }
             } footer: {
                 // Hakfa fork (D5): learning data is per lect, so the button empties the lect picked above.
@@ -402,6 +426,20 @@ struct LearningRecordsPage: View {
             }
         }
         .formStyle(.grouped)
+        // A confirmation dialog, not a second `.alert`: the chrome's alert is
+        // the page's one alert (`CustomDictionaryPage`). Delete is the
+        // destructive button; Cancel, Escape and a dismissal leave the stores
+        // alone.
+        .confirmationDialog(
+            language.string(.dictionaryClearLearningRecords),
+            isPresented: $model.isConfirmingClearAll,
+            titleVisibility: .visible,
+        ) {
+            Button(language.string(.commonDelete), role: .destructive) { model.confirmClearAll() }
+            Button(language.string(.commonCancel), role: .cancel) {}
+        } message: {
+            Text(language.resolver.dictionaryClearLearningRecordsConfirmMessage(lect: model.lect.displayName))
+        }
         .reloadWhenFilterSettles(model.filter) { await model.loadFirstPage() }
         .onChange(of: model.lect) { showFromFirstPage() }
         .onChange(of: model.kind) { showFromFirstPage() }
