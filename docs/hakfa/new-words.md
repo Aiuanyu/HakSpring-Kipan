@@ -19,6 +19,8 @@ A Kipan PR may be built from a HakSpring branch to try it out. It then says so a
 
 Look at the candidates before merging. A new word can push a homophone down, as every word shares its toneless key with others.
 
+Curated words have a frequency of 5000, below every dictionary word, and `walkerCost` (`dictionary/sources/official/hakspring/tkdb_v4.js`) prices them as if the example sentences had each once more than they do, so a word nobody has written yet still counts as seen. Priced like the supplement's rare single-character readings, they lost first place to strings the engine composes from two common characters (`guivag`: 歸畫 over 規劃).
+
 ## Coverage check
 
 `tools/hakfa/coverage.py` lists what HakSpring can look up and Kipan cannot type, by lect and by source. `--list` prints every word, `--reasons` also prints the accepted exceptions. It fails when a word is missing and nobody has written down why.

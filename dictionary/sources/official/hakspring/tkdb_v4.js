@@ -51,10 +51,13 @@ function walkerCost(word, frequency) {
     else if (frequency >= 40000) prior = 0.3;
     else if (frequency >= 35000) prior = 0.15;
     else if (frequency >= 30000) prior = 0.05;
-    else if (frequency < 10000) prior = 0.001; // 補字典
+    // 補字典單字（稀有讀音）壓低；加詞係人收个詞，語料無看著也當做看過一擺，
+    // 毋係恁樣，「規劃」會輸分兩隻常用單字拼出來个「歸畫」。
+    else if (frequency < 10000) prior = isMultiChar ? 1.0 : 0.001;
 
-    // 補字典稀有讀音（如「關 gón」）不應繼承該漢字主讀音（如「關 guán」）的語料詞頻
-    const unigramCount = frequency < 10000 ? 0 : (hakfaUnigrams[word] || 0);
+    // 補字典稀有讀音（如「關 gón」）不應繼承該漢字主讀音（如「關 guán」）的語料詞頻；
+    // 多字个加詞無這問題，語料有看過（「恁多」371 擺）就照算。
+    const unigramCount = frequency < 10000 && !isMultiChar ? 0 : (hakfaUnigrams[word] || 0);
     const count = unigramCount + prior;
     const prob = count / (totalTokens + 0.5 * vocabSize);
     const cost = Math.round(-Math.log(prob) * MILLI_NATS_PER_NAT);
