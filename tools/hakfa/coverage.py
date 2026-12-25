@@ -22,6 +22,7 @@ import json
 import os
 import re
 import sys
+import traceback
 import unicodedata
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -33,14 +34,10 @@ VERSION_FILE = ROOT / "assets/dictionaries/data_version.json"
 EXCEPTIONS = Path(__file__).with_name("coverage-exceptions.json")
 
 LECTS = "四南海大平安"
-# Source -> files, `{lect}` filled in. A lect without the file does not have the source.
-SOURCES = {
-    "認證": ["data/cert/115{lect}*.json"],
-    "教典": ["data/gip/2*-{lect}.json"],
-    "補字典": ["data/supp/補字典-{lect}.json"],
-    "加詞": ["data/curated/加詞-{lect}.json"],
-    "外來語": ["data/loanwords/外來語-{lect}.json"],
-}
+SOURCES = ("認證", "教典", "補字典", "加詞", "外來語")
+# 南四縣 has neither: its certification words are 四縣 rows, and there is no loanword table.
+NOT_PUBLISHED = {("認證", "南"), ("外來語", "南")}
+CERT_LEVELS = ("基", "初", "中", "中高", "高")
 SURNAMES = "data/supp/教典姓氏.csv"
 
 BRACKET = re.compile(r"【([^】]*)】")
@@ -51,6 +48,10 @@ OTHER_READING = re.compile(r"又讀|俗音|合音|小稱變調讀|後字變調|�
 
 def nfc(text):
     return unicodedata.normalize("NFC", text)
+
+
+class CannotRun(Exception):
+    """The check has nothing sound to compare: exit status 2, never a list of missing words."""
 
 
 def json_rows(path):
@@ -68,7 +69,7 @@ def shipped_words():
             count += 1
     recorded = json.loads(VERSION_FILE.read_text(encoding="utf-8"))["record_count"]
     if count != recorded:
-        sys.exit(f"{SHIPPED_CSV.name} has {count} rows, the shipped dictionary {recorded}: rebuild first")
+        raise CannotRun(f"{SHIPPED_CSV.name} has {count} rows, the shipped dictionary {recorded}: rebuild first")
     return words
 
 
@@ -105,12 +106,34 @@ def plain_reading(cell):
     return neutral + "-".join(syllables) if syllables else None
 
 
+def source_files(hakspring, source, lect):
+    """The files the dictionary build reads for this source: of the dated ones, only the newest."""
+    if (source, lect) in NOT_PUBLISHED:
+        return []
+    data = hakspring / "data"
+    if source == "認證":
+        # The newest year with every level, as in the build: a half-published year is not used yet.
+        years = {path.name[:3] for path in (data / "cert").glob(f"[0-9][0-9][0-9]{lect}*.json")}
+        for year in sorted(years, reverse=True):
+            files = [data / "cert" / f"{year}{lect}{level}.json" for level in CERT_LEVELS]
+            if all(path.exists() for path in files):
+                return files
+        raise CannotRun(f"{data / 'cert'}: no year has every {lect} level")
+    if source == "教典":
+        files = sorted((data / "gip").glob(f"{'[0-9]' * 8}-{lect}.json"))[-1:]
+    else:
+        folder = {"補字典": "supp", "加詞": "curated", "外來語": "loanwords"}[source]
+        files = [path for path in [data / folder / f"{source}-{lect}.json"] if path.exists()]
+    if not files:
+        raise CannotRun(f"{data}: no {source} file for {lect}")
+    return files
+
+
 def source_rows(hakspring, lect):
-    for source, patterns in SOURCES.items():
-        for pattern in patterns:
-            for path in sorted(hakspring.glob(pattern.format(lect=lect))):
-                for row in json_rows(path):
-                    yield source, row["客家語"], row["客語標音_顯示"]
+    for source in SOURCES:
+        for path in source_files(hakspring, source, lect):
+            for row in json_rows(path):
+                yield source, row["客家語"], row["客語標音_顯示"]
     with open(hakspring / SURNAMES, encoding="utf-8-sig") as file:
         for row in csv.DictReader(file):
             if row["腔"] == lect:
@@ -120,8 +143,8 @@ def source_rows(hakspring, lect):
 def survey(hakspring, shipped, exceptions):
     """[(lect, source, word, reading, kind, reason)], reason None when unexplained."""
     resolve = pua_map(hakspring)
-    # 南四縣 has no certification table: its words are 四縣 rows and their 【】.
-    neighbours = {"四": "四南", "平": "平"}
+    # The 【】 of a 四縣 row are 南四縣 words. Looking in 四 as well would hide one that 南 lost.
+    regional_home = {"四": "南"}
     out, looked_up = [], Counter()
     listed = {(e["lect"], e["word"]): e["reason"] for e in exceptions["words"]}
     used = set()
@@ -138,8 +161,8 @@ def survey(hakspring, shipped, exceptions):
                     continue
                 seen.add((source, word, reading_cell))
                 looked_up[lect, source] += 1
-                homes = neighbours.get(lect, lect) if is_regional else lect
-                readings = set().union(*(shipped[home].get(word, set()) for home in homes))
+                home = regional_home.get(lect, lect) if is_regional else lect
+                readings = shipped[home].get(word, set())
                 if not readings:
                     kind = "word"
                 elif len(own) == 1 and not is_regional and reading and reading not in readings:
@@ -161,15 +184,14 @@ def survey(hakspring, shipped, exceptions):
     return out, looked_up, stale
 
 
-def main():
+def run():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--hakspring", type=Path, default=os.environ.get("HAKSPRING_ROOT") or ROOT.parent / "HakSpring")
     parser.add_argument("--list", action="store_true", help="print every missing word")
     parser.add_argument("--reasons", action="store_true", help="print the accepted exceptions too")
     args = parser.parse_args()
     if not (args.hakspring / "data/data_version.json").exists():
-        print(f"no HakSpring checkout at {args.hakspring}: set HAKSPRING_ROOT", file=sys.stderr)
-        return 2
+        raise CannotRun(f"no HakSpring checkout at {args.hakspring}: set HAKSPRING_ROOT")
     exceptions = json.loads(EXCEPTIONS.read_text(encoding="utf-8"))
     missing, looked_up, stale = survey(args.hakspring, shipped_words(), exceptions)
 
@@ -205,6 +227,17 @@ def main():
     for lect, word in stale:
         print(f"  stale exception, Kipan types it now (or HakSpring dropped it): {lect} {word}")
     return 1 if unexplained or stale else 0
+
+
+def main():
+    # Python itself exits 1 on an uncaught error, which here would read as "words are missing".
+    try:
+        return run()
+    except CannotRun as error:
+        print(error, file=sys.stderr)
+    except Exception:
+        traceback.print_exc()
+    return 2
 
 
 if __name__ == "__main__":
