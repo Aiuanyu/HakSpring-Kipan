@@ -11,6 +11,9 @@ on:
       - 'dictionary/requirements.txt'
       - 'taigi-converter'
       - 'tools/*.py'
+      - 'tools/hakfa/coverage*'
+      - 'tools/hakfa/propose-dictionary.sh'
+      - '.github/workflows/hakspring-watch.yml'
       - 'tools/windows/**'
       - '.github/workflows/python.yml'
   push:
@@ -20,6 +23,9 @@ on:
       - 'dictionary/requirements.txt'
       - 'taigi-converter'
       - 'tools/*.py'
+      - 'tools/hakfa/coverage*'
+      - 'tools/hakfa/propose-dictionary.sh'
+      - '.github/workflows/hakspring-watch.yml'
       - 'tools/windows/**'
       - '.github/workflows/python.yml'
 
