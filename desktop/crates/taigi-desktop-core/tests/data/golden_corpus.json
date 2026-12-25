@@ -462,5 +462,305 @@
     "input": "tanggongtiengongngidvoilogsong",
     "expected_hanji": "聽講天光日會落霜",
     "expected_roman": "Tánggòng tién'góngngìd voi logsóng"
+  },
+  {
+    "id": "b2_xiien_01",
+    "category": "multi_lect",
+    "dialect": "四縣",
+    "description": "四縣常用詞與否定句：正餐愛食飽莫緊食點心",
+    "input": "ziinconoisiidbaumogginsiiddiamxim",
+    "expected_hanji": "正餐愛食飽莫緊食點心",
+    "expected_roman": "ziin-cón oi siid-bàu mog gìn siid diàm-xím",
+    "lect": "xiien"
+  },
+  {
+    "id": "b2_xiien_02",
+    "category": "multi_lect",
+    "dialect": "四縣",
+    "description": "四縣日常問候與是非問：恁久無來你還記得路無",
+    "input": "angiumoloingihangidedlumo",
+    "expected_hanji": "恁久無來你還記得路無",
+    "expected_roman": "àn-giù mǒ lǒi ngǐ hǎn gi-dèd lu mǒ",
+    "lect": "xiien"
+  },
+  {
+    "id": "b2_xiien_03",
+    "category": "multi_lect",
+    "dialect": "四縣",
+    "description": "四縣天氣與生活連打：這下天時當寒愛多著衫褲",
+    "input": "iahatiensiidonghonoidozogsamfu",
+    "expected_hanji": "這下天時當寒愛多著衫褲",
+    "expected_roman": "ià-ha tién-sǐi dóng hǒn oi dó zòg sám-fu",
+    "lect": "xiien"
+  },
+  {
+    "id": "b2_xiien_04",
+    "category": "multi_lect",
+    "dialect": "四縣",
+    "description": "四縣族語學習連打：大家共下來學習講客話",
+    "input": "taigakiunghaloihogxibgonghagfa",
+    "expected_hanji": "大家共下來學習講客話",
+    "expected_roman": "tai-gá kiung-ha lǒi hog-xib gòng hàg-fa",
+    "lect": "xiien"
+  },
+  {
+    "id": "b2_xiien_05",
+    "category": "multi_lect",
+    "dialect": "四縣",
+    "description": "四縣時間詞與零聲母詞：天光日暗晡頭𠊎愛去醫院",
+    "input": "tiengongngidambuteungaioihiiien",
+    "expected_hanji": "天光日暗晡頭𠊎愛去醫院",
+    "expected_roman": "tién-góng-ngìd am-bú-těu ngǎi oi hi í-ien",
+    "lect": "xiien"
+  },
+  {
+    "id": "b2_namxiian_01",
+    "category": "multi_lect",
+    "dialect": "南四縣",
+    "description": "南四縣韻母特徵（-ian）：今晡日有時間愛去醫院",
+    "input": "ginbungidiusiigianoihiiian",
+    "expected_hanji": "今晡日有時間愛去醫院",
+    "expected_roman": "gín-bú-ngìd iú sǐi-gián oi hi í-ian",
+    "lect": "namxiian"
+  },
+  {
+    "id": "b2_namxiian_02",
+    "category": "multi_lect",
+    "dialect": "南四縣",
+    "description": "南四縣「就係 lu-he」與認證詞「繼續」：這下就係𠊎兜繼續打拚个時間",
+    "input": "iahaluhengaideugixiugdabianggesiigian",
+    "expected_hanji": "這下就係𠊎兜繼續打拚个時間",
+    "expected_roman": "ià-ha lu-he ngǎi-déu gi-xiug dà-biang ge sǐi-gián",
+    "lect": "namxiian"
+  },
+  {
+    "id": "b2_namxiian_03",
+    "category": "multi_lect",
+    "dialect": "南四縣",
+    "description": "南四縣日常連打：天光日坐車仔轉屋下食晝",
+    "input": "tianggongngidcocaezonvugkasiidzu",
+    "expected_hanji": "天光日坐車仔轉屋下食晝",
+    "expected_roman": "tiáng-góng-ngìd có-cá-è zòn vùg-ká siid-zu",
+    "lect": "namxiian"
+  },
+  {
+    "id": "b2_namxiian_04",
+    "category": "multi_lect",
+    "dialect": "南四縣",
+    "description": "南四縣「牽等 kián-dèn」連打：細人仔過大路手愛牽等",
+    "input": "senginegotailusuoikianden",
+    "expected_hanji": "細人仔過大路手愛牽等",
+    "expected_roman": "se-ngǐn-è go tai-lu sù oi kián-dèn",
+    "lect": "namxiian"
+  },
+  {
+    "id": "b2_namxiian_05",
+    "category": "multi_lect",
+    "dialect": "南四縣",
+    "description": "南四縣「就 lu」與日常晚餐：今晡日就轉屋下食夜",
+    "input": "ginbungidluzonvugkasiidia",
+    "expected_hanji": "今晡日就轉屋下食夜",
+    "expected_roman": "gín-bú-ngìd lu zòn vùg-ká siid-ia",
+    "lect": "namxiian"
+  },
+  {
+    "id": "b2_hoiliug_01",
+    "category": "multi_lect",
+    "dialect": "海陸",
+    "description": "海陸腔舌葉音與仔尾連打：渡細人仔過大路手愛牽等",
+    "input": "tusenginergotailushiuoikienden",
+    "expected_hanji": "渡細人仔過大路手愛牽等",
+    "expected_roman": "tǔ-sě-ngin er gǒ tāi-lū shiú ǒi kièn-dén",
+    "lect": "hoiliug"
+  },
+  {
+    "id": "b2_hoiliug_02",
+    "category": "multi_lect",
+    "dialect": "海陸",
+    "description": "海陸腔「落水」「擎遮仔」日常句：落水愛擎遮仔行路愛細義",
+    "input": "logshuioikiazhaerhangluoisengi",
+    "expected_hanji": "落水愛擎遮仔行路愛細義",
+    "expected_roman": "lòg-shúi ǒi kia zhà-er hang-lū ǒi sě-ngī",
+    "lect": "hoiliug"
+  },
+  {
+    "id": "b2_hoiliug_03",
+    "category": "multi_lect",
+    "dialect": "海陸",
+    "description": "海陸腔「食茶」「客話 hag-vòi」連打：今晡日大家共下食茶講客話",
+    "input": "gimbungidtaigakiunghashidcagonghagvoi",
+    "expected_hanji": "今晡日大家共下食茶講客話",
+    "expected_roman": "gìm-bù-ngid tāi-gà kiūng-hā shìd-ca góng hag-vòi",
+    "lect": "hoiliug"
+  },
+  {
+    "id": "b2_hoiliug_04",
+    "category": "multi_lect",
+    "dialect": "海陸",
+    "description": "海陸腔「屋下 vug-hà」「食飯 shìd-pōn」連打：阿公阿婆在屋下食飯",
+    "input": "agungapocaivughashidpon",
+    "expected_hanji": "阿公阿婆在屋下食飯",
+    "expected_roman": "ā-gùng ā-po cāi vug-hà shìd-pōn",
+    "lect": "hoiliug"
+  },
+  {
+    "id": "b2_hoiliug_05",
+    "category": "multi_lect",
+    "dialect": "海陸",
+    "description": "海陸腔 rh- 聲母「醫院 rhì-rhǎn」：天光日𠊎愛去醫院看醫生",
+    "input": "tiengongngidngaioihirhirhankonrhisen",
+    "expected_hanji": "天光日𠊎愛去醫院看醫生",
+    "expected_roman": "tièn-gòng-ngid ngai ǒi hǐ rhì-rhǎn kǒn rhì-sèn",
+    "lect": "hoiliug"
+  },
+  {
+    "id": "b2_taibu_01",
+    "category": "multi_lect",
+    "dialect": "大埔",
+    "description": "大埔腔特徵詞「使毋得」「阿奶」連打：阿爹肚屎疾阿奶講使毋得食地豆",
+    "input": "adadushicidanegongsiimdedshidtiteu",
+    "expected_hanji": "阿爹肚屎疾阿奶講使毋得食地豆",
+    "expected_roman": "ā-dā dû-shî cìd ā-nê gông sîi-m̌-dêd shìd tì-tèu",
+    "lect": "taibu"
+  },
+  {
+    "id": "b2_taibu_02",
+    "category": "multi_lect",
+    "dialect": "大埔",
+    "description": "大埔腔「擎遮」「破病」日常句：落雨愛擎遮莫破病",
+    "input": "logrhioikiazhamogpopiang",
+    "expected_hanji": "落雨愛擎遮莫破病",
+    "expected_roman": "lòg-rhî ōi kiǎ zhā mòg pò-piàng",
+    "lect": "taibu"
+  },
+  {
+    "id": "b2_taibu_03",
+    "category": "multi_lect",
+    "dialect": "大埔",
+    "description": "大埔腔「屋家 vûg-kā」「食飯食茶」：今晡日轉屋家食飯食茶",
+    "input": "gimbingidzhonvugkashidponshidca",
+    "expected_hanji": "今晡日轉屋家食飯食茶",
+    "expected_roman": "gīm-bī-ngîd zhôn vûg-kā shìd-pòn shìd-cǎ",
+    "lect": "taibu"
+  },
+  {
+    "id": "b2_taibu_04",
+    "category": "multi_lect",
+    "dialect": "大埔",
+    "description": "大埔腔「去 kì」「客話 kâg-fà」連打：大家共下去學校讀書學客話",
+    "input": "taigakiunghakihoggautugshuhogkagfa",
+    "expected_hanji": "大家共下去學校讀書學客話",
+    "expected_roman": "tài-gā kiùng-hà kì hòg-gâu tùg-shū hòg kâg-fà",
+    "lect": "taibu"
+  },
+  {
+    "id": "b2_taibu_05",
+    "category": "multi_lect",
+    "dialect": "大埔",
+    "description": "大埔腔 rh- 聲母「醫院 rhī-rhèn」：天光日有時間愛去醫院",
+    "input": "tiengongngidrhiushigienoikirhirhen",
+    "expected_hanji": "天光日有時間愛去醫院",
+    "expected_roman": "tiēn-gōng-ngîd rhiū shǐ-giēn ōi kì rhī-rhèn",
+    "lect": "taibu"
+  },
+  {
+    "id": "b2_ngiaupin_01",
+    "category": "multi_lect",
+    "dialect": "饒平",
+    "description": "饒平腔「落大雨」「擎遮仔」連打：今晡日落大雨出門愛擎遮仔",
+    "input": "gimbungidlogtaivuchudmunoikiazhaer",
+    "expected_hanji": "今晡日落大雨出門愛擎遮仔",
+    "expected_roman": "gǐm-bǔ-ngìd log-tái-vù chùd-mun òi kia zhǎ-èr",
+    "lect": "ngiaupin"
+  },
+  {
+    "id": "b2_ngiaupin_02",
+    "category": "multi_lect",
+    "dialect": "饒平",
+    "description": "饒平腔「屋下 vùg-hǎ」「食茶 shed-ca」連打：阿公阿婆在屋下食茶",
+    "input": "agungapocoivughashedca",
+    "expected_hanji": "阿公阿婆在屋下食茶",
+    "expected_roman": "ǎ-gǔng ǎ-po cǒi vùg-hǎ shed-ca",
+    "lect": "ngiaupin"
+  },
+  {
+    "id": "b2_ngiaupin_03",
+    "category": "multi_lect",
+    "dialect": "饒平",
+    "description": "饒平腔「細人仔」「去 kiù」「客話」連打：細人仔去學校讀書學客話",
+    "input": "senginerkiuhoggautugshuhogkagfa",
+    "expected_hanji": "細人仔去學校讀書學客話",
+    "expected_roman": "sè-ngin-èr kiù hog-gàu tug-shǔ hog kàg-fá",
+    "lect": "ngiaupin"
+  },
+  {
+    "id": "b2_ngiaupin_04",
+    "category": "multi_lect",
+    "dialect": "饒平",
+    "description": "饒平腔「醫院 rhǐ-vién」「去 kiù」：天光日𠊎愛坐車去醫院",
+    "input": "tiengongngidngaioicochakiurhivien",
+    "expected_hanji": "天光日𠊎愛坐車去醫院",
+    "expected_roman": "tiěn-gǒng-ngìd ngai òi cǒ-chǎ kiù rhǐ-vién",
+    "lect": "ngiaupin"
+  },
+  {
+    "id": "b2_ngiaupin_05",
+    "category": "multi_lect",
+    "dialect": "饒平",
+    "description": "饒平腔「共下 kiúng-há」「食飯 shed-pón」連打：大家共下食飯打拚講客話",
+    "input": "taigakiunghashedpondabianggongkagfa",
+    "expected_hanji": "大家共下食飯打拚講客話",
+    "expected_roman": "tái-gǎ kiúng-há shed-pón dà-biàng gòng kàg-fá",
+    "lect": "ngiaupin"
+  },
+  {
+    "id": "b2_zhioon_01",
+    "category": "multi_lect",
+    "dialect": "詔安",
+    "description": "詔安腔「今日」「轉屋下 bbú-hǎ」「食飯 shièd-pon」：𠊎今日轉屋下食飯",
+    "input": "ngaiginngidzhenbbuhashiedpon",
+    "expected_hanji": "𠊎今日轉屋下食飯",
+    "expected_roman": "ngài gǐn-ngíd zhên-bbú-hǎ shièd-pon",
+    "lect": "zhioon"
+  },
+  {
+    "id": "b2_zhioon_02",
+    "category": "multi_lect",
+    "dialect": "詔安",
+    "description": "詔安腔「落雨 loo-bbû」「擎傘 sân」「破病」：落雨愛擎傘莫破病",
+    "input": "loobbuoikiasanmaipoopiang",
+    "expected_hanji": "落雨愛擎傘莫破病",
+    "expected_roman": "loo-bbû ôi kià sân mâi pôo-piang",
+    "lect": "zhioon"
+  },
+  {
+    "id": "b2_zhioon_03",
+    "category": "multi_lect",
+    "dialect": "詔安",
+    "description": "詔安腔「你 hèn」「猶 ià」「記得 kî-déd」：恁久無來你猶記得路無",
+    "input": "ngingiumoloiheniakidedlumo",
+    "expected_hanji": "恁久無來你猶記得路無",
+    "expected_roman": "ngîn-giû mò lòi hèn ià kî-déd lu mò",
+    "lect": "zhioon"
+  },
+  {
+    "id": "b2_zhioon_04",
+    "category": "multi_lect",
+    "dialect": "詔安",
+    "description": "詔安腔「正頓」「莫 mâi」「直直」：正頓愛食飽莫直直食點心",
+    "input": "zhindunoishiedbaumaichidchidshieddeemsim",
+    "expected_hanji": "正頓愛食飽莫直直食點心",
+    "expected_roman": "zhîn-dûn ôi shièd-bâu mâi chìd-chìd shièd dêem-sǐm",
+    "lect": "zhioon"
+  },
+  {
+    "id": "b2_zhioon_05",
+    "category": "multi_lect",
+    "dialect": "詔安",
+    "description": "詔安腔「天光日」「去 kûi」「讀書 tu-shǐ」：天光日𠊎愛去學校讀書",
+    "input": "teengongngidngaioikuihoohautushi",
+    "expected_hanji": "天光日𠊎愛去學校讀書",
+    "expected_roman": "těen-gǒng-ngíd ngài ôi kûi hoo-hau tu-shǐ",
+    "lect": "zhioon"
   }
 ]
